@@ -4,7 +4,7 @@ param(
     [ValidateSet("x64", "arm64")]
     [string]$Architecture = "x64",
     [string]$PackageName = "GestureSign V2",
-    [string]$PackageVersion = "18.4.13",
+    [string]$PackageVersion = "18.4.14",
     [string]$UpgradeCode = "6FBC49C5-1E7F-4C2E-9C68-02BA42C3B5E1",
     [string]$InstallFolderName = "GestureSign V2",
     [string]$CompressionLevel = "high",
@@ -155,17 +155,17 @@ if ($LASTEXITCODE -ne 0) {
     throw ".NET 10 $Architecture uninstaller publish failed with exit code $LASTEXITCODE"
 }
 
-$uninstallerExe = Join-Path $uninstallerOutputPath "GestureSign-Uninstall.exe"
+$uninstallerExe = Join-Path $uninstallerOutputPath "GestureSignV2-Uninstall.exe"
 if (!(Test-Path -LiteralPath $uninstallerExe)) {
     throw "Uninstaller publish output is missing: $uninstallerExe"
 }
-Copy-Item -LiteralPath $uninstallerExe -Destination (Join-Path $publishPath "GestureSign-Uninstall.exe") -Force
+Copy-Item -LiteralPath $uninstallerExe -Destination $publishPath -Force
 
 $updaterProject = Join-Path $PSScriptRoot "Updater\GestureSign.Updater.csproj"
 if (!(Test-Path -LiteralPath $updaterProject)) {
     throw "Updater project is missing: $updaterProject"
 }
-$updaterExe = Join-Path $PSScriptRoot "Updater\bin\Release\GestureSign-Updater.exe"
+$updaterExe = Join-Path $PSScriptRoot "Updater\bin\Release\GestureSignV2-Updater.exe"
 # Use the same .NET SDK restore/build path as regression CI for this legacy project.
 & dotnet build $updaterProject -c Release /p:Platform=x64 /v:minimal
 if ($LASTEXITCODE -ne 0) {
@@ -175,7 +175,7 @@ if ($LASTEXITCODE -ne 0) {
 if (!(Test-Path -LiteralPath $updaterExe)) {
     throw "Updater build output is missing: $updaterExe"
 }
-Copy-Item -LiteralPath $updaterExe -Destination (Join-Path $publishPath "GestureSign-Updater.exe") -Force
+Copy-Item -LiteralPath $updaterExe -Destination $publishPath -Force
 
 # Remove files used solely for debugging self-contained .NET deployments. These
 # files are not required for normal startup, crash logging, or updating.
@@ -346,23 +346,19 @@ else {
 # relaunch: a first install stays quiet, and the in-app updater passes GS_SKIP_START=1
 # because it starts GestureSign itself when the install finishes.
 #
-# The executable names matter: they are GestureSignV2.WinUI.exe / GestureSignV2Daemon.exe,
-# not the older GestureSign.WinUI.exe / GestureSign.exe. With the wrong names taskkill
-# matched nothing and Restart Manager had to close the app instead.
-#
 # The relaunch goes through Explorer rather than a direct child of msiexec: msiexec's
 # custom action job would take the new process down with it when the install ends, while
 # Explorer hands the request to the already running shell and the app ends up detached.
 $restartXml = @'
-    <Property Id="GS_SKIP_START" Value="0" />
+    <Property Id="GS_SKIP_START" Value="0" Secure="yes" />
+    <CustomAction Id="StopInstalledGestureSign" Directory="INSTALLFOLDER" Execute="immediate" Impersonate="yes" Return="ignore" ExeCommand="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -WindowStyle Hidden -Command &quot;$root=$PWD.Path; foreach($relative in 'GestureSignV2.WinUI.exe','Backend\GestureSignV2Daemon.exe','GestureSignV2Daemon.exe') { $expected=Join-Path $root $relative; Get-Process -Name ((Split-Path -Leaf $relative) -replace '\.exe$','') -ErrorAction SilentlyContinue | ForEach-Object { try { if($_.MainModule.FileName -ieq $expected -and (-not $_.CloseMainWindow() -or -not $_.WaitForExit(3000))){ $_.Kill(); $null=$_.WaitForExit(3000) } } catch {} } }&quot;" />
     <CustomAction Id="RestartGestureSign" Directory="SystemFolder" Execute="immediate" Impersonate="yes" Return="asyncNoWait" ExeCommand="explorer.exe &quot;[INSTALLFOLDER]GestureSignV2.WinUI.exe&quot;" />
 '@
 $restartSeqXml = @'
       <!-- Close the app before Windows Installer validates the files, otherwise the install
            waits for the user to close GestureSign by hand. The settings window goes first so
            its watchdog cannot restart the daemon behind our back. -->
-      <Custom Action="StopGestureSignUi" Before="StopGestureSignDaemon" />
-      <Custom Action="StopGestureSignDaemon" Before="InstallValidate" />
+      <Custom Action="StopInstalledGestureSign" Before="InstallValidate" Condition="WIX_UPGRADE_DETECTED AND GS_SKIP_START&lt;&gt;&quot;1&quot;" />
       <!-- Bring the app back on upgrades only; the in-app updater relaunches it itself. -->
       <Custom Action="RestartGestureSign" After="InstallFinalize" Condition="WIX_UPGRADE_DETECTED AND GS_SKIP_START&lt;&gt;&quot;1&quot;" />
 '@
@@ -379,8 +375,6 @@ $majorUpgradeXml
     <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" Sequence="execute" />
     <CustomAction Id="CleanupAllGestureSignData" Directory="SystemFolder" Execute="deferred" Impersonate="yes" Return="ignore" ExeCommand="powershell.exe -NoP -W Hidden -C &quot;`$p=`$env:LOCALAPPDATA+'\GestureSign V2',`$env:APPDATA+'\GestureSign V2','HKCU:\Software\GestureSign V2'; Remove-Item -LiteralPath `$p -Recurse -Force -EA 0&quot;" />
     <CustomAction Id="PreserveExistingKando" Directory="SystemFolder" Execute="immediate" Impersonate="yes" Return="ignore" ExeCommand="powershell.exe -NoP -W Hidden -C &quot;`$s='[INSTALLFOLDER]Kando';`$r=`$env:LOCALAPPDATA+'\GestureSign V2\Components';`$d=`$r+'\Kando';`$m=`$r+'\Kando.removed';if((Test-Path -LiteralPath `$s) -and !(Test-Path -LiteralPath `$d) -and !(Test-Path -LiteralPath `$m)){New-Item -ItemType Directory -Path `$r -Force|Out-Null;Copy-Item -LiteralPath `$s -Destination `$d -Recurse -Force}&quot;" />
-    <CustomAction Id="StopGestureSignUi" Directory="SystemFolder" Execute="immediate" Impersonate="yes" Return="ignore" ExeCommand="taskkill.exe /F /T /IM GestureSignV2.WinUI.exe" />
-    <CustomAction Id="StopGestureSignDaemon" Directory="SystemFolder" Execute="immediate" Impersonate="yes" Return="ignore" ExeCommand="taskkill.exe /F /T /IM GestureSignV2Daemon.exe" />
 $restartXml
     <InstallExecuteSequence>
       <Custom Action="PreserveExistingKando" Before="RemoveExistingProducts" Condition="WIX_UPGRADE_DETECTED" />
