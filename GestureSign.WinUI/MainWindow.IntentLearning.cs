@@ -19,9 +19,8 @@ public sealed partial class MainWindow
 {
     private const string IntentLearningPageTag = "intentLearning";
     private Expander? _intentReview;
-    private string IntentLearningPageTitle => T("意图学习", "Intent Learning");
-    private string IntentLearningPageSubtitle => IntentFormat(
-        "Install the optional learning engine. Record, train and correct labels here; personal traces and models stay on this PC.");
+    private string IntentLearningPageTitle => T("本地 AI 学习", "Local AI learning");
+    private string IntentLearningPageSubtitle => T("在本机训练模型，查看手势意图评分。", "Train a local model and see gesture intent scores.");
 
     public void OpenIntentReview()
     {
@@ -62,86 +61,122 @@ public sealed partial class MainWindow
 
     private UIElement BuildIntentLearningPage()
     {
-        var content = NewCardPanel(12);
+        var content = NewSection();
+        var component = NewCardPanel(8);
+        content.Children.Add(NewCard(component));
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        content.Children.Add(status);
+        component.Children.Add(status);
+        var installationHint = new TextBlock
+        {
+            Text = T("先安装学习组件，才能收集样本和训练。普通手势可直接使用。", "Install the learning component to collect samples and train. Regular gestures are available without it."),
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.72
+        };
+        component.Children.Add(installationHint);
+        var componentSetup = new StackPanel { Spacing = 8 };
         var componentBackend = new ComboBox { Header = IntentText("推理后端", "Backend"), HorizontalAlignment = HorizontalAlignment.Stretch };
         componentBackend.Items.Add("CPU");
         componentBackend.Items.Add("NPU / GPU / CPU");
         componentBackend.SelectedIndex = 0;
-        content.Children.Add(componentBackend);
-        content.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = .7,
+        componentSetup.Children.Add(componentBackend);
+        componentSetup.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = .7,
             Text = IntentText("CPU 版包含完整学习和 AI 否决，占用更小；NPU / GPU 版另含硬件加速。两版均需要对应架构的 .NET 10 Runtime。切换版本请先卸载组件，样本和模型会保留。", "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.") });
         var installLocation = new ComboBox { Header = IntentText("AI 组件安装位置", "AI component location"), HorizontalAlignment = HorizontalAlignment.Stretch };
         installLocation.Items.Add(IntentText("用户数据目录（推荐）", "User data folder (recommended)"));
         if (!IsPackagedInstallation()) installLocation.Items.Add(IntentText("程序目录（便携版 / MSI）", "Application folder (portable / MSI)"));
         installLocation.SelectedIndex = IntentComponentLocation.UsesProgramDirectory(AppContext.BaseDirectory) ? 1 : 0;
         var installPath = new TextBlock { Text = IntentComponentService.InstallDirectory, TextWrapping = TextWrapping.Wrap, Opacity = .7 };
-        content.Children.Add(installLocation); content.Children.Add(installPath);
-        content.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = .7, Text = IntentText(
+        componentSetup.Children.Add(installLocation); componentSetup.Children.Add(installPath);
+        componentSetup.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = .7, Text = IntentText(
             "安装后如需更换位置，请先卸载组件再选择。训练数据保留在用户目录；NPU/GPU 系统组件由 Windows 管理。程序目录受保护时需管理员权限。",
             "To change location, uninstall the component first. Training data stays in the user folder; Windows manages hardware providers. Protected application folders require administrator rights.") });
+        var componentOptions = new Expander
+        {
+            Header = T("组件设置", "Component options"), Content = componentSetup,
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
         installLocation.SelectionChanged += (_, _) =>
         {
             try { IntentComponentLocation.Select(AppContext.BaseDirectory, installLocation.SelectedIndex == 1); installPath.Text = IntentComponentService.InstallDirectory; }
             catch (Exception ex) { status.Text = UiExceptionMessage(ex); }
         };
         var progress = new ProgressBar { Minimum = 0, Maximum = 100, Visibility = Visibility.Collapsed };
-        content.Children.Add(progress);
+        component.Children.Add(progress);
         var download = NewPillButton(IntentText("下载学习组件", "Download learning component"), false);
+        download.Style = ThemeStyle("AccentButtonStyle");
         var import = NewPillButton(IntentText("导入组件包", "Import component package"), false);
         var remove = NewPillButton(IntentText("卸载组件", "Uninstall component"), false);
         var cancel = NewPillButton(IntentText("取消下载", "Cancel download"), false);
         cancel.Visibility = Visibility.Collapsed;
-        var installActions = IntentButtonBar(download, import, cancel);
-        content.Children.Add(installActions);
-        var settings = NewCardPanel(10); content.Children.Add(settings);
+        component.Children.Add(download);
+        component.Children.Add(cancel);
+        componentSetup.Children.Add(import);
+        componentSetup.Children.Add(remove);
+        component.Children.Add(componentOptions);
+        var settings = NewSection();
+        content.Children.Add(settings);
+        var report = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+        settings.Children.Add(report);
+
+        TextBlock StepTitle(string text) => new() { Text = text, Style = BodyStrongTextBlockStyle, TextWrapping = TextWrapping.Wrap };
+        TextBlock StepHint(string text) => new() { Text = text, Opacity = 0.72, TextWrapping = TextWrapping.Wrap };
+
         bool backgroundActive = false;
         var background = NewPillButton(IntentText("开启后台学习", "Enable background learning"), false);
-        var learningHeader = new Grid { ColumnSpacing = 16 };
-        learningHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        learningHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        background.HorizontalAlignment = HorizontalAlignment.Left;
-        remove.HorizontalAlignment = HorizontalAlignment.Right;
-        background.VerticalAlignment = remove.VerticalAlignment = VerticalAlignment.Center;
-        Grid.SetColumn(remove, 1);
-        learningHeader.Children.Add(background);
-        learningHeader.Children.Add(remove);
-        settings.Children.Add(learningHeader);
-        settings.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = .7, Text = IntentText("开启一次后，随手势后台自动恢复采样，不弹窗、不改变动作。有空确认少量样本；电脑接通电源、空闲 2 分钟且确认样本充足时自动训练。未确认的轨迹和模型猜测不会作为训练答案，可与 AI 否决同时开启，两个开关独立控制。", "Once enabled, collection resumes with the gesture daemon. Confirm samples when convenient; automatic training requires AC power, 2 minutes of idle time and enough confirmed labels. Predictions never become training labels. Background learning and AI veto can run together with independent switches.") });
-        var stop = NewPillButton(IntentText("停止 / 关闭判断", "Stop / disable classification"), false);
-        settings.Children.Add(stop);
-        var counts = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = IntentText("正在读取手势样本统计…", "Loading gesture sample counts…") }; settings.Children.Add(counts);
-        var mode = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = IntentText("当前：正在连接学习引擎…", "Current mode: connecting to the learning engine…") }; settings.Children.Add(mode);
-        var learnActions = new StackPanel { Spacing = 8 };
+        background.IsEnabled = false;
+        var collect = NewCardPanel(8);
+        collect.Children.Add(StepTitle(T("1. 收集手势样本", "1. Collect gesture samples")));
+        var collectionHint = StepHint(T("开启后台学习，再像平常一样使用触控板，积累滚动和有意手势轨迹。", "Turn on background learning, then use your touchpad as usual to collect scrolling and intentional gesture traces."));
+        collect.Children.Add(collectionHint);
+        collect.Children.Add(background);
+        var counts = StepHint(IntentText("正在读取手势样本统计…", "Loading gesture sample counts…"));
+        collect.Children.Add(counts);
+        settings.Children.Add(NewCard(collect));
+
         var train = NewPillButton(IntentText("训练 / 重新学习", "Train / retrain"), false);
-        var observe = NewPillButton(IntentText("AI评分", "AI scoring"), false);
-        var protect = NewPillButton(IntentText("启用双指智能关闭拦截", "Protect two-finger Smart Close"), false);
+        train.IsEnabled = false;
+        var trainingRequirements = T("先在上一步标注样本。每类至少 40 条、来自至少 4 次独立采样。开启后台学习后，样本充足且电脑空闲时可自动训练。", "Label samples in the previous step. Each class needs at least 40 samples from at least four separate sessions. With background learning on, training can start automatically when enough samples are ready and the PC is idle.");
+        var trainingHint = StepHint(trainingRequirements);
         var trainingText = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         var trainingStatus = new StackPanel { Spacing = 4, Visibility = Visibility.Collapsed };
         trainingStatus.Children.Add(trainingText);
-        // Legacy validated-protection entry is hidden; retain its implementation.
+        var training = NewCardPanel(8);
+        training.Children.Add(StepTitle(T("3. 训练模型", "3. Train the model")));
+        training.Children.Add(trainingHint);
+        training.Children.Add(train);
+        training.Children.Add(trainingStatus);
+
+        var scoring = NewCardPanel(8);
+        scoring.Children.Add(StepTitle(T("4. 查看 AI 评分", "4. Use AI scoring")));
+        var scoringHint = StepHint(T("完成训练后可开启评分。评分只记录判断结果，分数可在第 2 步查看。", "Train the model to enable scoring. Scoring records results, which you can see in step 2."));
+        scoring.Children.Add(scoringHint);
+        var mode = StepHint(IntentText("当前：正在连接学习引擎…", "Current mode: connecting to the learning engine…"));
+        scoring.Children.Add(mode);
+        var observe = NewPillButton(T("开启 AI 评分", "Enable AI scoring"), false);
+        var stop = NewPillButton(T("关闭学习和判断", "Turn off learning and classification"), false);
+        var scoringActions = new StackPanel { Spacing = 8, Children = { observe, stop } };
+        scoringActions.Visibility = Visibility.Collapsed;
+        scoring.Children.Add(scoringActions);
+
         var experimental = NewPillButton(IntentText("正在读取 AI 否决状态…", "Reading AI veto status…"), false);
         experimental.IsEnabled = false;
         bool experimentalActive = false, changingVeto = false;
         int vetoRevision = 0;
-        var actionRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        foreach (var button in new[] { train, observe, experimental })
+        var vetoPanel = NewCardPanel(8);
+        vetoPanel.Children.Add(StepHint(T("AI 可拦截疑似误触的自由绘制手势，包括双指“智能关闭”。建议先查看评分，避免误拦截。切换回评分模式会关闭拦截。", "AI can block touchpad drawings it considers accidental, including two-finger Smart Close. Review scores first to reduce false blocks. Switching back to scoring turns veto off.")));
+        vetoPanel.Children.Add(experimental);
+        var vetoOptions = new Expander
         {
-            button.VerticalAlignment = VerticalAlignment.Center;
-            actionRow.Children.Add(button);
-        }
-        learnActions.Children.Add(actionRow);
-        learnActions.Children.Add(trainingStatus);
-        settings.Children.Add(MarkSearchTarget(learnActions, "intent-scoring"));
-        // Hide the scope panel and explanatory text; the review policy is unchanged.
-        // settings.Children.Add(NewIntentReviewScope());
-        // settings.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = .7, Text = IntentText("自由绘制 AI 复核：每次触控板绘制结束后、执行动作前判断一次。结合模板与意图评分；TipTap、边缘和快捷键不参与。模型未覆盖该指数量或超时时，普通动作沿用原识别，智能关闭暂停执行。可在下方纠正。", "Reviews each completed touchpad drawing before execution, using template evidence and intent scores. TipTap, edges and shortcuts are excluded. Unsupported counts or timeouts preserve ordinary actions but withhold Smart Close. Correct mistakes below.") });
+            Header = T("AI 否决", "AI veto"), Content = vetoPanel,
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Visibility = Visibility.Collapsed
+        };
         var vetoNotifications = new ToggleSwitch
         {
             Header = IntentText("AI 否决时发送通知", "Notify when AI vetoes an action"),
             OnContent = IntentText("开", "On"), OffContent = IntentText("关", "Off"),
-            IsOn = IntentNotificationSettings.ReadEnabled()
+            IsOn = IntentNotificationSettings.ReadEnabled(),
+            Visibility = Visibility.Collapsed
         };
         bool savingNotification = false;
         vetoNotifications.Toggled += (_, _) =>
@@ -156,19 +191,30 @@ public sealed partial class MainWindow
                 status.Text = IntentText("通知设置保存失败：", "Could not save notification setting: ") + UiExceptionMessage(ex);
             }
         };
-        settings.Children.Add(vetoNotifications);
-        settings.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = .7,
-            Text = IntentText("关闭仅停止通知，AI 否决和样本记录仍继续。开启通知时附带提示音，最多每 30 秒通知一次，连续否决合并统计。", "Turning this off only silences notifications; AI veto and sample recording continue. Notifications include a sound and are grouped, at most once every 30 seconds.") });
-        var report = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed }; settings.Children.Add(report);
-        var hardwarePreview = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = IntentText("本机推理设备：等待学习引擎检测…", "Inference devices: waiting for hardware detection…") }; settings.Children.Add(hardwarePreview);
-        var backend = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = .7 }; settings.Children.Add(backend);
-        var hardware = NewPillButton(IntentText("准备 NPU / GPU 组件", "Prepare NPU / GPU providers"), false); settings.Children.Add(hardware);
+        vetoPanel.Children.Add(vetoNotifications);
+        var hardwarePreview = new TextBlock { TextWrapping = TextWrapping.Wrap, Text = IntentText("本机推理设备：等待学习引擎检测…", "Inference devices: waiting for hardware detection…") };
+        var backend = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = .7 };
+        var deviceSettings = new StackPanel { Spacing = 8 };
+        deviceSettings.Children.Add(hardwarePreview);
+        deviceSettings.Children.Add(backend);
+        var hardware = NewPillButton(IntentText("准备 NPU / GPU 组件", "Prepare NPU / GPU providers"), false); deviceSettings.Children.Add(hardware);
         var hardwareInfo = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = .7, Text = IntentText("硬件组件按需联网下载。个性化训练使用 CPU，推理优先 NPU → GPU → CPU。AI评分仍执行原有动作；两指、三／四指及自定义绘制始终复核；不同指数量需相应训练样本。", "Hardware providers download on demand. Training uses CPU; inference prefers NPU → GPU → CPU. AI scoring still executes original actions. Two-, three/four-finger and custom drawings are always reviewed; each finger count needs training coverage.") };
-        settings.Children.Add(hardwareInfo);
-        var samples = new ListView { Height = 320, SelectionMode = ListViewSelectionMode.Multiple, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        deviceSettings.Children.Add(hardwareInfo);
+        var deviceExpander = new Expander { Header = T("推理设备", "Inference devices"), Content = deviceSettings, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        var samples = new ListView { Height = 320, SelectionMode = ListViewSelectionMode.Multiple, HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = ScrollBarGutter() };
         var samplePanel = NewCardPanel(8);
-        var review = new Expander { Header = IntentText("待确认样本与纠错", "Review samples and corrections"), Content = samplePanel, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        var review = new Expander
+        {
+            Header = T("2. 标注样本与查看评分", "2. Label samples and view scores"), Content = samplePanel,
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+        review.IsEnabled = false;
         settings.Children.Add(review);
+        settings.Children.Add(NewCard(training));
+        settings.Children.Add(MarkSearchTarget(NewCard(scoring), "intent-scoring"));
+        settings.Children.Add(vetoOptions);
+        settings.Children.Add(deviceExpander);
+        samplePanel.Children.Add(StepHint(T("选择轨迹，再标记为滚动或有意手势。训练使用已确认的标注。", "Select traces and label them as scrolling or intentional. Training uses confirmed labels.")));
         var refreshSamples = NewPillButton(IntentText("刷新样本列表", "Refresh sample list"), false);
         samplePanel.Children.Add(refreshSamples);
         samplePanel.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = .7, Text = IntentText("查看期间保持列表位置；新样本请点击刷新载入，标注结果自动更新。", "The list stays in place while reviewing. Refresh to load new samples; label changes update automatically.") });
@@ -188,27 +234,19 @@ public sealed partial class MainWindow
         var selectAll = NewPillButton(IntentText("全选当前列表", "Select all shown"), false);
         var clearSelection = NewPillButton(IntentText("取消选择", "Clear selection"), false);
         samplePanel.Children.Add(IntentButtonBar(selectAll, clearSelection));
-        var selectionCount = new TextBlock(); samplePanel.Children.Add(selectionCount);
+        var selectionCount = new TextBlock { TextWrapping = TextWrapping.Wrap }; samplePanel.Children.Add(selectionCount);
         samplePanel.Children.Add(samples);
-        var trace = new Canvas { Height = 140, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var trace = new Canvas { Height = 140, HorizontalAlignment = HorizontalAlignment.Stretch, Visibility = Visibility.Collapsed };
         samplePanel.Children.Add(trace);
-        var contextReason = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var contextReason = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
         samplePanel.Children.Add(contextReason);
         var labelScroll = NewPillButton(IntentText("这是滚动", "This was scrolling"), false);
+        var labelIntentional = NewPillButton(T("这是有意手势", "This was intentional"), false);
         var unlabel = NewPillButton(IntentText("撤销标注", "Clear label"), false);
         var delete = NewPillButton(IntentText("删除样本", "Delete sample"), false);
         var vetoWrong = NewPillButton(IntentText("纠正为指定手势…", "Correct to gesture…"), false);
-        var corrections = new Grid { ColumnSpacing = 8 };
-        var correctionButtons = new[] { labelScroll, unlabel, delete, vetoWrong };
-        for (int i = 0; i < correctionButtons.Length; i++)
-        {
-            corrections.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            correctionButtons[i].HorizontalAlignment = HorizontalAlignment.Stretch;
-            correctionButtons[i].VerticalAlignment = VerticalAlignment.Stretch;
-            Grid.SetColumn(correctionButtons[i], i);
-            corrections.Children.Add(correctionButtons[i]);
-        }
-        samplePanel.Children.Add(corrections);
+        samplePanel.Children.Add(IntentButtonBar(labelScroll, labelIntentional));
+        samplePanel.Children.Add(IntentButtonBar(unlabel, delete, vetoWrong));
         samplePanel.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = .7, Text = IntentText("选择样本并指定正确手势，支持批量纠正。补充模板参与后续识别；意图标注用于下次训练，不补执行历史动作。", "Select samples and choose the correct gesture. Bulk corrections are supported. Added examples participate in later recognition; intent labels apply to the next training run. Past actions are never replayed.") });
         var correctionStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
         samplePanel.Children.Add(correctionStatus);
@@ -246,6 +284,8 @@ public sealed partial class MainWindow
         bool samplesInitialized = false, reloadSamples = false, correcting = false, connectionReport = false;
         int correctionRevision = 0;
         long? lastSampleRefresh = null;
+        IntentHostResponse? sampleCounts = null;
+        bool engineConnected = false, hasModel = false;
         var correctedNames = new Dictionary<string, string>();
         string ScoreText(IntentSampleSummary sample)
         {
@@ -324,7 +364,9 @@ public sealed partial class MainWindow
         void DrawTrace()
         {
             trace.Children.Clear();
+            trace.Visibility = selectedTrace is null ? Visibility.Collapsed : Visibility.Visible;
             contextReason.Text = IntentMessage(selectedTrace?.ContextReason ?? "");
+            contextReason.Visibility = string.IsNullOrWhiteSpace(contextReason.Text) ? Visibility.Collapsed : Visibility.Visible;
             if (selectedTrace == null || trace.ActualWidth < 32) return;
             var points = selectedTrace.Frames.SelectMany(f => f.Points).ToArray(); if (points.Length == 0) return;
             double minX = points.Min(p => p.X), minY = points.Min(p => p.Y);
@@ -342,7 +384,7 @@ public sealed partial class MainWindow
         {
             int count = samples.SelectedItems.Count;
             selectionCount.Text = IntentFormat("{0} selected / {1} shown. Click to select multiple samples; the preview shows the last selected item.", count, samples.Items.Count);
-            foreach (var b in new[] { labelScroll, unlabel, delete }) b.IsEnabled = count > 0 && !busy && !transfer && !correcting;
+            foreach (var b in new[] { labelScroll, labelIntentional, unlabel, delete }) b.IsEnabled = count > 0 && !busy && !transfer && !correcting;
             vetoWrong.IsEnabled = count > 0 && !busy && !transfer && !correcting;
             samples.IsEnabled = viewMode.IsEnabled = selectAll.IsEnabled = clearSelection.IsEnabled = refreshSamples.IsEnabled = !correcting;
         }
@@ -351,12 +393,11 @@ public sealed partial class MainWindow
             bool installed = _intentComponent.Installed;
             componentBackend.IsEnabled = !installed && !transfer;
             if (installed) componentBackend.SelectedIndex = _intentComponent.HardwareInstalled ? 1 : 0;
-            hardware.Visibility = _intentComponent.HardwareInstalled ? Visibility.Visible : Visibility.Collapsed;
-            hardwareInfo.Visibility = hardware.Visibility;
+            deviceExpander.Visibility = _intentComponent.HardwareInstalled ? Visibility.Visible : Visibility.Collapsed;
             installLocation.IsEnabled = !installed && !transfer;
             installPath.Text = IntentComponentService.InstallDirectory;
             settings.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
-            installActions.Visibility = installed && !transfer ? Visibility.Collapsed : Visibility.Visible;
+            installationHint.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
             download.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
             import.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
             remove.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
@@ -374,23 +415,50 @@ public sealed partial class MainWindow
                 : IntentText("启用 AI 否决", "Enable AI veto");
             experimental.Style = experimentalActive ? (Style)Application.Current.Resources["AccentButtonStyle"] : null;
             experimental.IsEnabled = !changingVeto && (experimentalActive || state.HasModel && !state.Busy);
+            vetoNotifications.Visibility = experimentalActive ? Visibility.Visible : Visibility.Collapsed;
         }
         void UnknownVetoButton()
         {
             _lastVetoState = null;
+            experimentalActive = false;
+            vetoNotifications.Visibility = Visibility.Collapsed;
             experimental.IsEnabled = false;
             experimental.Style = null;
             experimental.Content = IntentText("AI 否决状态未确认", "AI veto status unavailable");
         }
+        void UpdateLearningSteps()
+        {
+            // The host also checks the number and distribution of independent sessions.
+            var enoughLabels = sampleCounts is { Scrolls: >= 40, Gestures: >= 40 };
+            train.IsEnabled = engineConnected && !busy && enoughLabels;
+            train.Style = train.IsEnabled && !hasModel ? ThemeStyle("AccentButtonStyle") : null;
+            trainingHint.Text = hasModel
+                ? T("已有可用模型，可在第 4 步开启评分。标注新样本后可以重新训练。", "A model is ready. Enable scoring in step 4 or retrain after labeling new samples.")
+                : enoughLabels
+                    ? T("两类样本已达到最低数量，可以尝试训练。引擎会检查独立采样次数。", "Both classes have enough samples to try training. The engine checks the number of separate sessions.")
+                    : trainingRequirements;
+
+            var hasUnlabeledSamples = sampleCounts is { Unknown: > 0 };
+            collectionHint.Text = hasUnlabeledSamples
+                ? T("已有待标注样本，可以直接展开第 2 步。需要更多样本时可开启后台学习。", "Unlabeled samples are ready in step 2. Turn on background learning to collect more.")
+                : backgroundActive
+                    ? T("正在收集轨迹。有样本后，展开第 2 步确认哪些是滚动、哪些是有意手势。", "Traces are being collected. When samples are available, open step 2 to label scrolling and intentional gestures.")
+                    : T("开启后台学习，再像平常一样使用触控板，积累滚动和有意手势轨迹。", "Turn on background learning, then use your touchpad as usual to collect scrolling and intentional gesture traces.");
+            background.Style = !backgroundActive && !hasUnlabeledSamples && !enoughLabels && !hasModel
+                ? ThemeStyle("AccentButtonStyle") : null;
+        }
+
         void ApplyEngineState(IntentHostResponse state)
         {
             status.Text = IntentText("学习组件已安装 · 后台引擎已连接", "Learning component installed · background engine connected");
             if (connectionReport) { report.Text = ""; report.Visibility = Visibility.Collapsed; connectionReport = false; }
+            engineConnected = true;
+            hasModel = state.HasModel;
             busy = state.Busy;
             ShowTrainingProgress(state);
             background.IsEnabled = !busy;
-            foreach (var b in new[] { train, observe, hardware }) b.IsEnabled = !busy;
-            protect.IsEnabled = state.Eligible && !busy;
+            review.IsEnabled = true;
+            hardware.IsEnabled = !busy && hasModel;
 
             hardwarePreview.Text = string.IsNullOrWhiteSpace(state.HardwarePreview)
                 ? IntentText("本机设备尚未检测，请更新学习组件或等待引擎就绪。", "Hardware not detected yet. Update the learning component or wait for the engine.") : IntentMessage(state.HardwarePreview);
@@ -400,8 +468,18 @@ public sealed partial class MainWindow
             background.Content = backgroundActive
                 ? IntentText("后台学习已开启 · 点击关闭", "Background learning enabled · Click to turn off")
                 : IntentText("开启后台学习", "Enable background learning");
-            background.Style = backgroundActive ? (Style)Application.Current.Resources["AccentButtonStyle"] : null;
+            UpdateLearningSteps();
             UpdateVetoButton(state);
+            var scoringOn = c.Mode == IntentMode.Observe && now < c.ExpiresUtc;
+            var canStop = scoringOn || experimentalActive || (c.Mode == IntentMode.ProtectSmartClose && now < c.ExpiresUtc);
+            scoringActions.Visibility = hasModel || canStop ? Visibility.Visible : Visibility.Collapsed;
+            observe.Visibility = hasModel && !scoringOn ? Visibility.Visible : Visibility.Collapsed;
+            observe.IsEnabled = !busy;
+            stop.Visibility = canStop ? Visibility.Visible : Visibility.Collapsed;
+            vetoOptions.Visibility = hasModel || experimentalActive ? Visibility.Visible : Visibility.Collapsed;
+            scoringHint.Text = hasModel
+                ? T("开启评分后，可在第 2 步查看结果。评分模式会照常执行手势动作。", "Enable scoring and see results in step 2. Gestures still run in scoring mode.")
+                : T("完成训练后可开启评分。评分只记录判断结果，分数可在第 2 步查看。", "Train the model to enable scoring. Scoring records results, which you can see in step 2.");
             mode.Text = c.Mode == IntentMode.Off || now >= c.ExpiresUtc ? IntentText("当前：关闭", "Current mode: off") :
                 now < c.StartsUtc ? IntentText("开始倒计时：", "Starting in: ") + $"{Math.Ceiling((c.StartsUtc - now).TotalSeconds)} s" :
                 c.Mode == IntentMode.BackgroundLearn ? IntentText("当前：后台学习 · 不拦截 · 待确认样本不会自动当成答案", "Current mode: background learning · no blocking · confirmed labels only") :
@@ -433,8 +511,14 @@ public sealed partial class MainWindow
                 var state = await _intentComponent.SendAsync(new("status"), start: false);
                 if (!loaded || transfer || revision != correctionRevision) return;
                 lastSampleRefresh = Environment.TickCount64;
-                correctedNames = IntentGestureCorrections.Read(IntentFiles.Root).ToDictionary(c => c.SampleId, c => c.Gesture);
+                sampleCounts = state;
+                UpdateLearningSteps();
                 counts.Text = IntentFormat("Gesture samples: labeled scrolling {0} \u00B7 labeled intentional gestures {1} \u00B7 unlabeled {2}", state.Scrolls, state.Gestures, state.Unknown);
+                if (!review.IsExpanded) return;
+                var corrections = await Task.Run(() => IntentGestureCorrections.Read(IntentFiles.Root).ToDictionary(c => c.SampleId, c => c.Gesture));
+                if (!loaded || transfer || revision != correctionRevision || !review.IsExpanded) return;
+                correctedNames = corrections;
+
                 // Keep item containers and selection intact during polling. In particular,
                 // never reselect an item: ListView may bring it into view on every tick.
                 var latest = state.Samples.ToDictionary(s => s.Id);
@@ -446,10 +530,10 @@ public sealed partial class MainWindow
                     {
                         UpdateSampleItem(item, sample);
                     }
-                    else if (!review.IsExpanded || reloadSamples)
+                    else if (reloadSamples)
                         samples.Items.RemoveAt(i);
                 }
-                if (!review.IsExpanded || reloadSamples || !samplesInitialized)
+                if (reloadSamples || !samplesInitialized)
                 {
                     for (int i = 0; i < state.Samples.Length; i++)
                     {
@@ -495,7 +579,7 @@ public sealed partial class MainWindow
                 }
                 await Refresh();
             }
-            catch (Exception ex) { connectionReport = IntentComponentService.IsConnectionFailure(ex); report.Text = UiExceptionMessage(ex); report.Visibility = Visibility.Visible; if (request.Command == "train") { trainingTimer.Stop(); trainingText.Text = IntentText("训练未启动：", "Training did not start: ") + UiExceptionMessage(ex); train.IsEnabled = true; } }
+            catch (Exception ex) { connectionReport = IntentComponentService.IsConnectionFailure(ex); report.Text = UiExceptionMessage(ex); report.Visibility = Visibility.Visible; if (request.Command == "train") { trainingTimer.Stop(); trainingText.Text = IntentText("训练未启动：", "Training did not start: ") + UiExceptionMessage(ex); UpdateLearningSteps(); } }
         }
         samples.SelectionChanged += async (_, _) =>
         {
@@ -547,7 +631,6 @@ public sealed partial class MainWindow
             finally { changingVeto = false; }
             await Refresh();
         };
-        protect.Click += async (_, _) => await Command(new("mode", IntentMode.ProtectSmartClose));
         hardware.Click += async (_, _) => await Command(new("hardware"));
         async Task CorrectSamples(string command, IntentLabel label = IntentLabel.Unknown, bool vetoOnly = false, string? gesture = null, string[]? targetIds = null)
         {
@@ -565,21 +648,28 @@ public sealed partial class MainWindow
                     correctionStatus.Text = IntentFormat("Processing {0}/{1}\u2026", saved + failed + 1, ids.Length);
                     try
                     {
-                        var previous = IntentGestureCorrections.Read(IntentFiles.Root).FirstOrDefault(c => c.SampleId == id);
-                        var source = (await _intentComponent.SendAsync(new("trace", SampleId: id))).Sample ?? throw new InvalidOperationException("样本不存在。");
-                        if (gesture != null)
+                        if (gesture is null && label == IntentLabel.Gesture)
                         {
-                            var target = LegacyDataStore.Load().Gestures.FirstOrDefault(g => g.Name == gesture);
-                            if (target == null || target.FingerCount != IntentGestureCorrections.Contacts(source.Frames)) throw new InvalidOperationException("手势已删除或指数量不匹配。");
+                            await _intentComponent.SendAsync(new(command, SampleId: id, Label: label));
                         }
-                        IntentGestureCorrections.Save(IntentFiles.Root, source, gesture);
-                        try { await _intentComponent.SendAsync(new(command, SampleId: id, Label: label)); }
-                        catch
+                        else
                         {
-                            IntentGestureCorrections.Save(IntentFiles.Root, previous == null ? source : new IntentSample { Id = id, Frames = previous.Frames }, previous?.Gesture);
-                            throw;
+                            var previous = IntentGestureCorrections.Read(IntentFiles.Root).FirstOrDefault(c => c.SampleId == id);
+                            var source = (await _intentComponent.SendAsync(new("trace", SampleId: id))).Sample ?? throw new InvalidOperationException("样本不存在。");
+                            if (gesture != null)
+                            {
+                                var target = LegacyDataStore.Load().Gestures.FirstOrDefault(g => g.Name == gesture);
+                                if (target == null || target.FingerCount != IntentGestureCorrections.Contacts(source.Frames)) throw new InvalidOperationException("手势已删除或指数量不匹配。");
+                            }
+                            IntentGestureCorrections.Save(IntentFiles.Root, source, gesture);
+                            try { await _intentComponent.SendAsync(new(command, SampleId: id, Label: label)); }
+                            catch
+                            {
+                                IntentGestureCorrections.Save(IntentFiles.Root, previous == null ? source : new IntentSample { Id = id, Frames = previous.Frames }, previous?.Gesture);
+                                throw;
+                            }
+                            if (gesture == null) correctedNames.Remove(id); else correctedNames[id] = gesture;
                         }
-                        if (gesture == null) correctedNames.Remove(id); else correctedNames[id] = gesture;
                         saved++;
                     }
                     catch (Exception ex) { failed++; lastError = UiExceptionMessage(ex); continue; }
@@ -607,7 +697,7 @@ public sealed partial class MainWindow
                     IntentText("标注用于下次训练，不会立即改变模型评分。", "Corrections apply to the next training run; scores do not change immediately.");
             }
             finally { correcting = false; correctionRevision++; SelectionState(); }
-            if (saved > 0)
+            if (saved > 0 && (gesture != null || label != IntentLabel.Gesture))
             {
                 if (!await NotifyDaemonAsync(DaemonCommand.LoadGestures)) correctionStatus.Text += IntentText(" 后台未连接，模板将在下次启动生效。", " Backend disconnected; templates apply on next launch.");
                 else if (gesture != null) correctionStatus.Text += IntentFormat(" Added recognition examples for \u0027{0}\u0027.", gesture);
@@ -641,6 +731,7 @@ public sealed partial class MainWindow
             catch (Exception ex) { correctionStatus.Text = UiExceptionMessage(ex); }
         };
         labelScroll.Click += async (_, _) => await CorrectSamples("label", IntentLabel.Scroll);
+        labelIntentional.Click += async (_, _) => await CorrectSamples("label", IntentLabel.Gesture);
         unlabel.Click += async (_, _) => await CorrectSamples("label");
         delete.Click += async (_, _) => await CorrectSamples("delete");
         async Task Install(bool offline)
@@ -664,11 +755,26 @@ public sealed partial class MainWindow
         remove.Click += async (_, _) =>
         {
             if (transfer) return; transfer = true; installLocation.IsEnabled = false;
-            try { await _intentComponent.UninstallAsync(); UnknownVetoButton(); lastSampleRefresh = null; InstalledState(); }
+            try
+            {
+                await _intentComponent.UninstallAsync();
+                UnknownVetoButton();
+                lastSampleRefresh = null;
+                sampleCounts = null;
+                engineConnected = hasModel = backgroundActive = false;
+                background.IsEnabled = review.IsEnabled = false;
+                scoringActions.Visibility = vetoOptions.Visibility = trainingStatus.Visibility = Visibility.Collapsed;
+                UpdateLearningSteps();
+                InstalledState();
+            }
             catch (Exception ex) { status.Text = UiExceptionMessage(ex); }
             finally { transfer = false; componentBackend.IsEnabled = installLocation.IsEnabled = !_intentComponent.Installed; download.IsEnabled = import.IsEnabled = remove.IsEnabled = true; }
         };
-        review.Expanding += async (_, _) => await Refresh(forceSamples: true);
+        review.Expanding += async (_, _) =>
+        {
+            reloadSamples = true;
+            await Refresh(forceSamples: true);
+        };
         content.Loaded += async (_, _) => { loaded = true; ApplyAccessibleTree(Root); timer.Start(); await Refresh(); };
         content.Unloaded += (_, _) =>
         {
@@ -683,6 +789,6 @@ public sealed partial class MainWindow
         if (_lastVetoState is { } lastVetoState && _intentComponent.Installed)
             UpdateVetoButton(lastVetoState);
         SelectionState();
-        return NewCard(content, new Thickness(14));
+        return content;
     }
 }

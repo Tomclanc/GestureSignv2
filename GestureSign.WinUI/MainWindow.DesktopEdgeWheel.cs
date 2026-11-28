@@ -52,19 +52,16 @@ public sealed partial class MainWindow
         var muted = IsDark ? new SolidColorBrush(Color.FromArgb(255, 91, 97, 112)) : new SolidColorBrush(Color.FromArgb(255, 176, 184, 196));
         var selectedRow = IsDark ? new SolidColorBrush(Color.FromArgb(255, 52, 58, 72)) : new SolidColorBrush(Color.FromArgb(255, 229, 236, 245));
 
+        panel.Children.Add(NewInfoSection(
+            L("鼠标停在显示器边缘时滚动", "Scroll at a monitor edge", "滑鼠停在螢幕邊緣時捲動", "모니터 가장자리에서 스크롤"),
+            T("这里使用鼠标滚轮，不是触控板手势：把指针移到显示器最外侧边缘后滚动滚轮。相邻显示器之间的边界不会触发。", "This uses the mouse wheel, not a touchpad gesture: move the pointer to the outer edge of a monitor and scroll. Edges between adjacent monitors do not trigger it."),
+            T("鼠标指针在显示器外侧边缘时滚动。", "Scroll when the mouse pointer is at a monitor edge.")));
         var setCount = DesktopEdges.Sum(edge => DesktopWheelDirections.Count(direction => GetGlobalTouchPadAction(DesktopEdgeGesture(edge, direction)) is not null));
         var header = new Grid { ColumnSpacing = 12 };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var titles = new StackPanel { Spacing = 4 };
         titles.Children.Add(new TextBlock { Text = T("桌面边缘鼠标滚轮", "Desktop edge mouse wheel"), Style = BodyStrongTextBlockStyle });
-        titles.Children.Add(new TextBlock
-        {
-            Text = T("指针停在显示器外侧边缘时滚动。未配置时保持原有滚动；相邻显示器内部边界不触发。", "Scroll at an outer display edge. Unassigned actions keep normal scrolling; internal monitor boundaries are excluded."),
-            TextWrapping = TextWrapping.Wrap,
-            Opacity = 0.72,
-            FontSize = 13
-        });
         header.Children.Add(titles);
         var count = new Border
         {
@@ -213,12 +210,13 @@ public sealed partial class MainWindow
         panel.Children.Add(new ScrollViewer
         {
             Content = presets,
+            Padding = new Thickness(0, 0, 0, 20),
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
             HorizontalScrollMode = ScrollMode.Enabled,
             VerticalScrollMode = ScrollMode.Disabled
         });
-        return NewCard(panel);
+        return panel;
 
         static FrameworkElement Placed(FrameworkElement element, double left, double top)
         {

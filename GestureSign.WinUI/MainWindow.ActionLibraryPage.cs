@@ -155,7 +155,7 @@ public sealed partial class MainWindow
     {
         if (_actionLibraryCategoryHost is null || _radialConfig is null)
             return;
-        var list = new ListView { SelectionMode = ListViewSelectionMode.Single };
+        var list = new ListView { SelectionMode = ListViewSelectionMode.Single, Padding = ScrollBarGutter() };
         void Add(string? id, string text, int count)
         {
             var row = new Grid { Tag = id ?? "\0all", Padding = new Thickness(0, 4, 0, 4) };
@@ -227,7 +227,7 @@ public sealed partial class MainWindow
             RefreshActionLibraryViews();
         }
 
-        var list = new ListView { SelectionMode = ListViewSelectionMode.Single };
+        var list = new ListView { SelectionMode = ListViewSelectionMode.Single, Padding = ScrollBarGutter() };
         foreach (var action in actions)
         {
             var row = new Grid { ColumnSpacing = 12, Padding = new Thickness(0, 6, 0, 6), Tag = action, Opacity = action.IsEnabled ? 1 : 0.5 };

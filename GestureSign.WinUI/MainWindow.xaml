@@ -118,25 +118,28 @@
                                  DisplayModeChanged="Navigation_DisplayModeChanged"
                                  SelectionChanged="Navigation_SelectionChanged">
             <controls:NavigationView.MenuItems>
+                <controls:NavigationViewItemHeader x:Name="CoreNavigationHeader" />
                 <controls:NavigationViewItem Content="" Tag="actions" Icon="Play" />
-                <controls:NavigationViewItem Content="" Tag="ignored" Icon="BlockContact" />
                 <controls:NavigationViewItem Content="" Tag="gestures" Icon="TouchPointer" />
+                <controls:NavigationViewItem Content="" Tag="touchpad">
+                    <controls:NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE815;" />
+                    </controls:NavigationViewItem.Icon>
+                </controls:NavigationViewItem>
+                <controls:NavigationViewItemHeader x:Name="MoreNavigationHeader" />
+                <controls:NavigationViewItem Content="" Tag="ignored" Icon="BlockContact" />
                 <controls:NavigationViewItem Content="" Tag="actionLibrary">
                     <controls:NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE8F1;" />
                     </controls:NavigationViewItem.Icon>
                 </controls:NavigationViewItem>
                 <controls:NavigationViewItem Content="" Tag="quickActions" Icon="Keyboard" />
-                <controls:NavigationViewItem Content="" Tag="touchpad">
-                    <controls:NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE815;" />
-                    </controls:NavigationViewItem.Icon>
-                </controls:NavigationViewItem>
                 <controls:NavigationViewItem Content="" Tag="intentLearning">
                     <controls:NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE9D9;" />
                     </controls:NavigationViewItem.Icon>
                 </controls:NavigationViewItem>
+                <controls:NavigationViewItemHeader x:Name="SettingsNavigationHeader" />
                 <controls:NavigationViewItem Content="" Tag="options" Icon="Setting" />
                 <controls:NavigationViewItem Content="" Tag="about" Icon="Help" />
             </controls:NavigationView.MenuItems>
@@ -179,6 +182,9 @@
 
                 <ScrollViewer x:Name="MainContentScrollViewer"
                               Grid.Row="1"
+                              HorizontalScrollMode="Disabled"
+                              HorizontalScrollBarVisibility="Disabled"
+                              ZoomMode="Disabled"
                               Padding="28,8,32,32"
                               Background="Transparent">
                     <StackPanel Spacing="18">
@@ -190,6 +196,7 @@
                                    Margin="0,12,0,0" />
                         <TextBlock x:Name="PageSubtitle"
                                    Text=""
+                                   TextWrapping="Wrap"
                                    IsTextSelectionEnabled="True"
                                    Opacity="0.72" />
 

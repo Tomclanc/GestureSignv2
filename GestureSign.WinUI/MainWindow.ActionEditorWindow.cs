@@ -196,7 +196,7 @@ public sealed partial class MainWindow
             SelectionMode = ListViewSelectionMode.Single,
             AllowDrop = true,
             CanDragItems = true,
-            Padding = new Thickness(0, 4, 0, 4)
+            Padding = ScrollBarGutter(4, 4)
         };
         var emptyHint = new TextBlock
         {
@@ -334,14 +334,14 @@ public sealed partial class MainWindow
         // ----- right: properties, variables, appearance ---------------------
         var propertiesHost = new StackPanel { Spacing = 10 };
         var appearanceHost = new StackPanel { Spacing = 10 };
-        var variablesList = new ListView { SelectionMode = ListViewSelectionMode.Single, MaxHeight = 220 };
+        var variablesList = new ListView { SelectionMode = ListViewSelectionMode.Single, MaxHeight = 220, Padding = ScrollBarGutter() };
         // Declared before the local functions that use it (Undo/Redo refill the list and are bound earlier).
         StepVariableDef? lastVariable = null;
         // Set once the icon preview exists; step edits refresh the automatically chosen icon.
         Action? refreshIconPreview = null;
         var tabProperties = new ToggleButton { Content = T("步骤属性", "Step properties"), IsChecked = true };
         var tabAppearance = new ToggleButton { Content = T("外观", "Appearance") };
-        var tabContent = new ScrollViewer { Content = propertiesHost, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 8, 0) };
+        var tabContent = NewVerticalScrollViewer(propertiesHost);
 
         void ShowTab(bool properties)
         {
@@ -710,7 +710,7 @@ public sealed partial class MainWindow
 
         // ----- left: palette ------------------------------------------------
         var paletteFilter = new TextBox { PlaceholderText = T("筛选", "Filter") };
-        var palette = new ListView { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true, CanDragItems = true };
+        var palette = new ListView { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true, CanDragItems = true, Padding = ScrollBarGutter() };
         string? paletteCategory = null;
         var rail = new StackPanel { Spacing = 4 };
 
@@ -1023,7 +1023,7 @@ public sealed partial class MainWindow
             if (icon.Length <= 1)
                 UpdateIconPreview();
         };
-        var iconGrid = new GridView { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true, Width = 320, MaxHeight = 280 };
+        var iconGrid = new GridView { SelectionMode = ListViewSelectionMode.None, IsItemClickEnabled = true, Width = 320, MaxHeight = 280, Padding = ScrollBarGutter() };
         foreach (var glyph in ActionIconGlyphs)
             iconGrid.Items.Add(new Border { Width = 36, Height = 36, Tag = glyph, Child = Glyph(glyph, 18) });
         var iconFlyout = new Flyout { Content = iconGrid };
@@ -1499,7 +1499,7 @@ public sealed partial class MainWindow
         {
             XamlRoot = Root.XamlRoot,
             Title = T("新建动作", "New action"),
-            Content = new ScrollViewer { Content = panel, MaxHeight = 560, Padding = new Thickness(0, 0, 12, 0) },
+            Content = NewDialogScrollContent(panel, 560),
             CloseButtonText = L("取消", "Cancel", "取消", "취소")
         };
         dialog.Resources["ContentDialogMaxWidth"] = 920.0;

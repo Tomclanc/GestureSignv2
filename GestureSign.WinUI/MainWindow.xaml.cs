@@ -206,6 +206,9 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _recognitionStateTimer.Stop();
+            _daemonWatchdogTimer.Stop();
+            _windowModeRefreshTimer.Stop();
+            _actionsScopeRefreshTimer.Stop();
             StopWindowPicking();
             ReleaseNativeWindowIconSubclass();
             ReleaseNativeWindowIcons();
@@ -218,7 +221,8 @@ public sealed partial class MainWindow : Window
 
         ConfigureWindow();
         RefreshNavigationText();
-        Navigation.SelectedItem = Navigation.MenuItems[0];
+        Navigation.SelectedItem = Navigation.MenuItems.OfType<NavigationViewItem>()
+            .First(item => string.Equals(item.Tag as string, "actions", StringComparison.Ordinal));
         ShowPage("actions");
         Root.ActualThemeChanged += (_, _) =>
         {
@@ -480,6 +484,9 @@ public sealed partial class MainWindow : Window
         RefreshGlobalSearchText();
         RecognitionDisabledText.Text = L("手势识别已关闭", "Gesture recognition is off", "手勢辨識已關閉", "제스처 인식이 꺼져 있습니다");
         RecognitionDisabledEnableButton.Content = L("启用手势识别", "Enable gesture recognition", "啟用手勢辨識", "제스처 인식 켜기");
+        CoreNavigationHeader.Content = L("常用功能", "Common features", "常用功能", "자주 쓰는 기능");
+        MoreNavigationHeader.Content = L("更多功能", "More features", "更多功能", "추가 기능");
+        SettingsNavigationHeader.Content = L("设置与支持", "Settings & support", "設定與支援", "설정 및 지원");
         foreach (var item in Navigation.MenuItems.OfType<NavigationViewItem>())
         {
             if (item.Tag is not string tag)
@@ -662,7 +669,7 @@ public sealed partial class MainWindow : Window
 
     private void ApplyXboxBigScreenTitleBarMode()
     {
-        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        if (AppWindow?.Presenter is OverlappedPresenter presenter)
             ApplyXboxBigScreenTitleBarMode(presenter);
     }
 
@@ -1646,88 +1653,303 @@ public sealed partial class MainWindow : Window
 
     private FrameworkElement NewRunningProcessPicker(TextBox name, TextBox matchText, ComboBox matchUsing)
     {
+        var combo = new ComboBox
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            PlaceholderText = T("正在读取运行中的程序…", "Loading running apps…"),
+            IsEnabled = false,
+            IsTextSearchEnabled = true
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(combo, T("运行中的程序", "Running apps"));
+        var processes = Array.Empty<RunningProcessInfo>();
+        combo.Loaded += LoadProcesses;
+        async void LoadProcesses(object sender, RoutedEventArgs args)
+        {
+            combo.Loaded -= LoadProcesses;
+            try
+            {
+                processes = await Task.Run(() => GetRunningProcessChoices());
+                combo.ItemsSource = processes.Select(process => string.Equals(process.Name, Path.GetFileNameWithoutExtension(process.FileName), StringComparison.OrdinalIgnoreCase)
+                    ? process.FileName : $"{process.Name} · {process.FileName}").ToArray();
+                combo.PlaceholderText = processes.Length == 0
+                    ? T("未找到运行中的程序", "No running apps found")
+                    : T("选择一个程序", "Select an app");
+                combo.IsEnabled = processes.Length != 0;
+            }
+            catch (Exception error)
+            {
+                LogException(error);
+                combo.PlaceholderText = T("无法读取程序，请手动输入或拾取窗口", "Could not read apps. Enter manually or pick a window.");
+            }
+        }
+
+        void ApplySelection()
+        {
+            if (combo.SelectedIndex < 0) return;
+            var selected = processes[combo.SelectedIndex];
+            name.Text = ApplicationProductNames.SuggestedName(selected.FileName);
+            matchUsing.SelectedIndex = 1;
+            matchText.Text = selected.FileName;
+        }
+        var apply = NewPillButton(T("使用此程序", "Use this app"), false);
+        apply.IsEnabled = false;
+        combo.SelectionChanged += (_, _) => apply.IsEnabled = combo.SelectedIndex >= 0;
+        apply.Click += (_, _) => ApplySelection();
+        var row = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
+        row.ColumnDefinitions.Add(new ColumnDefinition());
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.Children.Add(combo);
+        Grid.SetColumn(apply, 1);
+        row.Children.Add(apply);
+        ConfigureResponsiveTwoColumnGrid(row, combo, apply, 330, new GridLength(1, GridUnitType.Star), GridLength.Auto);
+        return row;
+    }
+
+    private FrameworkElement NewRunningAppGalleryPicker(TextBox name, TextBox matchText, ComboBox matchUsing)
+    {
+        var selectText = T("选择一个程序", "Select an app");
+        var choose = NewPillButton(selectText, false);
+        choose.HorizontalAlignment = choose.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+
+        var buttonContent = new Grid { ColumnSpacing = 10 };
+        buttonContent.ColumnDefinitions.Add(new ColumnDefinition());
+        buttonContent.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var selected = new ContentPresenter
+        {
+            Content = selectText,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        buttonContent.Children.Add(selected);
+        var chevron = new FontIcon { Glyph = "\uE70D", FontSize = 12 };
+        Grid.SetColumn(chevron, 1);
+        buttonContent.Children.Add(chevron);
+        choose.Content = buttonContent;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(choose, selectText);
+
+        Flyout? gallery = null;
+        choose.Click += (_, _) =>
+        {
+            gallery ??= NewAppGallery(async () =>
+            {
+                var processes = await Task.Run(() => GetRunningProcessChoices(preferWindowedApps: true));
+                return processes.Select(app => new AppGalleryChoice(app.Name, app.FileName, app.IconPath, () =>
+                {
+                    name.Text = app.Name;
+                    matchUsing.SelectedIndex = 1;
+                    matchText.Text = app.FileName;
+                    selected.Content = NewAppPickerTile(app.Name, app.FileName, app.IconPath);
+                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(choose, $"{selectText} · {app.Name}");
+                })).ToArray();
+            });
+            gallery.ShowAt(choose);
+        };
+        return choose;
+    }
+
+    private sealed record AppGalleryChoice(string Name, string Detail, string? IconPath, Action Select);
+
+    private Flyout NewAppGallery(Func<Task<AppGalleryChoice[]>> loadApps)
+    {
+        var search = new TextBox { PlaceholderText = T("搜索应用名称", "Search apps") };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(search, search.PlaceholderText);
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.72 };
+        var textScale = new Windows.UI.ViewManagement.UISettings().TextScaleFactor;
+        Flyout? flyout = null;
+        var apps = NewVirtualizedPicker<AppGalleryChoice>(194, 32 + (int)Math.Ceiling(32 * textScale), 310,
+            app => NewAppPickerTile(app.Name, app.Detail, app.IconPath), app => $"{app.Name} · {app.Detail}", app =>
+            {
+                app.Select();
+                flyout!.Hide();
+            });
+        flyout = new Flyout
+        {
+            Placement = FlyoutPlacementMode.Bottom,
+            Content = new StackPanel { Width = 418, Spacing = 8, Children = { search, status, apps } }
+        };
+
+        var choices = Array.Empty<AppGalleryChoice>();
+        bool loading = false;
+        void FilterApps()
+        {
+            var query = search.Text.Trim();
+            var filtered = query.Length == 0 ? choices : choices.Where(app =>
+                app.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                app.Detail.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+
+            apps.ItemsSource = filtered;
+            apps.Visibility = filtered.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            status.Visibility = filtered.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            status.Text = choices.Length == 0
+                ? T("未找到程序", "No apps found")
+                : T("没有符合搜索条件的程序", "No apps match your search.");
+        }
+
+        search.TextChanged += (_, _) => { if (!loading) FilterApps(); };
+        flyout.Opening += async (_, _) =>
+        {
+            if (loading) return;
+            loading = true;
+            apps.Visibility = Visibility.Collapsed;
+            status.Text = T("正在加载程序…", "Loading apps…");
+            status.Visibility = Visibility.Visible;
+            try
+            {
+                choices = await loadApps();
+                FilterApps();
+            }
+            catch (Exception error)
+            {
+                LogException(error);
+                choices = [];
+                apps.ItemsSource = null;
+                status.Text = T("无法加载程序列表。", "Could not load the app list.");
+            }
+            finally
+            {
+                loading = false;
+            }
+        };
+        flyout.Opened += (_, _) => search.Focus(FocusState.Programmatic);
+        return flyout;
+    }
+
+    private GridView NewVirtualizedPicker<T>(int tileWidth, int tileHeight, int height,
+        Func<T, FrameworkElement> createTile, Func<T, string> accessibleName, Action<T> select)
+    {
+        var grid = new GridView
+        {
+            Height = height,
+            SelectionMode = ListViewSelectionMode.None,
+            Padding = ScrollBarGutter(),
+            ItemTemplate = (DataTemplate)Microsoft.UI.Xaml.Markup.XamlReader.Load(
+                """<DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"><ContentControl HorizontalContentAlignment="Stretch" /></DataTemplate>"""),
+            ItemsPanel = (ItemsPanelTemplate)Microsoft.UI.Xaml.Markup.XamlReader.Load(FormattableString.Invariant(
+                $"""<ItemsPanelTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"><ItemsWrapGrid Orientation="Horizontal" ItemWidth="{tileWidth}" ItemHeight="{tileHeight}" /></ItemsPanelTemplate>"""))
+        };
+        var containerStyle = new Style(typeof(GridViewItem));
+        containerStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
+        containerStyle.Setters.Add(new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center));
+        grid.ItemContainerStyle = containerStyle;
+        grid.ContainerContentChanging += (_, args) =>
+        {
+            if (args.InRecycleQueue || args.Item is not T item ||
+                args.ItemContainer.ContentTemplateRoot is not ContentControl presenter)
+                return;
+
+            var tile = new Button
+            {
+                Content = createTile(item),
+                Padding = new Thickness(6, 4, 6, 4),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch
+            };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(tile, accessibleName(item));
+            tile.Click += (_, _) => select(item);
+            presenter.Content = tile;
+        };
+        return grid;
+    }
+
+    private static FrameworkElement NewAppPickerTile(string name, string detail, string? iconPath)
+    {
+        var tile = new Grid { ColumnSpacing = 8 };
+        tile.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
+        tile.ColumnDefinitions.Add(new ColumnDefinition());
+        var icon = ActionIconPresenter.For(
+            iconPath is not null ? GestureSign.Foundation.RadialMenus.ActionIconSource.Program(iconPath) : null, "LaunchApp", 30);
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        tile.Children.Add(icon);
+        var labels = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        labels.Children.Add(new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis });
+        labels.Children.Add(new TextBlock { Text = detail, FontSize = 12, Opacity = 0.72, TextTrimming = TextTrimming.CharacterEllipsis });
+        Grid.SetColumn(labels, 1);
+        tile.Children.Add(labels);
+        return tile;
+    }
+
+    private static RunningProcessInfo[] GetRunningProcessChoices(bool preferWindowedApps = false)
+    {
+        var windowedProcesses = new HashSet<uint>();
+        if (preferWindowedApps)
+        {
+            var title = new StringBuilder(2);
+            EnumWindows((hwnd, _) =>
+            {
+                if (IsWindowVisible(hwnd) && !IsWindowCloaked(hwnd) && GetWindowText(hwnd, title, title.Capacity) > 0)
+                {
+                    GetWindowThreadProcessId(hwnd, out var processId);
+                    windowedProcesses.Add(processId);
+                }
+                return true;
+            }, IntPtr.Zero);
+        }
+
         var runningProcesses = new List<RunningProcessInfo>();
         foreach (var process in Process.GetProcesses())
         {
             using (process)
             {
-                try
-                {
-                    var processName = process.ProcessName;
-                    if (string.IsNullOrWhiteSpace(processName))
-                        continue;
-
-                    var fileName = GetProcessFileName(process);
-                    runningProcesses.Add(new RunningProcessInfo(
-                        processName,
-                        string.IsNullOrWhiteSpace(fileName) ? $"{processName}.exe" : fileName));
-                }
-                catch
-                {
-                    // Protected and short-lived processes should not prevent the rest
-                    // of the running-process list from being displayed.
-                }
+                var processId = (uint)process.Id;
+                var path = GetProcessImagePath(processId);
+                var fileName = Path.GetFileName(path) ?? GetProcessNameFallback(processId);
+                if (!string.IsNullOrEmpty(fileName))
+                    runningProcesses.Add(new RunningProcessInfo(ApplicationProductNames.SuggestedName(fileName), fileName, path, windowedProcesses.Contains(processId)));
             }
         }
-
-        var processes = runningProcesses
+        return runningProcesses.OrderByDescending(process => process.HasVisibleWindow)
+            .ThenBy(process => process.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenByDescending(process => process.IconPath is not null)
             .DistinctBy(process => process.FileName, StringComparer.OrdinalIgnoreCase)
-            .OrderBy(process => process.Name)
-            .ToList();
-
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
-        var combo = new ComboBox { Width = 240, PlaceholderText = L("选择运行中的程序", "Select a running app", "選擇執行中的程式", "실행 중인 프로그램 선택") };
-        foreach (var process in processes)
-            combo.Items.Add($"{process.Name} ({process.FileName})");
-        var apply = NewPillButton(L("使用", "Use", "使用", "사용"), false);
-        apply.Click += (_, _) =>
-        {
-            var selected = combo.SelectedIndex >= 0 && combo.SelectedIndex < processes.Count ? processes[combo.SelectedIndex] : null;
-            if (selected is null)
-                return;
-            name.Text = ApplicationProductNames.SuggestedName(selected.FileName);
-            matchText.Text = selected.FileName;
-            matchUsing.SelectedIndex = 1;
-        };
-        panel.Children.Add(combo);
-        panel.Children.Add(apply);
-        return panel;
+            .ToArray();
     }
 
     private FrameworkElement NewWindowPicker(TextBox name, TextBox matchText, ComboBox matchUsing)
     {
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
-        var mode = new ComboBox { Width = 120, SelectedIndex = 0 };
+        var panel = NewCardPanel(8);
+        var mode = new ComboBox { Width = 120 };
         mode.Items.Add("exe");
         mode.Items.Add(T("标题", "Title"));
         mode.Items.Add(T("类名", "Class name"));
-        var pick = NewPillButton(T("拾取鼠标所在窗口", "Pick the window under the pointer"), false);
+        mode.SelectedIndex = matchUsing.SelectedIndex switch { 0 => 1, 2 => 2, _ => 0 };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(mode, T("提取窗口信息", "Window information to capture"));
+        var pick = NewPillButton(T("开始拾取", "Start picking"), false);
+        var note = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.72,
+            Text = T("开始后，用鼠标左键单击目标窗口。", "Once started, left-click the target window.") };
         pick.Click += async (_, _) =>
         {
             pick.IsEnabled = false;
-            pick.Content = T("移动鼠标并左键单击目标窗口", "Move the pointer and left-click the target window");
-            var info = await PickWindowByClickAsync();
-            pick.Content = T("拾取鼠标所在窗口", "Pick the window under the pointer");
-            pick.IsEnabled = true;
-            if (info is null)
+            try
             {
-                await ShowInfoDialog(T("拾取失败", "Window capture failed"), T("没有拾取到目标窗口。请重新点击拾取，然后在目标窗口上左键单击。", "No target window was captured. Click Pick again, then left-click the target window."));
-                return;
-            }
+                var info = await PickWindowByClickAsync();
+                if (info is null)
+                {
+                    note.Text = T("未拾取到窗口，请重试。", "No window was picked. Try again.");
+                    return;
+                }
 
-            if (mode.SelectedIndex == 0 && string.IsNullOrWhiteSpace(info.FileName))
+                var value = mode.SelectedIndex switch { 1 => info.Title, 2 => info.ClassName, _ => info.FileName };
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    note.Text = T("此窗口缺少所选信息，请换一种匹配方式。", "This window does not provide the selected information. Choose a different match type.");
+                    return;
+                }
+
+                name.Text = mode.SelectedIndex == 0 ? ApplicationProductNames.SuggestedName(info.FileName)
+                    : string.IsNullOrWhiteSpace(info.Title) ? value : info.Title;
+                matchUsing.SelectedIndex = mode.SelectedIndex switch { 1 => 0, 2 => 2, _ => 1 };
+                matchText.Text = value;
+                note.Text = T("已拾取，请确认下方的匹配信息。", "Window picked. Review the matching details.");
+            }
+            finally
             {
-                await ShowInfoDialog(T("读取进程失败", "Could not read the process"), T("已经拾取到窗口，但无法读取可执行文件名。请改用标题/类名，或从运行中程序列表选择。", "The window was captured, but its executable name could not be read. Match by title or class, or choose a running application."));
-                return;
+                pick.IsEnabled = true;
             }
-
-            name.Text = mode.SelectedIndex == 0 ? ApplicationProductNames.SuggestedName(info.FileName)
-                : string.IsNullOrWhiteSpace(info.Title) ? info.FileName : info.Title;
-            matchUsing.SelectedIndex = mode.SelectedIndex switch { 1 => 0, 2 => 2, _ => 1 };
-            matchText.Text = mode.SelectedIndex switch { 1 => info.Title, 2 => info.ClassName, _ => info.FileName };
         };
-        panel.Children.Add(mode);
-        panel.Children.Add(pick);
+        panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { mode, pick } });
+        panel.Children.Add(note);
         return panel;
     }
 
@@ -1948,58 +2170,67 @@ public sealed partial class MainWindow : Window
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
 
-        var choices = GetInstalledApplicationChoices().ToList();
-        if (TryCreateChoiceFromSettings(pluginClass.Text, settings.Text, out var current)
-            && current is not null
-            && choices.All(item => !item.SameTarget(current)))
+        var select = NewPillButton(T("选择已安装应用", "Choose installed app"), false);
+        var selected = new ContentPresenter { Content = T("尚未选择应用", "No app selected") };
+        string Detail(AppCommandChoice choice) => choice.Kind == AppCommandKind.Desktop
+            ? Path.GetFileName(choice.Target) : T("Windows 应用", "Windows app");
+        void ShowSelected(AppCommandChoice choice)
         {
-            choices.Insert(0, current);
-        }
-
-        foreach (var choice in choices)
+            combo.Items.Clear();
             combo.Items.Add(choice);
+            combo.SelectedIndex = 0;
+            selected.Content = NewAppPickerTile(choice.Name, Detail(choice),
+                choice.Kind == AppCommandKind.Desktop ? choice.Target : null);
+        }
+        if (TryCreateChoiceFromSettings(pluginClass.Text, settings.Text, out var current) && current is not null)
+            ShowSelected(current);
 
-        if (current is not null)
+        void SelectApp(AppCommandChoice choice)
         {
-            combo.SelectedItem = combo.Items.OfType<AppCommandChoice>().FirstOrDefault(item => item.SameTarget(current));
+            ShowSelected(choice);
+            ApplyAppCommandChoice(choice, plugin, pluginClass, settings);
         }
 
-        combo.SelectionChanged += (_, _) =>
+        Flyout? gallery = null;
+        var installed = Array.Empty<AppCommandChoice>();
+        select.Click += (_, _) =>
         {
-            if (combo.SelectedItem is not AppCommandChoice choice)
-                return;
-
-            ApplyAppCommandChoice(choice, plugin, pluginClass, settings);
+            gallery ??= NewAppGallery(async () =>
+            {
+                if (installed.Length == 0)
+                {
+                    var notepad = T("记事本", "Notepad");
+                    var explorer = T("资源管理器", "File Explorer");
+                    installed = await Task.Run(() => GetInstalledApplicationChoices(notepad, explorer).ToArray());
+                }
+                var selectedChoice = combo.SelectedItem as AppCommandChoice;
+                var choices = selectedChoice is not null && installed.All(item => !item.SameTarget(selectedChoice))
+                    ? installed.Prepend(selectedChoice) : installed;
+                return choices.Select(choice => new AppGalleryChoice(choice.Name, Detail(choice),
+                    choice.Kind == AppCommandKind.Desktop ? choice.Target : null, () => SelectApp(choice))).ToArray();
+            });
+            gallery.ShowAt(select);
         };
-
         var browse = NewPillButton(T("浏览 EXE", "Browse for an executable"), false);
         browse.Click += async (_, _) =>
         {
             var path = await PickOpenFileAsync(new[] { ".exe" });
-            if (string.IsNullOrWhiteSpace(path))
-                return;
-
-            var choice = AppCommandChoice.Desktop(Path.GetFileNameWithoutExtension(path), path);
-            if (combo.Items.OfType<AppCommandChoice>().All(item => !item.SameTarget(choice)))
-                combo.Items.Insert(0, choice);
-            combo.SelectedItem = combo.Items.OfType<AppCommandChoice>().First(item => item.SameTarget(choice));
-            ApplyAppCommandChoice(choice, plugin, pluginClass, settings);
+            if (!string.IsNullOrWhiteSpace(path))
+                SelectApp(AppCommandChoice.Desktop(Path.GetFileNameWithoutExtension(path), path));
         };
-
-        var grid = new Grid { ColumnSpacing = 8 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.Children.Add(combo);
-        Grid.SetColumn(browse, 1);
-        grid.Children.Add(browse);
-
+        var commandRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        commandRow.Children.Add(select);
+        commandRow.Children.Add(browse);
+        var grid = new StackPanel { Spacing = 8 };
+        grid.Children.Add(selected);
+        grid.Children.Add(commandRow);
+        combo.Visibility = Visibility.Collapsed;
+        var appChooser = new StackPanel { Children = { combo, grid } };
         return new StackPanel
         {
             Margin = new Thickness(0, 8, 0, 0),
-            // Retain the actual selector so save handlers can commit the
-            // visible selection even if SelectionChanged was delayed.
             Tag = combo,
-            Children = { grid, NewLibraryActionPicker(settings) }
+            Children = { appChooser, NewLibraryActionPicker(settings) }
         };
     }
 
@@ -2902,11 +3133,11 @@ public sealed partial class MainWindow : Window
         return fallback;
     }
 
-    private IReadOnlyList<AppCommandChoice> GetInstalledApplicationChoices()
+    private static IReadOnlyList<AppCommandChoice> GetInstalledApplicationChoices(string notepad, string explorer)
     {
         var choices = new Dictionary<string, AppCommandChoice>(StringComparer.OrdinalIgnoreCase);
-        AddDesktopChoice(choices, T("记事本", "Notepad"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "notepad.exe"));
-        AddDesktopChoice(choices, T("资源管理器", "File Explorer"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"));
+        AddDesktopChoice(choices, notepad, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "notepad.exe"));
+        AddDesktopChoice(choices, explorer, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"));
 
         foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
         {
@@ -3553,6 +3784,7 @@ public sealed partial class MainWindow : Window
         _pendingTrainingStatus = status;
         _pendingTrainingPreview = preview;
         var cancellation = _trainingPipeServer.Start();
+        status.Visibility = Visibility.Visible;
         status.Text = F("请录制 {0} 段手势，每段结束时抬起所有手指。", "Record {0} stage(s), lifting all fingers after each stage.", stageCount);
         if (await NotifyDaemonAsync(TrainingCommand(stageCount)))
         {
@@ -3588,7 +3820,7 @@ public sealed partial class MainWindow : Window
         var initialName = gesture is null ? T("新手势", "New Gesture") : GestureDisplayName(gesture);
         var name = new TextBox { PlaceholderText = T("手势名称", "Gesture name"), Text = initialName };
         var sample = new List<List<(double X, double Y)>>();
-        var drawing = NewInlineGestureDrawingPanel(sample, out _, out var clear, width: 620, height: 300);
+        var drawing = NewInlineGestureDrawingPanel(sample, out _, out var clear, height: 300);
         var panel = NewCardPanel(8);
         panel.Children.Add(name);
         panel.Children.Add(new TextBlock
@@ -4579,36 +4811,36 @@ public sealed partial class MainWindow : Window
     private string DeleteButtonText() =>
         L("删除", "Delete", "刪除", "삭제");
 
-    private ScrollViewer NewDialogScrollContent(object content)
+    private ScrollViewer NewDialogScrollContent(object content, double heightLimit = 760)
     {
-        var maxHeight = Root.ActualHeight > 0
-            ? Math.Max(320, Math.Min(760, Root.ActualHeight - 180))
-            : 640;
+        var maxHeight = Root.ActualHeight > 0 ? Math.Max(200, Root.ActualHeight - 180) : 640;
+        return NewVerticalScrollViewer(content, Math.Min(heightLimit, maxHeight));
+    }
 
-        return new ScrollViewer
+    // WinUI overlays the scrollbar on the viewport. Its 16 DIP track plus
+    // the template's margin needs its own space beside the content.
+    private Thickness ScrollBarGutter(double top = 0, double bottom = 0)
+        => Root.FlowDirection == FlowDirection.RightToLeft
+            ? new Thickness(20, top, 20, bottom)
+            : new Thickness(0, top, 20, bottom);
+
+    private ScrollViewer NewVerticalScrollViewer(object content, double maxHeight = double.PositiveInfinity, bool hideScrollBar = false)
+        => new()
         {
             Content = content,
             MaxHeight = maxHeight,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollMode = ScrollMode.Enabled,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            HorizontalScrollMode = ScrollMode.Disabled,
-            ZoomMode = ZoomMode.Disabled
-        };
-    }
-
-    private ScrollViewer NewActionsPageScrollViewer(UIElement content, bool hideScrollBar = false, string? name = null)
-    {
-        var scrollViewer = new ScrollViewer
-        {
-            Name = name ?? "",
-            Content = content,
+            Padding = hideScrollBar ? new Thickness(0) : ScrollBarGutter(),
             VerticalScrollBarVisibility = hideScrollBar ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto,
             VerticalScrollMode = ScrollMode.Enabled,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             HorizontalScrollMode = ScrollMode.Disabled,
             ZoomMode = ZoomMode.Disabled
         };
+
+    private ScrollViewer NewActionsPageScrollViewer(UIElement content, bool hideScrollBar = false, string? name = null)
+    {
+        var scrollViewer = NewVerticalScrollViewer(content, hideScrollBar: hideScrollBar);
+        scrollViewer.Name = name ?? "";
 
         void UpdateMaximumHeight()
         {
@@ -5514,7 +5746,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private FrameworkElement NewToggleRow(string title, bool isOn, string? configKey = null, string? onValue = null, string? offValue = null)
+    private FrameworkElement NewToggleRow(string title, bool isOn, string? configKey = null, string? onValue = null, string? offValue = null, string? subtitle = null)
     {
         var toggle = new ToggleSwitch
         {
@@ -5533,7 +5765,7 @@ public sealed partial class MainWindow : Window
             };
         }
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(toggle, title);
-        return configKey is null ? NewSettingRow(title, null, toggle) : MarkSearchTarget(NewSettingRow(title, null, toggle), configKey);
+        return configKey is null ? NewSettingRow(title, subtitle, toggle) : MarkSearchTarget(NewSettingRow(title, subtitle, toggle), configKey);
     }
 
     private FrameworkElement NewStartupToggleRow()
@@ -7934,42 +8166,30 @@ public sealed partial class MainWindow : Window
         return new PickedWindowInfo(title.ToString(), className.ToString(), fileName);
     }
 
-    private static string GetProcessFileName(Process process)
-    {
-        try
-        {
-            var moduleFileName = process.MainModule?.FileName;
-            if (!string.IsNullOrWhiteSpace(moduleFileName))
-                return Path.GetFileName(moduleFileName);
-        }
-        catch
-        {
-        }
-
-        return GetProcessFileName((uint)Math.Max(0, process.Id));
-    }
-
     private static string GetProcessFileName(uint processId)
+        => Path.GetFileName(GetProcessImagePath(processId)) ?? GetProcessNameFallback(processId);
+
+    private static string? GetProcessImagePath(uint processId)
     {
         if (processId == 0)
-            return "";
+            return null;
 
         const uint processQueryLimitedInformation = 0x1000;
         var handle = OpenProcess(processQueryLimitedInformation, false, processId);
         if (handle == IntPtr.Zero)
-            return GetProcessNameFallback(processId);
+            return null;
 
         try
         {
             var buffer = new StringBuilder(32768);
             var size = buffer.Capacity;
             return QueryFullProcessImageName(handle, 0, buffer, ref size)
-                ? Path.GetFileName(buffer.ToString())
-                : GetProcessNameFallback(processId);
+                ? buffer.ToString()
+                : null;
         }
         catch
         {
-            return GetProcessNameFallback(processId);
+            return null;
         }
         finally
         {
@@ -7981,7 +8201,8 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            var processName = Process.GetProcessById((int)processId).ProcessName;
+            using var process = Process.GetProcessById((int)processId);
+            var processName = process.ProcessName;
             return string.IsNullOrWhiteSpace(processName)
                 ? ""
                 : processName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
@@ -8024,7 +8245,7 @@ public sealed partial class MainWindow : Window
         RunTestAction = 18
     }
 
-    private sealed record RunningProcessInfo(string Name, string FileName);
+    private sealed record RunningProcessInfo(string Name, string FileName, string? IconPath, bool HasVisibleWindow);
     private sealed record PickedWindowInfo(string Title, string ClassName, string FileName);
 
     [StructLayout(LayoutKind.Sequential)]

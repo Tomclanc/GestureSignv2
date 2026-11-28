@@ -14,6 +14,34 @@ public sealed partial class MainWindow
     private UIElement BuildActionsPage()
     {
         var root = NewSection();
+        var createPanel = NewCardPanel(10);
+        createPanel.Children.Add(new TextBlock
+        {
+            Text = L("从一个手势开始", "Start with a gesture", "從一個手勢開始", "제스처부터 시작하세요"),
+            Style = BodyStrongTextBlockStyle
+        });
+        createPanel.Children.Add(new TextBlock
+        {
+            Text = L("画出或录下一段手势，选择它要执行的操作，再决定在哪些程序中生效。", "Draw or record a gesture, choose what it does, then choose where it works.", "畫出或錄下一段手勢，選擇它要執行的操作，再決定在哪些程式中生效。", "제스처를 그리거나 녹화하고, 실행할 작업과 적용할 프로그램을 선택하세요."),
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.72
+        });
+        var createGesture = NewPillButton(L("新建手势", "Create gesture", "新增手勢", "제스처 만들기"), false);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(createGesture, T("从绘制开始新建手势", "Create a gesture by drawing"));
+        if (ThemeStyle("AccentButtonStyle") is { } createStyle) createGesture.Style = createStyle;
+        createGesture.Click += async (_, _) => await RunUiActionAsync(() => AddActionAsync(ResolveDefaultActionTarget()));
+        var browseGestures = NewPillButton(L("浏览手势库", "Browse gesture library", "瀏覽手勢庫", "제스처 라이브러리 보기"), false);
+        browseGestures.Click += (_, _) =>
+        {
+            var page = Navigation.MenuItems.OfType<NavigationViewItem>()
+                .FirstOrDefault(item => string.Equals(item.Tag as string, "gestures", StringComparison.Ordinal));
+            if (page is not null) Navigation.SelectedItem = page;
+        };
+        var createCommands = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        createCommands.Children.Add(createGesture);
+        createCommands.Children.Add(browseGestures);
+        createPanel.Children.Add(createCommands);
+        root.Children.Add(NewCard(createPanel));
         root.Children.Add(NewRecognitionCard());
         foreach (var element in BuildActionsContent())
             root.Children.Add(element);
@@ -25,15 +53,13 @@ public sealed partial class MainWindow
         return new MainWindowPageService(new[]
         {
             RegisterPage("actions", L("动作", "Actions", "動作", "동작"), L("按程序管理手势动作。", "Manage gesture actions by application.", "依程式管理手勢動作。", "프로그램별로 제스처 동작을 관리합니다."), BuildActionsPage),
-            RegisterPage("ignored", L("忽略", "Ignored", "忽略", "무시"), T("设置程序忽略和手势忽略规则。", "Configure application and gesture exclusions."), BuildIgnoredPageFromService),
-            RegisterPage("gestures", L("手势", "Gestures", "手勢", "제스처"), L("查看、导入和整理可用手势。", "View, import, and organize available gestures.", "檢視、匯入與整理可用手勢。", "사용 가능한 제스처를 보고 가져오고 정리합니다."), BuildGesturesPageFromService),
-            RegisterPage("actionLibrary", T("动作库", "Action library"), T("可复用的动作，手势和边缘交互都可以调用。", "Reusable actions for the radial menu, gestures and edge swipes."), BuildActionLibraryPage),
-            // Subtitle reuses the translated "Pie menu · optional component" caption so
-            // the two ring-menu pages stay distinguishable in every locale.
-            RegisterPage("quickActions", L("快捷操作", "Quick Actions", "快捷操作", "빠른 작업"), T("环形菜单 · 可选组件", "Pie menu · optional component"), BuildQuickActionsPageFromService),
-            RegisterPage("touchpad", L("边缘交互", "Edge Interaction", "邊緣互動", "가장자리 상호작용"), L("设置触控板和触摸屏边缘点击、滑动动作。", "Configure touchpad and touchscreen edge taps and swipes.", "設定觸控板與觸控螢幕邊緣點擊、滑動動作。", "터치패드와 터치스크린 가장자리 탭 및 스와이프 동작을 설정합니다."), BuildTouchPadPageFromService),
-            RegisterPage(IntentLearningPageTag, IntentLearningPageTitle, IntentLearningPageSubtitle, BuildIntentLearningPage),
-            RegisterPage("options", L("选项", "Options", "選項", "옵션"), L("调整识别方式、轨迹反馈、启动项和设备开关。", "Adjust recognition, visual feedback, startup, and device switches.", "調整辨識方式、軌跡回饋、啟動項與裝置開關。", "인식 방식, 궤적 표시, 시작 항목 및 장치 스위치를 조정합니다."), BuildOptionsPageFromService),
+            RegisterPage("ignored", L("忽略", "Ignored", "忽略", "무시"), T("排除指定程序或手势。", "Exclude specific apps or gestures."), BuildIgnoredPageFromService),
+            RegisterPage("gestures", L("手势", "Gestures", "手勢", "제스처"), L("查看、导入和整理可用手势。", "Browse, import, and organize gesture shapes.", "檢視、匯入與整理可用手勢。", "사용 가능한 제스처 모양을 보고 가져오고 정리합니다."), BuildGesturesPageFromService),
+            RegisterPage("actionLibrary", T("动作库", "Action library"), T("保存可供手势和环形菜单调用的多步动作。", "Save multi-step actions for gestures and the radial menu."), BuildActionLibraryPage),
+            RegisterPage("quickActions", L("快捷操作", "Quick Actions", "快捷操作", "빠른 작업"), L("用快捷键或手势唤起环形菜单。", "Open the radial menu with a shortcut or gesture.", "用快速鍵或手勢叫出環形選單。", "단축키나 제스처로 원형 메뉴를 엽니다."), BuildQuickActionsPageFromService),
+            RegisterPage("touchpad", L("边缘交互", "Edge Interaction", "邊緣互動", "가장자리 상호작용"), T("设置边缘点击、滑动和滚轮动作。", "Set actions for edge taps, swipes, and wheel scrolling."), BuildTouchPadPageFromService),
+            new MainWindowPageRegistration(new MainWindowPageViewModel(IntentLearningPageTag, L("意图学习", "Intent Learning", "意圖學習", "의도 학습"), IntentLearningPageTitle, IntentLearningPageSubtitle), BuildIntentLearningPage),
+            RegisterPage("options", L("选项", "Options", "選項", "옵션"), T("调整输入设备、轨迹反馈和系统选项。", "Adjust input devices, visual feedback, and system options."), BuildOptionsPageFromService),
             RegisterPage("about", L("关于", "About", "關於", "정보"), L("GestureSign 的版本、项目和维护信息。", "Version, project, and maintenance information for GestureSign.", "GestureSign 的版本、專案與維護資訊。", "GestureSign의 버전, 프로젝트 및 유지 관리 정보입니다."), BuildAboutPage)
         }, "actions");
     }
@@ -56,14 +82,14 @@ public sealed partial class MainWindow
         var userApps = _legacyData.Applications.Where(app => app.Type != "忽略").ToList();
         var dataSourceText = _legacyData.DataSource == "Defaults"
             ? T("默认配置", "Default configuration") : T("用户配置", "User configuration");
-        appsPanel.Children.Add(NewCardHeader(L("程序", "Applications", "程式", "프로그램"), $"{L("添加、编辑、删除或按分组管理匹配程序。数据源:", "Add, edit, delete, or group matching applications. Source:", "新增、編輯、刪除或依群組管理比對程式。資料來源:", "매칭 프로그램을 추가, 편집, 삭제하거나 그룹별로 관리합니다. 데이터 원본:")} {dataSourceText}", L("添加程序", "Add App", "新增程式", "프로그램 추가"), "添加程序"));
-        AddActionScopeRow(appsPanel, "all", NewListRow(L("全部动作", "All Actions", "全部動作", "모든 동작"), CountText(userApps.Sum(app => app.Actions.Count), L("个动作", "actions", "個動作", "개 동작")), null, _selectedActionScope == "all", () => SelectActionScope("all")));
+        appsPanel.Children.Add(NewCardHeader(L("适用范围", "Where it works", "適用範圍", "적용 범위"), $"{L("先选全局或某个程序，再查看和配置该范围内的手势。数据源:", "Choose Global or an app to view and configure its gestures. Source:", "先選全域或某個程式，再檢視與設定該範圍內的手勢。資料來源:", "전체 또는 프로그램을 선택해 제스처를 설정합니다. 데이터 원본:")} {dataSourceText}", L("添加程序", "Add App", "新增程式", "프로그램 추가"), "添加程序"));
+        AddActionScopeRow(appsPanel, "all", NewListRow(L("全部手势操作", "All gesture bindings", "全部手勢操作", "모든 제스처 동작"), CountText(userApps.Sum(app => app.Actions.Count), L("个手势操作", "bindings", "個手勢操作", "개 제스처 동작")), null, _selectedActionScope == "all", () => SelectActionScope("all")));
         foreach (var group in userApps.GroupBy(app => string.IsNullOrWhiteSpace(app.Group) ? "(默认)" : app.Group))
         {
             var groupKey = $"group:{group.Key}";
             if (ShouldShowApplicationGroup(group.Key))
             {
-                AddActionScopeRow(appsPanel, groupKey, NewListRow($"{group.Key}  {CountText(group.Count(), L("程序", "apps", "程式", "개 프로그램"))}", CountText(group.Sum(app => app.Actions.Count), L("个动作", "actions", "個動作", "개 동작")), null, _selectedActionScope == groupKey, () => SelectActionScope(groupKey)));
+                AddActionScopeRow(appsPanel, groupKey, NewListRow($"{group.Key}  {CountText(group.Count(), L("个程序", "apps", "個程式", "개 프로그램"))}", CountText(group.Sum(app => app.Actions.Count), L("个手势操作", "bindings", "個手勢操作", "개 제스처 동작")), null, _selectedActionScope == groupKey, () => SelectActionScope(groupKey)));
             }
             foreach (var app in group)
             {
@@ -71,9 +97,9 @@ public sealed partial class MainWindow
                 var buttons = NewInlineButtonsWithContext(
                     (L("编辑", "Edit", "編輯", "편집"), async _ => await EditApplicationAsync(app)),
                     (app.Source.BoolValue("IsEnabled", true) ? L("停用", "Disable", "停用", "사용 안 함") : L("启用", "Enable", "啟用", "사용"), async button => await ToggleApplicationEnabledAsync(app, button)),
-                    (L("新动作", "New Action", "新增動作", "새 동작"), async _ => await AddActionAsync(app)),
+                    (L("新建手势", "Create gesture", "新增手勢", "제스처 만들기"), async _ => await AddActionAsync(app)),
                     (L("删除", "Delete", "刪除", "삭제"), async _ => await DeleteApplicationAsync(app)));
-                AddActionScopeRow(appsPanel, appKey, MarkSearchTarget(NewApplicationRow(ApplicationDisplayName(app), $"{MatchSummary(app)} · {CountText(app.Actions.Count, L("个动作", "actions", "個動作", "개 동작"))}", buttons, _selectedActionScope == appKey, () => SelectActionScope(appKey)), app.Source));
+                AddActionScopeRow(appsPanel, appKey, MarkSearchTarget(NewApplicationRow(ApplicationDisplayName(app), $"{MatchSummary(app)} · {CountText(app.Actions.Count, L("个手势操作", "bindings", "個手勢操作", "개 제스처 동작"))}", buttons, _selectedActionScope == appKey, () => SelectActionScope(appKey)), app.Source));
             }
         }
 
@@ -150,7 +176,7 @@ public sealed partial class MainWindow
 
         var selectedApps = FilterApplicationsByScope(userApps).ToList();
         var allActions = selectedApps.SelectMany(app => app.Actions.Select(action => (Application: app, Action: action))).ToList();
-        actionsPanel.Children.Add(NewCardHeader(ActionScopeTitle(userApps), $"{L("当前范围", "Current scope", "目前範圍", "현재 범위")} {CountText(selectedApps.Count, L("个程序", "apps", "個程式", "개 프로그램"))}、{CountText(allActions.Count, L("个动作", "actions", "個動作", "개 동작"))}", L("新动作", "New Action", "新增動作", "새 동작"), "新动作"));
+        actionsPanel.Children.Add(NewCardHeader(ActionScopeTitle(userApps), $"{L("当前范围", "Current scope", "目前範圍", "현재 범위")} {CountText(selectedApps.Count, L("个程序", "apps", "個程式", "개 프로그램"))}、{CountText(allActions.Count, L("个手势操作", "gesture bindings", "個手勢操作", "개 제스처 동작"))}", L("新建手势", "Create gesture", "新增手勢", "제스처 만들기"), "新动作"));
         // actionsPanel.Children.Add(NewSmallCommandBar([(L("导入", "Import", "匯入", "インポート", "가져오기"), "导入"), (L("导出", "Export", "匯出", "エクスポート", "내보내기"), "导出"), (L("备份", "Backup", "備份", "バックアップ", "백업"), "备份"), (L("恢复", "Restore", "還原", "復元", "복원"), "恢复")]));
         var actionList = NewCardPanel(12);
         actionsPanel.Children.Add(NewActionsPageScrollViewer(actionList, name: ActionsPageActionListScrollViewerName));
@@ -207,11 +233,11 @@ public sealed partial class MainWindow
     private UIElement BuildIgnoredPageCore()
     {
         var root = NewSection();
-        root.Children.Add(NewCard(NewCardHeader(L("忽略列表", "Ignored List", "忽略清單", "무시 목록"), L("按窗口标题、窗口类名或可执行文件匹配。", "Match by window title, window class, or executable file.", "依視窗標題、視窗類別或可執行檔比對。", "창 제목, 창 클래스 또는 실행 파일로 매칭합니다."), L("添加忽略项", "Add Ignored Item", "新增忽略項", "무시 항목 추가"), "添加忽略项")));
+        root.Children.Add(NewCard(NewCardHeader(L("应用排除", "Application Exclusions", "應用程式排除", "앱 제외"), L("在匹配的程序窗口中暂停 GestureSign 手势识别。可按窗口标题、窗口类名或可执行文件匹配。", "Pause GestureSign recognition in matching app windows. Match by window title, class, or executable.", "在符合的程式視窗中暫停 GestureSign 手勢辨識。可依視窗標題、視窗類別或執行檔比對。", "일치하는 앱 창에서 GestureSign 제스처 인식을 중지합니다. 창 제목, 클래스 또는 실행 파일로 매칭합니다."), L("添加应用排除", "Exclude an app", "新增應用程式排除", "앱 제외 추가"), "添加忽略项")));
 
         var table = NewCardPanel(10);
         var ignoredApps = _legacyData.Applications.Where(app => app.Type == "忽略" && string.IsNullOrWhiteSpace(app.IgnoredGesture)).ToList();
-        table.Children.Add(NewTableHeader([L("启用", "Enabled", "啟用", "사용"), L("匹配类型", "Match Type", "比對類型", "매칭 유형"), L("程序名称", "App Name", "程式名稱", "프로그램 이름"), L("匹配文本", "Match Text", "比對文字", "매칭 텍스트"), L("正则", "Regex", "正則", "정규식")]));
+        table.Children.Add(NewTableHeader([L("启用", "Enabled", "啟用", "사용"), L("匹配类型", "Match Type", "比對類型", "매칭 유형"), L("程序名称", "App Name", "程式名稱", "프로그램 이름"), L("匹配文本", "Match Text", "比對文字", "매칭 텍스트"), L("高级匹配", "Advanced match", "進階比對", "고급 매칭")]));
         foreach (var app in ignoredApps)
             table.Children.Add(MarkSearchTarget(NewTableRow([app.IsEnabled ? L("开", "On", "開", "켬") : L("关", "Off", "關", "끔"), MatchUsingText(app.MatchUsing), ApplicationDisplayName(app), app.MatchString, app.IsRegEx ? L("是", "Yes", "是", "예") : L("否", "No", "否", "아니요")], false, NewInlineButtonsWithContext(
                 (L("编辑", "Edit", "編輯", "편집"), async _ => await EditApplicationAsync(app)),
@@ -222,7 +248,7 @@ public sealed partial class MainWindow
                 }),
                 (L("删除", "Delete", "刪除", "삭제"), async _ => await DeleteApplicationAsync(app)))), app.Source));
         if (ignoredApps.Count == 0)
-            table.Children.Add(NewTableRow(["-", "-", L("暂无忽略项", "No ignored items", "暫無忽略項", "무시 항목 없음"), L("可以从这里添加窗口标题、类名或 exe 匹配", "Add title, class, or exe matches here.", "可在此新增標題、類別或 exe 比對。", "여기서 제목, 클래스 또는 exe 매칭을 추가할 수 있습니다."), "-"]));
+            table.Children.Add(NewTableRow(["-", "-", L("暂无应用排除", "No app exclusions", "暫無應用程式排除", "앱 제외 없음"), L("可以添加程序排除；例如游戏中不识别手势", "Exclude apps where gestures should not be recognized, such as games.", "可新增不需辨識手勢的程式，例如遊戲。", "게임처럼 제스처를 인식하지 않을 앱을 제외할 수 있습니다."), "-"]));
         table.Children.Add(NewSmallCommandBar([(L("导入", "Import", "匯入", "가져오기"), "导入"), (L("导出", "Export", "匯出", "내보내기"), "导出"), (L("下载列表", "Download List", "下載清單", "목록 다운로드"), "下载列表")]));
         root.Children.Add(NewCard(table, new Thickness(14)));
         root.Children.Add(BuildIgnoredGestureCard());
@@ -253,7 +279,7 @@ public sealed partial class MainWindow
                 ? ApplicationDisplayName(app)
                 : L("程序动作", "App Actions", "程式動作", "프로그램 동작");
 
-        return L("全部动作", "All Actions", "全部動作", "모든 동작");
+        return L("全部手势操作", "All gesture bindings", "全部手勢操作", "모든 제스처 동작");
     }
 
     private LegacyApplication? ResolveDefaultActionTarget()
