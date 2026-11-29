@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  简体中文 | <a href="#english">English</a> | <a href="#日本語">日本語</a> | <a href="#软件展示">软件展示 / Screenshots</a>
+  简体中文 | <a href="#english">English</a> | <a href="#日本語">日本語</a> | <a href="#软件展示">软件展示 / Screenshots</a> | <a href="#赞赏">赞助 / Sponsor</a>
 </p>
 
 ## ⭐ 感谢 50 Stars！
@@ -231,9 +231,15 @@ winget install --id Tomclanc.GestureSignV2 --source winget
 
 ## 赞赏
 
-如果 GestureSign V2 对你有帮助，欢迎通过微信赞赏支持项目的持续开发。感谢每一份支持。
+### 个人用户
+
+如果 GestureSign V2 对你有帮助，欢迎自愿通过微信赞赏支持日常维护、问题修复和设备测试。所有现有功能均可自由使用。
 
 <img alt="Tom 的微信赞赏码" width="360" src="docs/assets/donation-wechat.jpg" />
+
+### 企业及硬件厂商
+
+欢迎赞助 GestureSign V2 的开源维护，也欢迎提供测试设备，帮助我验证 Windows 触控板、触摸屏、鼠标及 ARM64 设备上的手势兼容性。可以先在 [GitHub Issues](https://github.com/Tomclanc/GestureSignv2/issues/new?title=%E8%B5%9E%E5%8A%A9%E5%90%88%E4%BD%9C%EF%BC%9A) 留下公司或项目名称、设备型号和合作方向，具体细节再私下沟通。
 
 ---
 
@@ -402,9 +408,15 @@ Thanks to [TransposonY/GestureSign](https://github.com/TransposonY/GestureSign),
 
 ## Support the project
 
-If GestureSign V2 is useful to you, you can support its continued development via WeChat Pay. Every contribution is appreciated.
+### Individual support
+
+If GestureSign V2 is useful to you, you can make a voluntary contribution via WeChat Pay to support maintenance, bug fixes, and device testing. All existing features are free to use.
 
 <img alt="Tom's WeChat appreciation code" width="360" src="docs/assets/donation-wechat.jpg" />
+
+### Companies and hardware vendors
+
+Companies can sponsor open-source maintenance or provide test hardware to help me verify gesture compatibility across Windows touchpads, touchscreens, mice, and ARM64 devices. To start a conversation, open a [GitHub issue](https://github.com/Tomclanc/GestureSignv2/issues/new?title=Sponsorship%3A%20) with your company or project name, device model, and what you would like to support. We can discuss the details privately.
 
 ---
 
@@ -600,6 +612,12 @@ dotnet build GestureSign.WinUI/GestureSign.WinUI.csproj -c Release *> winui-buil
 
 ## プロジェクトを支援
 
-GestureSign V2 が役に立った場合は、WeChat Pay の赞赏码から継続開発を支援できます。ご支援ありがとうございます。
+### 個人の方
 
-<img alt="Tom の WeChat 赞赏码" width="360" src="docs/assets/donation-wechat.jpg" />
+GestureSign V2 が役に立ったら、WeChat Pay から任意でご支援いただけます。ご支援は日々の保守、不具合修正、実機テストに役立てます。現在の機能はすべて無料で利用できます。
+
+<img alt="Tom の WeChat Pay 支援用 QR コード" width="360" src="docs/assets/donation-wechat.jpg" />
+
+### 企業・ハードウェアメーカーの方
+
+オープンソースの保守へのスポンサー支援や、Windows のタッチパッド、タッチスクリーン、マウス、ARM64 デバイスでの動作検証に使う実機の提供を歓迎します。[GitHub Issues](https://github.com/Tomclanc/GestureSignv2/issues/new?title=Sponsorship%3A%20) に企業名またはプロジェクト名、機種、希望する支援内容をお知らせください。詳細は個別にご相談します。
