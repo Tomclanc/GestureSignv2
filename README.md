@@ -87,6 +87,10 @@ GestureSign V2 是基于经典开源项目 [TransposonY/GestureSign](https://git
 
 我也有偿承接客制化软件开发。有需求欢迎通过 [GitHub Issues](https://github.com/Tomclanc/GestureSignv2/issues) 联系，说明希望实现的功能、预算和期望交付时间。具体开发范围、费用与排期沟通后确认。
 
+## 社区客制化
+
+[社区客制化指南](docs/COMMUNITY-CUSTOMIZATION.md)介绍如何分享手势、动作、Kando 环形菜单和脚本。欢迎[发布你的配置或玩法](https://github.com/Tomclanc/GestureSignv2/issues/new?template=community-customization.yml)。
+
 ## 主要特性
 
 - WinUI 3 重构界面，适配 Windows 11 圆角、Mica 风格、深色 / 亮色模式动态切换。
@@ -260,6 +264,10 @@ The original GestureSign has not been actively maintained for a long time. On ne
 ## Custom Software Development
 
 I'm available for paid custom software development. To discuss a project, contact me through [GitHub Issues](https://github.com/Tomclanc/GestureSignv2/issues) with the features you need, your budget, and your preferred delivery date. Scope, pricing, and schedule will be agreed upon after discussing the requirements.
+
+## Community Customization
+
+See the [community customization guide](docs/COMMUNITY-CUSTOMIZATION.md#community-customization) for gestures, actions, Kando menus, and scripts, or [share your setup](https://github.com/Tomclanc/GestureSignv2/issues/new?template=community-customization.yml).
 
 ## Features
 
@@ -437,6 +445,10 @@ GestureSign V2 は、クラシックなオープンソースプロジェクト [
 ## ソフトウェアの受託開発
 
 有償でソフトウェアのカスタム開発を承っています。ご相談は [GitHub Issues](https://github.com/Tomclanc/GestureSignv2/issues) から、実現したい機能、ご予算、ご希望の納期をお知らせください。開発範囲、費用、スケジュールはご相談のうえ決定します。
+
+## コミュニティで設定を共有
+
+ジェスチャー、アクション、Kando のラジアルメニュー、スクリプトの共有については、[コミュニティガイド（中国語・英語）](docs/COMMUNITY-CUSTOMIZATION.md#community-customization)をご覧ください。[自分の設定を共有する](https://github.com/Tomclanc/GestureSignv2/issues/new?template=community-customization.yml)
 
 ## 主な機能
 

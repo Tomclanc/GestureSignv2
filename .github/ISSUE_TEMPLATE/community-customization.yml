@@ -1,0 +1,16 @@
+name: 社区客制化分享 / Community setup
+description: 分享手势、动作、环形菜单或脚本 / Share gestures, actions, menus, or scripts
+title: "[社区分享] "
+body:
+  - type: textarea
+    id: setup
+    attributes:
+      label: 玩法与使用方法 / What it does and how to use it
+      description: 说说适用场景、GestureSign V2 版本、设备或软件，以及导入后的操作步骤。 Include the app version, device or software, and setup steps.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: 配置、脚本或截图 / Configuration, script, or screenshot
+      description: 可贴 GitHub 或 Gist 链接，也可以直接写配置步骤。 Please remove credentials and personal paths from shared files.
