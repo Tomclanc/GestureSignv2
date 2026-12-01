@@ -42,10 +42,11 @@ internal static class HostAssemblySharing
             var entry = archive.GetEntry(filename) ?? throw new InvalidDataException($"Missing fallback for {filename}.");
             if (entry.Length is <= 0 or > 32 * 1024 * 1024)
                 throw new InvalidDataException($"Unexpected fallback size for {filename}.");
-            var bytes = new byte[(int)entry.Length];
+            var bytes = GC.AllocateUninitializedArray<byte>((int)entry.Length);
             using var source = entry.Open();
             source.ReadExactly(bytes);
-            using var unpacked = new MemoryStream(bytes, writable: false);
+            // LoadFromStream can read this verified buffer directly when it is exposed.
+            using var unpacked = new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true);
             if (source.ReadByte() != -1 || !MatchesChecksum(unpacked, checksum))
                 throw new InvalidDataException($"The fallback for {filename} failed verification.");
             unpacked.Position = 0;

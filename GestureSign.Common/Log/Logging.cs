@@ -1,5 +1,7 @@
 ﻿using System;
 using System.IO;
+using System.Text;
+using GestureSign.Foundation.Diagnostics;
 using GestureSign.Common.Configuration;
 
 namespace GestureSign.Common.Log
@@ -8,32 +10,27 @@ namespace GestureSign.Common.Log
     {
         private static string _logFilePath;
 
-        private class StreamWriterWithTimestamp : StreamWriter
+        private sealed class LogWriter(string path) : TextWriter
         {
-            public StreamWriterWithTimestamp(Stream stream) : base(stream)
-            {
-            }
+            private static readonly string NameAndVersion =
+                $"[{typeof(Logging).Assembly.GetName().Name} v{typeof(Logging).Assembly.GetName().Version}] ";
 
-            private string GetTimestamp()
-            {
-                return "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] ";
-            }
+            public override Encoding Encoding => Encoding.UTF8;
 
-            private string GetNameAndVersion()
-            {
-                var assemblyName = System.Reflection.Assembly.GetExecutingAssembly().GetName();
-                return $"[{assemblyName.Name} v{assemblyName.Version}] ";
-            }
-
-            public override void WriteLine(string value)
-            {
-                base.WriteLine(GetTimestamp() + GetNameAndVersion() + value);
-            }
+            public override void Write(char value) => Write(value.ToString());
 
             public override void Write(string value)
             {
-                base.Write(GetTimestamp() + GetNameAndVersion() + value);
+                if (!string.IsNullOrEmpty(value)) BoundedLog.Append(path, Prefix(value));
             }
+
+            public override void WriteLine(string value) =>
+                BoundedLog.Append(path, Prefix(value) + Environment.NewLine);
+
+            public override void Flush() => BoundedLog.Flush();
+
+            private static string Prefix(string value) =>
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {NameAndVersion}{value}";
         }
 
         public static string LogFilePath => _logFilePath;
@@ -45,8 +42,7 @@ namespace GestureSign.Common.Log
             try
             {
                 _logFilePath = Path.Combine(AppConfig.LocalApplicationDataPath, "GestureSign.log");
-                CheckLogSize(_logFilePath);
-                var sw = new StreamWriterWithTimestamp(new FileStream(_logFilePath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete)) { AutoFlush = true };
+                var sw = new LogWriter(_logFilePath);
                 Console.SetOut(sw);
                 Console.SetError(sw);
                 result = true;
@@ -64,7 +60,6 @@ namespace GestureSign.Common.Log
             if (!(e is ObjectDisposedException))
             {
                 Console.WriteLine(e);
-                Console.WriteLine();
                 if (e.InnerException != null)
                     LogException(e.InnerException);
             }
@@ -84,23 +79,6 @@ namespace GestureSign.Common.Log
                 || message.Contains("Mouse gesture", StringComparison.OrdinalIgnoreCase)))
                 EdgeInputDiagnostics.Record("TRACE", message);
             Console.WriteLine(message);
-            Console.WriteLine();
-        }
-
-        private static void CheckLogSize(string logPath)
-        {
-            try
-            {
-                if (File.Exists(logPath))
-                {
-                    if (new FileInfo(logPath).Length > 102400)
-                        File.Delete(logPath);
-                }
-            }
-            catch
-            {
-                // If another process is rotating or writing the log, keep app startup alive.
-            }
         }
     }
 }

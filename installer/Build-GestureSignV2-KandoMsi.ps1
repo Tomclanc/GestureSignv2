@@ -4,7 +4,7 @@ param(
     [ValidateSet("x64", "arm64")]
     [string]$Architecture = "x64",
     [string]$PackageName = "GestureSign V2",
-    [string]$PackageVersion = "18.4.15",
+    [string]$PackageVersion = "18.4.16",
     [string]$UpgradeCode = "6FBC49C5-1E7F-4C2E-9C68-02BA42C3B5E1",
     [string]$InstallFolderName = "GestureSign V2",
     [string]$CompressionLevel = "high",
@@ -133,6 +133,10 @@ if (!(Test-Path -LiteralPath (Join-Path $winUiOutputPath "GestureSignV2.WinUI.ex
 Copy-Item -Path (Join-Path $winUiOutputPath "*") -Destination $publishPath -Recurse -Force
 New-Item -ItemType Directory -Path $publishBackendPath | Out-Null
 Copy-Item -Path (Join-Path $backendOutputPath "*") -Destination $publishBackendPath -Recurse -Force
+. (Join-Path $PSScriptRoot 'Compress-HostAssemblies.ps1')
+# The backend targets a different Windows SDK version from WinUI. Preserve its
+# exact projection and load it from the archive only when a WinRT action needs it.
+Compress-ShareableAssemblies $publishBackendPath 'GestureSignV2Daemon.deps.json' @('Microsoft.Windows.SDK.NET.dll')
 foreach ($requiredBackendFile in @("GestureSignV2Daemon.exe", "GestureSign.Common.dll", "GestureSign.CorePlugins.dll", "ManagedWinapi.dll", "WindowsInput.dll")) {
     if (!(Test-Path -LiteralPath (Join-Path $publishBackendPath $requiredBackendFile))) {
         throw "Backend file is missing from publish directory: $requiredBackendFile"

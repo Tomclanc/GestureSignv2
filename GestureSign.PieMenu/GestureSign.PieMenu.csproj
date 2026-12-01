@@ -16,15 +16,16 @@
     <WindowsAppSDKBootstrapAutoInitializeOptions_OnNoMatch_ShowUI>true</WindowsAppSDKBootstrapAutoInitializeOptions_OnNoMatch_ShowUI>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.7.13</Version>
+    <Version>0.7.14</Version>
     <DefaultLanguage>en</DefaultLanguage>
     <ApplicationIcon>EditorAssets\PieMenu.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <WebView2EnableCsWinRTProjection>false</WebView2EnableCsWinRTProjection>
     <WebView2UseWinRT>false</WebView2UseWinRT>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(ShareHostAssemblies)' == 'true'">
-    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN;SHARE_PIE_HOST_ASSEMBLIES</DefineConstants>
+    <DefineConstants>$(DefineConstants);SHARE_PIE_HOST_ASSEMBLIES</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(ShareHostAssemblies)' == 'true'">
     <Compile Include="..\Shared\HostAssemblySharing.cs" Link="HostAssemblySharing.cs" />

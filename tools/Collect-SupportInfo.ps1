@@ -1,8 +1,9 @@
 [CmdletBinding()]
 param([string]$OutputDirectory = [IO.Path]::GetTempPath())
 $ErrorActionPreference = 'Stop'
-$folder = Join-Path $OutputDirectory ('GestureSign-support-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
-New-Item -ItemType Directory -Path $folder | Out-Null
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = Join-Path $OutputDirectory ('GestureSign-support-' + (Get-Date -Format 'yyyyMMdd-HHmmssfff') + '.zip')
+$workingZip = $zip + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
 $logRoot = Join-Path $env:LOCALAPPDATA 'GestureSign V2'
 # Snapshot request is read-only: never sends RecoverInput or changes capture mode.
 $requestUtc = [DateTimeOffset]::UtcNow
@@ -21,19 +22,6 @@ try {
         } catch { }
     }
 } catch { $healthStatus = 'Snapshot request failed: ' + $_.Exception.Message }
-$healthStatus | Set-Content (Join-Path $folder 'Input-health-request.txt') -Encoding UTF8
-foreach ($name in @('GestureSign.log','GestureSign.WinUI.log','Input-health.json')) {
-    $path = Join-Path $logRoot $name
-    if (Test-Path -LiteralPath $path) {
-        try {
-            $inputFile = [IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
-            try {
-                $outputFile = [IO.File]::Create((Join-Path $folder $name))
-                try { $inputFile.CopyTo($outputFile) } finally { $outputFile.Dispose() }
-            } finally { $inputFile.Dispose() }
-        } catch { $_.Exception.Message | Set-Content (Join-Path $folder ($name + '.error.txt')) }
-    }
-}
 $info = [ordered]@{
     InputHealthRequest = $healthStatus
     CollectedAt = (Get-Date).ToString('o')
@@ -45,8 +33,56 @@ $info = [ordered]@{
         [ordered]@{ Id=$_.Id; Name=$_.ProcessName; Path=$_.Path }
     })
 }
-$info | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $folder 'Support-info.json') -Encoding UTF8
-$zip = $folder + '.zip'
-Compress-Archive -Path (Join-Path $folder '*') -DestinationPath $zip
+function Write-SupportEntry($archive, [string]$name, [string]$value) {
+    $writer = [IO.StreamWriter]::new($archive.CreateEntry($name).Open())
+    try { $writer.Write($value) } finally { $writer.Dispose() }
+}
+
+$null = [IO.Directory]::CreateDirectory($OutputDirectory)
+try {
+    $archive = [IO.Compression.ZipFile]::Open($workingZip, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        Write-SupportEntry $archive 'Input-health-request.txt' $healthStatus
+        Write-SupportEntry $archive 'Support-info.json' ($info | ConvertTo-Json -Depth 5)
+        $buffer = [byte[]]::new(65536)
+        foreach ($name in @('GestureSign.log','GestureSign.WinUI.log','Input-health.json')) {
+            $path = Join-Path $logRoot $name
+            if (!(Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+            try {
+                $inputFile = [IO.File]::Open($path, [IO.FileMode]::Open, [IO.FileAccess]::Read,
+                    ([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
+                try {
+                    $remaining = [Math]::Min($inputFile.Length, 1MB)
+                    $null = $inputFile.Seek(-$remaining, [IO.SeekOrigin]::End)
+                    $outputFile = $archive.CreateEntry($name).Open()
+                    try {
+                        while ($remaining -gt 0) {
+                            $count = $inputFile.Read($buffer, 0, [int][Math]::Min($buffer.Length, $remaining))
+                            if ($count -eq 0) { break }
+                            $outputFile.Write($buffer, 0, $count)
+                            $remaining -= $count
+                        }
+                    } finally { $outputFile.Dispose() }
+                } finally { $inputFile.Dispose() }
+            } catch {
+                Write-SupportEntry $archive ($name + '.error.txt') $_.Exception.Message
+            }
+        }
+    } finally { $archive.Dispose() }
+    [IO.File]::Move($workingZip, $zip)
+} finally {
+    if ([IO.File]::Exists($workingZip)) { [IO.File]::Delete($workingZip) }
+}
+if (!$PSBoundParameters.ContainsKey('OutputDirectory')) {
+    $older = Get-ChildItem -LiteralPath $OutputDirectory -File -Filter 'GestureSign-support-*.zip' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '^GestureSign-support-\d{8}-\d{6}(?:\d{3})?\.zip$' -and $_.Name -ne [IO.Path]::GetFileName($zip) } |
+        Sort-Object LastWriteTimeUtc -Descending |
+        Select-Object -Skip 2
+    foreach ($file in $older) {
+        try { [IO.File]::Delete($file.FullName) }
+        catch [IO.IOException] { }
+        catch [UnauthorizedAccessException] { }
+    }
+}
 Write-Output "Support package: $zip"
-Write-Output 'Contains application logs and process/OS information, not gesture configuration files.'
+Write-Output 'Contains recent application logs and process/OS information, not gesture configuration files.'

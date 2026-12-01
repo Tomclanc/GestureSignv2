@@ -22,6 +22,7 @@
     <Compile Include="..\Shared\KandoExecutableCompatibility.cs" Link="KandoExecutableCompatibility.cs" />
     <Compile Include="..\Shared\KandoComponentPaths.cs" Link="KandoComponentPaths.cs" />
     <Compile Include="..\Shared\ProductVersion.cs" Link="ProductVersion.cs" />
+    <Compile Include="..\Shared\HostAssemblySharing.cs" Link="HostAssemblySharing.cs" />
     <ProjectReference Include="..\GestureSign.Common\GestureSign.Common.csproj" />
     <ProjectReference Include="..\GestureSign.Foundation\GestureSign.Foundation.csproj" />
     <ProjectReference Include="..\GestureSign.CorePlugins\GestureSign.CorePlugins.csproj" />

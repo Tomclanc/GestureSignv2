@@ -13,6 +13,7 @@ var tests = new (string Name, Action Run)[]
     ("capture recognize execute pipeline", TestCaptureExecutionPipeline),
     ("stale visual generation isolation", TestStaleVisualGenerationIsolation),
     ("configuration migration", TestConfigurationMigration),
+    ("bounded diagnostic log", BoundedLogChecks.Run),
     ("Kando migration", TestKandoMigration),
     ("action templates", ActionEngineTests.TestTemplates),
     ("step engine and variables", ActionEngineTests.TestStepsAndVariables),

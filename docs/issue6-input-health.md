@@ -2,7 +2,7 @@
 
 The 2026-10-17 reporter log ends gesture input at 20:23:07 while tray interactions and normal exit remain logged until 20:30:24. It does not establish whether raw messages stopped arriving, a registration was lost, or parsing/capture state stopped progressing. Previous complete-frame stale-contact fixes did trigger earlier in the session; the new freeze is not proven to have the same cause.
 
-Every 30 seconds the input owner thread records raw message and delivered-frame counters, parser errors, invalid-device reports, pending contacts, capture/translator state, mouse hook status and actual process raw-input registrations. Only counts, modes and handles are added, without input contents or window titles. A failed native query or idle input never triggers recovery.
+Every 30 seconds the input owner thread checks actual process raw-input registrations. A confirmed mismatch, an explicit support request, or a recovery attempt writes a snapshot with raw message and delivered-frame counters, parser errors, invalid-device reports, pending contacts, capture/translator state and mouse hook status. The snapshot contains counts, modes and handles. A failed native query or idle input never triggers recovery.
 
 When the actual registrations demonstrably omit an expected digitizer usage, have a different target HWND, or lack background-input delivery, the next health tick cancels capture and restores registration. It preserves the recognition mode and never executes an interrupted gesture. This targets a confirmed condition, not every possible freeze.
 

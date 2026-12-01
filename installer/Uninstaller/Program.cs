@@ -272,7 +272,7 @@ namespace GestureSign.Uninstaller
                     if (portableDirectory != null)
                         UninstallPortable(portableDirectory, cleanAll);
                     else
-                        RunMsiexec($"/x {product.ProductCode} CLEANALL={(cleanAll ? "1" : "0")} /qn /norestart /L*V \"{NewMsiLogPath("uninstall")}\"");
+                        RunMsiexec($"/x {product.ProductCode} CLEANALL={(cleanAll ? "1" : "0")} /qn /norestart /Liwe \"{GestureSign.Installation.MsiLog.CreatePath("uninstall")}\"");
                     DeleteKandoComponent();
                 });
 
@@ -532,9 +532,6 @@ namespace GestureSign.Uninstaller
                     throw new InvalidOperationException($"Windows Installer 返回 {process.ExitCode}");
             }
         }
-
-        private static string NewMsiLogPath(string name)
-            => Path.Combine(Path.GetTempPath(), $"GestureSign-{name}-{DateTime.Now:yyyyMMddHHmmssfff}.log");
 
         private static bool IsGestureSignProduct(string displayName)
             => string.Equals(displayName, "GestureSign", StringComparison.OrdinalIgnoreCase)

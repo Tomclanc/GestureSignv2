@@ -1829,17 +1829,11 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void LogException(Exception exception)
-    {
-        try
-        {
-            Directory.CreateDirectory(_legacyData.LocalPath);
-            File.AppendAllText(Path.Combine(_legacyData.LocalPath, "GestureSign.WinUI.log"), $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {exception}\r\n\r\n");
-        }
-        catch
-        {
-        }
-    }
+    private void LogException(Exception exception) => LogSettingsMessage(exception.ToString());
+
+    private void LogSettingsMessage(string message) =>
+        GestureSign.Foundation.Diagnostics.BoundedLog.Append(Path.Combine(_legacyData.LocalPath, "GestureSign.WinUI.log"),
+            $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}\r\n");
 
     private string UiExceptionMessage(Exception exception)
     {
@@ -4828,13 +4822,13 @@ public sealed partial class MainWindow : Window
             var current = ActionSelection.Resolve(_legacyData.Applications, application, action);
             if (current is null)
             {
-                LogDialog($"Action no longer available or ambiguous: {action.Name}; refreshing cards");
+                LogSettingsMessage($"Dialog action no longer available or ambiguous: {action.Name}; refreshing cards");
                 ReloadActionDataOnly();
                 return;
             }
             var owner = FindApplicationForAction(current)!;
             if (!ReferenceEquals(current.Source, action.Source))
-                LogDialog($"Resolved refreshed action automatically: {action.Name}");
+                LogSettingsMessage($"Dialog resolved refreshed action automatically: {action.Name}");
             application = owner;
             action = current;
             await operation(owner, current);
@@ -7054,8 +7048,8 @@ public sealed partial class MainWindow : Window
         try
         {
             var logRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GestureSign V2");
-            Directory.CreateDirectory(logRoot);
-            File.AppendAllText(Path.Combine(logRoot, "GestureSign.WinUI.log"), $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}\r\n\r\n");
+            GestureSign.Foundation.Diagnostics.BoundedLog.Append(Path.Combine(logRoot, "GestureSign.WinUI.log"),
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}\r\n");
         }
         catch
         {

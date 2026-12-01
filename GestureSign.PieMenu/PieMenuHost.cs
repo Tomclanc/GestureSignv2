@@ -1,6 +1,4 @@
 using Microsoft.UI.Dispatching;
-using Microsoft.UI.Composition.SystemBackdrops;
-using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -8,11 +6,13 @@ using GestureSign.Foundation.Diagnostics;
 
 namespace GestureSign.PieMenu;
 
-public partial class App : Application
+internal sealed class PieMenuHost
 {
+    private readonly DispatcherQueue _queue = DispatcherQueue.GetForCurrentThread();
     private WebMenuWindow? _popup;
     private WebMenuWindow? _renderer;
     private bool _warmQueued;
+    private bool _backgroundRequested;
     private MenuDocument? _document;
     private MenuDocument? _savedDocument;
     private ShortcutHost? _shortcuts;
@@ -29,17 +29,11 @@ public partial class App : Application
     private LocalDiagnostics.Writer<PieDiagnostic>? _diagnosticWriter;
     private PieDiagnostic _diagnostic = new(DateTimeOffset.UtcNow, DiagnosticProcess.Current);
 
-    public App()
-    {
-        SetCurrentProcessExplicitAppUserModelID("GestureSign.PieMenu");
-        InitializeComponent();
-        UnhandledException += (_, e) => Log(e.Exception);
-    }
-
-    protected override async void OnLaunched(LaunchActivatedEventArgs args)
+    internal async void Start()
     {
         try
         {
+            SetCurrentProcessExplicitAppUserModelID("GestureSign.PieMenu");
             var arguments = Environment.GetCommandLineArgs().Skip(1).ToArray();
             var directoryIndex = Array.IndexOf(arguments, "--config-dir");
             if (directoryIndex >= 0)
@@ -63,11 +57,10 @@ public partial class App : Application
                     await primary.RedirectActivationToAsync(activated);
                 }
                 catch (Exception error) { Log(error); }
-                finally { Exit(); }
+                finally { _queue.EnqueueEventLoopExit(); }
                 return;
             }
-            var queue = DispatcherQueue.GetForCurrentThread();
-            primary.Activated += (_, activation) => queue.TryEnqueue(() =>
+            primary.Activated += (_, activation) => _queue.TryEnqueue(() =>
             {
                 if (activation.Data is Windows.ApplicationModel.Activation.ILaunchActivatedEventArgs launch)
                     ActivateCommand(ParseRedirected(launch.Arguments));
@@ -80,7 +73,7 @@ public partial class App : Application
         {
             Log(ex);
             _document = new MenuDocument();
-            Exit();
+            _queue.EnqueueEventLoopExit();
         }
     }
 
@@ -105,6 +98,7 @@ public partial class App : Application
                 ShowPreviewDocument(args[previewIndex + 1], args);
                 return;
             }
+            if (args.Contains("--background")) _backgroundRequested = true;
             if (_document is null)
             {
                 _document = MenuStorage.Load(CurrentLanguage());
@@ -141,7 +135,7 @@ public partial class App : Application
             }
             if (args.Contains("--background"))
             {
-                if (_shortcuts is null && _boundMenus.Count > 0) AcceptSavedDocument();
+                QueueRendererWarmup();
                 ExitWhenIdle();
                 return;
             }
@@ -236,9 +230,10 @@ public partial class App : Application
         else
         {
             _shortcuts ??= new ShortcutHost(HandleShortcut);
-            QueueRendererWarmup();
         }
-        return RefreshBindings();
+        var status = RefreshBindings();
+        QueueRendererWarmup();
+        return status;
     }
 
     private string RefreshBindings()
@@ -292,7 +287,7 @@ public partial class App : Application
             ? _document!.Menus.Where(menu => MenuShortcut.TryParse(menu.Shortcut, out var bound, out _) && bound == shortcut)
             : _boundMenus.GetValueOrDefault(shortcut) ?? [];
         if (SelectMenu(menus) is { } target)
-            ShowPopup(target, diagnosticAttempt: attempt);
+            ShowPopup(target, diagnosticAttempt: attempt, openedByShortcut: true);
         else
         {
             RecordPieStage(attempt, PieStage.NoMatchingMenu, null, null);
@@ -339,10 +334,11 @@ public partial class App : Application
         _shortcuts = null;
         _renderer?.Dispose();
         _renderer = null;
-        Exit();
+        _queue.EnqueueEventLoopExit();
     }
 
-    private async void ShowPopup(PieMenu menu, MenuDocument? document = null, int diagnosticAttempt = 0)
+    private async void ShowPopup(PieMenu menu, MenuDocument? document = null, int diagnosticAttempt = 0,
+        bool openedByShortcut = false)
     {
         if (_popup is not null) return;
         var source = document ?? _document!;
@@ -353,7 +349,7 @@ public partial class App : Application
             _popup = popup;
             RecordPieStage(diagnosticAttempt, PieStage.StartingRenderer, null, null);
             await popup.ShowAsync(menu, (item, foreground) => ExecuteItem(item, foreground, source),
-                () => { ActivateHost(); }, diagnosticAttempt);
+                () => { ActivateHost(); }, diagnosticAttempt, openedByShortcut);
         }
         catch (OperationCanceledException) when (popup?.IsDisposed == true) { }
         catch (Exception error)
@@ -379,6 +375,7 @@ public partial class App : Application
             var renderer = GetRenderer(document, language);
             await renderer.PrepareAsync();
             if (command == "inspect-menu") renderer.Inspect();
+            else ExitWhenIdle();
         }
         catch (Exception error) { Report(error); }
     }
@@ -391,45 +388,60 @@ public partial class App : Application
         renderer.Closed += () =>
         {
             if (ReferenceEquals(_popup, renderer)) _popup = null;
+            if (!renderer.IsDisposed) QueueRendererWarmup();
             ExitWhenIdle();
         };
         return _renderer = renderer;
     }
 
+    private bool ShouldStayWarm => _shortcuts is not null ||
+        (_backgroundRequested && _document?.Menus.Count > 0);
+
     private void QueueRendererWarmup()
     {
-        if (_warmQueued) return;
-        _warmQueued = DispatcherQueue.GetForCurrentThread().TryEnqueue(DispatcherQueuePriority.Low, async () =>
+        if (!ShouldStayWarm || _warmQueued) return;
+        _warmQueued = _queue.TryEnqueue(DispatcherQueuePriority.Low, async () =>
         {
             _warmQueued = false;
-            if (_quitting || _popup is not null || _shortcuts is null || _savedDocument is not { } document) return;
-            var renderer = GetRenderer(document, CurrentLanguage());
+            if (_quitting || _popup is not null || !ShouldStayWarm || _document is not { } document) return;
+            WebMenuWindow? renderer = null;
             try
             {
-                await renderer.PrepareAsync();
-                if (ReferenceEquals(_renderer, renderer))
-                    PublishDiagnostic(_diagnostic with { RendererReady = renderer.IsReady });
+                renderer = GetRenderer(document, CurrentLanguage());
+                if (!renderer.IsReady)
+                {
+                    await renderer.PrepareAsync();
+                    if (ReferenceEquals(_renderer, renderer) && !renderer.IsDisposed)
+                        PublishDiagnostic(_diagnostic with { RendererReady = renderer.IsReady });
+                }
+                if (ReferenceEquals(_renderer, renderer) && renderer.IsReady)
+                    await renderer.WarmIconsAsync(document);
             }
             catch (Exception error)
             {
-                // A failed speculative load must leave the next shortcut free to retry.
-                if (!renderer.IsDisposed) Log(error);
-                renderer.Dispose();
+                if (renderer?.IsDisposed == true) return;
+                if (renderer?.IsReady == true)
+                {
+                    Log(error);
+                    return;
+                }
+                renderer?.Dispose();
                 if (ReferenceEquals(_renderer, renderer))
                     PublishDiagnostic(_diagnostic with { RendererReady = false, RendererError = error.HResult });
+                Log(error);
             }
         });
     }
 
     private void ExitWhenIdle()
     {
-        DispatcherQueue.GetForCurrentThread().TryEnqueue(DispatcherQueuePriority.Low, () =>
+        _queue.TryEnqueue(DispatcherQueuePriority.Low, () =>
         {
-            if (_popup is null && _shortcuts is null && !_executing && !_redirected && !_quitting)
+            if (_popup is null && !ShouldStayWarm && !_executing && !_redirected && !_quitting)
             {
                 _renderer?.Dispose();
                 _renderer = null;
-                Exit();
+                _queue.EnqueueEventLoopExit();
             }
         });
     }
@@ -520,8 +532,7 @@ public partial class App : Application
         try
         {
             var directory = Path.GetDirectoryName(MenuStorage.PathName)!;
-            Directory.CreateDirectory(directory);
-            File.AppendAllText(Path.Combine(directory, "PieMenu.log"), $"[{DateTimeOffset.Now:O}] {error}\n");
+            BoundedLog.Append(Path.Combine(directory, "PieMenu.log"), $"[{DateTimeOffset.Now:O}] {error}\n");
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }

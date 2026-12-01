@@ -24,6 +24,7 @@ internal sealed class WebMenuWindow : IDisposable
     private readonly bool _animations;
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Task? _initialization;
+    private MenuDocument? _warmedIconDocument;
     private long _nextSession;
     private Session? _session;
     private CoreWebView2CompositionController? _web;
@@ -81,7 +82,27 @@ internal sealed class WebMenuWindow : IDisposable
 
     internal Task PrepareAsync() => _initialization ??= InitializeAsync();
 
-    internal async Task ShowAsync(PieMenu menu, Func<PieItem, nint, Task> execute, Action settings, int diagnosticAttempt)
+    internal async Task WarmIconsAsync(MenuDocument document)
+    {
+        if (ReferenceEquals(_warmedIconDocument, document)) return;
+        _warmedIconDocument = document;
+
+        var images = document.Menus
+            .SelectMany(menu => new[] { (menu.SourceIconTheme, menu.SourceIcon) }
+                .Concat(menu.Items.Select(item => (item.SourceIconTheme, item.SourceIcon))))
+            .Where(icon => icon.SourceIconTheme is MenuIcons.Image or MenuIcons.System &&
+                !string.IsNullOrEmpty(icon.SourceIcon))
+            .Distinct()
+            .Take(24);
+        var resolved = await Task.WhenAll(images.Select(icon => icon.SourceIconTheme == MenuIcons.System
+            ? WindowsApplicationIcons.ResolveImportedAsync(icon.SourceIcon!)
+            : Task.FromResult(icon.SourceIcon)));
+        if (!_disposed && ReferenceEquals(_warmedIconDocument, document))
+            Send(new { type = "preload-icons", images = resolved.OfType<string>() });
+    }
+
+    internal async Task ShowAsync(PieMenu menu, Func<PieItem, nint, Task> execute, Action settings,
+        int diagnosticAttempt, bool openedByShortcut)
     {
         var session = new Session(++_nextSession, menu, Desktop.GetForegroundWindow(), execute,
             settings, Stopwatch.GetTimestamp(), _ready.Task.IsCompletedSuccessfully, diagnosticAttempt);
@@ -92,7 +113,7 @@ internal sealed class WebMenuWindow : IDisposable
         var systemIcons = await icons;
         if (!ReferenceEquals(_session, session) || _disposed) return;
         _diagnostic(diagnosticAttempt, PieStage.RendererReady, null, null);
-        Present(session, systemIcons);
+        Present(session, systemIcons, openedByShortcut);
     }
 
     private async Task InitializeAsync()
@@ -130,6 +151,8 @@ internal sealed class WebMenuWindow : IDisposable
             return;
         }
         _web = controller;
+        // The HWND stays hidden during startup. Keep the compositor active
+        // until the first popup so it doesn't resume on the interaction path.
         _web.IsVisible = true;
         _web.DefaultBackgroundColor = Color.Transparent;
         _web.BoundsMode = CoreWebView2BoundsMode.UseRawPixels;
@@ -160,8 +183,10 @@ internal sealed class WebMenuWindow : IDisposable
         await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__gestureSignConfig=" + _configuration + ";");
         if (_disposed) return;
         core.Navigate(Origin + "index.html");
+        // Initialize the show message's JSON metadata while the page loads.
+        _ = EncodeShow(0, new PieMenu { Items = [new PieItem()] },
+            new Dictionary<string, string>(), default, false);
         await _ready.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        if (!_disposed && _session is null) controller.IsVisible = false;
     }
 
     private void Position()
@@ -214,7 +239,7 @@ internal sealed class WebMenuWindow : IDisposable
         return (icon ?? glyph, theme ?? MenuIcons.Emoji);
     }
 
-    private void Present(Session session, IReadOnlyDictionary<string, string> systemIcons)
+    private void Present(Session session, IReadOnlyDictionary<string, string> systemIcons, bool openedByShortcut)
     {
         if (_web is null) return;
         var oldArea = (_left, _top, _width, _height);
@@ -228,7 +253,19 @@ internal sealed class WebMenuWindow : IDisposable
         UpdateRasterizationScale();
         _web.IsVisible = true;
         Desktop.GetCursorPos(out var cursor);
-        var menu = session.Menu;
+        const int digitizerMetric = 94;
+        const int penDigitizerFlags = 0x04 | 0x08;
+        var waitForPenPosition = !openedByShortcut && (GetSystemMetrics(digitizerMetric) & penDigitizerFlags) != 0;
+        _web.CoreWebView2.PostWebMessageAsJson(EncodeShow(session.Id, session.Menu, systemIcons, cursor, waitForPenPosition));
+        _shown = true;
+        ShowWindow(_hwnd, 5);
+        Desktop.SetForegroundWindow(_hwnd);
+        _web.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
+    }
+
+    private string EncodeShow(long sessionId, PieMenu menu, IReadOnlyDictionary<string, string> systemIcons,
+        Desktop.Point cursor, bool waitForPenPosition)
+    {
         var artwork = RenderIcon(menu.SourceIcon, menu.SourceIconTheme, menu.Glyph, systemIcons);
         var root = new
         {
@@ -238,22 +275,18 @@ internal sealed class WebMenuWindow : IDisposable
             activateWorkflow = new { quickSelectKey = menu.CenterKey, actions = Array.Empty<object>() },
             children = menu.Items.Select(item => RenderItem(item, systemIcons)).ToArray()
         };
-        Send(new
+        return JsonSerializer.Serialize(new
         {
-            type = "show", sessionId = session.Id, root,
+            type = "show", sessionId, root,
             options = new
             {
                 mousePosition = new { x = (cursor.X - _left) / _scale, y = (cursor.Y - _top) / _scale },
                 windowSize = new { x = _width / _scale, y = _height / _scale },
                 zoomFactor = _zoom, useFixedPosition = menu.HasFixedPosition,
                 fixedMenuPosition = new { x = Math.Clamp(menu.FixedX ?? .5, 0, 1), y = Math.Clamp(menu.FixedY ?? .5, 0, 1) },
-                anchoredMode = menu.Anchored, hoverMode = menu.Hover, systemIconsChanged = false
+                anchoredMode = menu.Anchored, hoverMode = menu.Hover, systemIconsChanged = false, waitForPenPosition
             }
         });
-        _shown = true;
-        ShowWindow(_hwnd, 5);
-        Desktop.SetForegroundWindow(_hwnd);
-        _web.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
     }
 
     private static object RenderItem(PieItem item, IReadOnlyDictionary<string, string> systemIcons)
@@ -479,7 +512,7 @@ internal sealed class WebMenuWindow : IDisposable
     {
         try
         {
-            File.AppendAllText(Path.Combine(Path.GetDirectoryName(MenuStorage.PathName)!, "PieMenu.log"),
+            BoundedLog.Append(Path.Combine(Path.GetDirectoryName(MenuStorage.PathName)!, "PieMenu.log"),
                 $"[{DateTimeOffset.Now:O}] {line}\n");
         }
         catch (IOException) { }
@@ -525,6 +558,7 @@ internal sealed class WebMenuWindow : IDisposable
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern nint DefWindowProc(nint hwnd, uint msg, nint wp, nint lp);
     [DllImport("user32.dll")] private static extern bool DestroyWindow(nint hwnd);
     [DllImport("user32.dll")] private static extern bool ShowWindow(nint hwnd, int value);
+    [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(nint hwnd, nint after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint hwnd);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern nint LoadCursor(nint instance, nint cursor);

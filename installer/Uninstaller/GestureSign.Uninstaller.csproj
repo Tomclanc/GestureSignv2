@@ -21,4 +21,7 @@
     <AssemblyVersion>18.3.4.0</AssemblyVersion>
     <FileVersion>18.3.4.0</FileVersion>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\MsiLog.cs" Link="MsiLog.cs" />
+  </ItemGroup>
 </Project>

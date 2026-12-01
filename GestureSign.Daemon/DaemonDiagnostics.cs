@@ -10,7 +10,8 @@ namespace GestureSign.Daemon
     {
         private static readonly string Directory = LocalDiagnostics.DirectoryFor(KandoComponentPaths.ProductDataDirectory);
         private static readonly LocalDiagnostics.Writer<TrayDiagnostic> Tray = new(Directory, LocalDiagnostics.TrayFile);
-        private static readonly LocalDiagnostics.Writer<GestureDiagnostic> Gestures = new(Directory, LocalDiagnostics.GestureFile);
+        private static readonly LocalDiagnostics.Writer<GestureDiagnostic> Gestures =
+            new(Directory, LocalDiagnostics.GestureFile, TimeSpan.FromSeconds(2));
 
         internal static void RecordTray(bool visible) => Tray.Publish(new(
             DateTimeOffset.UtcNow, DiagnosticProcess.Current, AppConfig.ShowTrayIcon, visible, AppConfig.KandoEnabled));

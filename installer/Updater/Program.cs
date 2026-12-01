@@ -303,10 +303,10 @@ namespace GestureSign.Updater
             SetStatus(T("Preserving the installed radial menu component…"));
             PreserveBundledKando(_options.TargetDirectory);
             SetStatus(T("Installing the new version…"));
-            _msiLogPath = Path.Combine(Path.GetTempPath(), $"GestureSign-update-{DateTime.Now:yyyyMMddHHmmssfff}.log");
+            _msiLogPath = GestureSign.Installation.MsiLog.CreatePath("update");
             // GS_SKIP_START keeps the freshly installed build from launching while the
             // updater still has files to replace; the updater starts it afterwards.
-            var arguments = $"/i \"{_options.PackagePath}\" /passive /norestart GS_SKIP_START=1 /L*V \"{_msiLogPath}\"";
+            var arguments = $"/i \"{_options.PackagePath}\" /passive /norestart GS_SKIP_START=1 /Liwe \"{_msiLogPath}\"";
             using (var process = Process.Start(new ProcessStartInfo("msiexec.exe", arguments)
             {
                 UseShellExecute = false,

@@ -90,13 +90,67 @@ await build({
   });
 
 `;
-        return { contents: original.replace(hook, resetHook + hook), loader: 'ts', resolveDir: dirname(path) };
+        const ready = '  window.menuAPI.menuWindowReady();';
+        if (!original.includes(ready)) throw new Error('Missing renderer warmup integration point: ' + path);
+        return {
+          contents: original.replace(hook, resetHook + hook)
+            .replace(ready, '  menu.warmupLayout();\n' + ready),
+          loader: 'ts', resolveDir: dirname(path)
+        };
+      });
+      bundler.onLoad({ filter: /menu-renderer[\\/]menu\.ts$/ }, async ({ path }) => {
+        const original = await readFile(path, 'utf8');
+        const hook = '  private createRenderData(';
+        if (!original.includes(hook)) throw new Error('Missing menu layout integration point: ' + path);
+        const warmup = `  // Exercise the theme and browser layout while the menu is hidden.
+  public warmupLayout() {
+    const root = {
+      type: 'root',
+      name: '',
+      icon: 'settings',
+      iconTheme: 'material-symbols-rounded',
+      children: [{
+        type: 'button',
+        name: '',
+        icon: 'hotkey-item.svg',
+        iconTheme: 'kando',
+      }],
+    } as RenderedRootMenuItem;
+    this.createRenderData(root, this.container);
+    root.renderData.nodeDiv.getBoundingClientRect();
+    this.container.replaceChildren();
+  }
+
+`;
+        const visible = '      this.menuShownTime = Date.now();';
+        const ink = 'cIsWindows && this.settings.windowsInkWorkaround';
+        if (!original.includes(visible) || !original.includes(ink))
+          throw new Error('Missing menu presentation integration point: ' + path);
+        return {
+          contents: original.replace(hook, warmup + hook)
+            .replace(ink, ink + ' && (showMenuOptions as ShowMenuOptions & { waitForPenPosition: boolean }).waitForPenPosition')
+            .replace(visible, visible + '\n      (window.menuAPI as typeof window.menuAPI & { menuDidShow(): void }).menuDidShow();'),
+          loader: 'ts', resolveDir: dirname(path)
+        };
       });
       bundler.onLoad({ filter: /(menu-theme|sound-theme|file-icon-theme)\.ts$/ }, async ({ path }) => {
         const original = await readFile(path, 'utf8');
         if (!original.includes('file://')) throw new Error('Missing asset path adaptation: ' + path);
+        let contents = original.replaceAll('file://', './');
+        if (basename(path) === 'file-icon-theme.ts') {
+          const hook = '    if (this.svgIconCache.has(iconPath)) {';
+          if (!contents.includes(hook)) throw new Error('Missing SVG preload integration point: ' + path);
+          contents = contents.replace(hook, `    const bundled = (this.description as FileIconThemeDescription & {
+      svgIcons?: Map<string, string>;
+    }).svgIcons?.get(iconPath);
+    if (bundled) {
+      containerElement.innerHTML = this.isolateSVG(bundled, crypto.randomUUID().slice(-6));
+      return;
+    }
+` + hook);
+        }
         return {
-          contents: original.replaceAll('file://', './'), loader: 'ts',
+          contents, loader: 'ts',
           resolveDir: dirname(path)
         };
       });

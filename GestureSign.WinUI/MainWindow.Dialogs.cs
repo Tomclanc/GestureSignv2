@@ -19,7 +19,6 @@ public sealed partial class MainWindow
         try
         {
             dialog.XamlRoot = Root.XamlRoot;
-            LogDialog($"Opening: {dialog.Title}");
             var result = await dialog.ShowAsync();
             // Hide/ShowAsync completion and the closing animation can finish at
             // different times. Do not start the next editor until Closed has run
@@ -28,7 +27,6 @@ public sealed partial class MainWindow
             var idle = new TaskCompletionSource<bool>();
             if (DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => idle.TrySetResult(true)))
                 await idle.Task;
-            LogDialog($"Closed: {dialog.Title}; result={result}");
             return result;
         }
         catch (Exception error)
@@ -41,16 +39,5 @@ public sealed partial class MainWindow
             dialog.Closed -= OnClosed;
             _dialogGate.Release();
         }
-    }
-
-    private void LogDialog(string message)
-    {
-        try
-        {
-            System.IO.Directory.CreateDirectory(_legacyData.LocalPath);
-            System.IO.File.AppendAllText(System.IO.Path.Combine(_legacyData.LocalPath, "GestureSign.WinUI.log"),
-                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Dialog {message}\r\n");
-        }
-        catch { }
     }
 }

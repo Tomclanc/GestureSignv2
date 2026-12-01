@@ -117,20 +117,23 @@ public static class LocalDiagnostics
             SingleReader = true, FullMode = BoundedChannelFullMode.DropOldest
         });
 
-        public Writer(string directory, string name) => _ = Task.Run(() => DrainAsync(directory, name));
+        public Writer(string directory, string name, TimeSpan minimumInterval = default) =>
+            _ = Task.Run(() => DrainAsync(directory, name, minimumInterval));
 
         public void Publish(T state) => _updates.Writer.TryWrite(state);
 
-        private async Task DrainAsync(string directory, string name)
+        private async Task DrainAsync(string directory, string name, TimeSpan minimumInterval)
         {
             var target = Path.Combine(directory, name);
             await foreach (var state in _updates.Reader.ReadAllAsync())
             {
+                var data = JsonSerializer.SerializeToUtf8Bytes(state, Json);
+                if (data.Length > FileLimit) continue;
                 var temporary = target + "." + Environment.ProcessId + ".tmp";
                 try
                 {
                     Directory.CreateDirectory(directory);
-                    await File.WriteAllTextAsync(temporary, JsonSerializer.Serialize(state, Json));
+                    await File.WriteAllBytesAsync(temporary, data);
                     File.Move(temporary, target, overwrite: true);
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -138,6 +141,7 @@ public static class LocalDiagnostics
                     try { File.Delete(temporary); }
                     catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { }
                 }
+                if (minimumInterval > TimeSpan.Zero) await Task.Delay(minimumInterval);
             }
         }
     }

@@ -88,6 +88,7 @@ namespace GestureSign.Daemon.Input
             {
                 bool includeDevices = reason == "SupportRequest";
                 bool mismatch = _messageWindow.ReadInputHealth(out var snapshot, includeDevices);
+                if (reason == "Heartbeat" && !mismatch) return;
                 snapshot["RecordedUtc"] = DateTimeOffset.UtcNow;
                 snapshot["Reason"] = reason;
                 snapshot["Capture"] = PointCapture.Instance.InputHealthState;

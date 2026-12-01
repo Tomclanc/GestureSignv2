@@ -304,7 +304,7 @@ public sealed partial class MainWindow
         var failure = T("菜单已保存，后台未确认重新绑定快捷键。", "Menus were saved, but the runtime did not confirm the shortcut reload.");
         try
         {
-            using var request = StartKandoProcess(_legacyData.Options, $"--reload --result {id}");
+            using var request = StartKandoProcess(_legacyData.Options, $"--background --reload --result {id}");
             if (request is null) return failure;
             for (var attempt = 0; attempt < 60; attempt++)
             {

@@ -109,8 +109,12 @@ namespace GestureSign.Daemon
                             _capture.Mode = previousMode;
                             bool mouse = _capture.MouseHook.Hooked;
                             bool tray = TrayManager.Instance.TrayIconVisible;
-                            bool pass = healthSnapshot && ipc && mouse && tray && recovery && penPreemption && systemRecovery && missingTouchRelease;
-                            File.WriteAllText(_selfTestReport, $"Pass={pass}\nArchitecture={RuntimeInformation.ProcessArchitecture}\nMouseHook={mouse}\nTrayVisible={tray}\nIPC={ipc}\nInputHealthSnapshot={healthSnapshot}\nPenPreemption={penPreemption}\nMissingTouchRelease={missingTouchRelease}\nInputRecovery={recovery}\nSystemEventRecovery={systemRecovery}\n");
+                            // Resolve the WinRT API used by the media plugin without
+                            // requiring a running media service on the build machine.
+                            bool windowsProjection = typeof(Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager)
+                                .GetMethod("RequestAsync") != null;
+                            bool pass = healthSnapshot && ipc && mouse && tray && recovery && penPreemption && systemRecovery && missingTouchRelease && windowsProjection;
+                            File.WriteAllText(_selfTestReport, $"Pass={pass}\nArchitecture={RuntimeInformation.ProcessArchitecture}\nMouseHook={mouse}\nTrayVisible={tray}\nIPC={ipc}\nInputHealthSnapshot={healthSnapshot}\nPenPreemption={penPreemption}\nMissingTouchRelease={missingTouchRelease}\nInputRecovery={recovery}\nSystemEventRecovery={systemRecovery}\nWindowsProjection={windowsProjection}\n");
                             Environment.ExitCode = pass ? 0 : 1;
                         }
                         catch (Exception ex) { ReportFailure(ex); }

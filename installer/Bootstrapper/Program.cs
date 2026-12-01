@@ -141,7 +141,7 @@ namespace GestureSign.Setup
                     }
 
                     SetStatus("正在安装最新版...");
-                    RunMsiexec($"/i \"{msiPath}\" REINSTALLMODE=amus /qn /norestart /L*V \"{NewMsiLogPath("install")}\"");
+                    RunMsiexec($"/i \"{msiPath}\" REINSTALLMODE=amus /qn /norestart /Liwe \"{GestureSign.Installation.MsiLog.CreatePath("install")}\"");
                 });
 
                 _progress.MarqueeAnimationSpeed = 0;
@@ -267,9 +267,6 @@ namespace GestureSign.Setup
                     throw new InvalidOperationException($"Windows Installer 返回 {process.ExitCode}");
             }
         }
-
-        private static string NewMsiLogPath(string name)
-            => Path.Combine(Path.GetTempPath(), $"GestureSign-{name}-{DateTime.Now:yyyyMMddHHmmssfff}.log");
 
         private static bool IsGestureSignProduct(string displayName)
             => string.Equals(displayName, "GestureSign", StringComparison.OrdinalIgnoreCase)

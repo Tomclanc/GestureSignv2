@@ -52,6 +52,7 @@ public sealed partial class MainWindow
         try
         {
             await FlushPendingOptionUpdatesAsync();
+            await Task.Run(BoundedLog.Flush);
             var source = LegacyDataStore.Load();
             var panel = NewCardPanel(8);
             panel.Children.Add(new TextBlock

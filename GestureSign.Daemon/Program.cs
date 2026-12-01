@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows.Forms;
 using GestureSign.Common;
@@ -24,6 +25,13 @@ namespace GestureSign.Daemon
         /// </summary>
         [STAThread]
         static void Main(string[] args)
+        {
+            GestureSign.Shared.HostAssemblySharing.RegisterIfPresent(args, "Microsoft.Windows.SDK.NET");
+            Run(args);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void Run(string[] args)
         {
             if (TryRunUiAccessShortcutHelper(args))
                 return;
