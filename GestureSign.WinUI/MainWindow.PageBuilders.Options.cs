@@ -3,17 +3,22 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 
 namespace GestureSign.WinUI;
 
 public sealed partial class MainWindow
 {
+    private readonly HashSet<string> _expandedOptionGroups = new(StringComparer.Ordinal);
+
     private UIElement BuildOptionsPageCore()
     {
         var root = NewSection();
         var options = _legacyData.Options;
         root.Children.Add(MarkSearchTarget(NewAccessibilitySettings(), "accessibility"));
-        root.Children.Add(NewSettingsGroup(L("视觉反馈", "Visual Feedback", "視覺回饋", "시각 피드백"),
+        root.Children.Add(NewCollapsibleOptionGroup("visual", L("视觉反馈", "Visual Feedback", "視覺回饋", "시각 피드백"),
+            OptionSummary(L("轨迹宽度", "Trail width", "軌跡寬度", "궤적 너비"),
+                L("轨迹颜色", "Trail color", "軌跡色彩", "궤적 색상")),
         [
             NewToggleRow(L("显示手势轨迹", "Show gesture trail", "顯示手勢軌跡", "제스처 궤적 표시"), options.VisualFeedbackWidth > 0, "VisualFeedbackWidth", options.VisualFeedbackWidth == 0 ? "9" : options.VisualFeedbackWidth.ToString(), "0"),
             NewToggleRow(L("显示触发的手势操作", "Show triggered gesture action", "顯示觸發的手勢動作", "실행된 제스처 동작 표시"), options.ShowGestureActionHint, "ShowGestureActionHint"),
@@ -21,8 +26,9 @@ public sealed partial class MainWindow
             NewSliderRow(L("轨迹宽度", "Trail width", "軌跡寬度", "궤적 너비"), options.VisualFeedbackWidth, 0, 30, 1, "VisualFeedbackWidth", value => ((int)Math.Round(value)).ToString(CultureInfo.InvariantCulture), value => $"{(int)Math.Round(value)} px"),
             NewSliderRow(L("最小点距离", "Minimum point distance", "最小點距離", "최소 지점 거리"), options.MinimumPointDistance, 1, 100, 1, "MinimumPointDistance", value => ((int)Math.Round(value)).ToString(CultureInfo.InvariantCulture), value => $"{(int)Math.Round(value)} px"),
             MarkSearchTarget(NewVisualFeedbackColorRow(options.VisualFeedbackColor), "trail-color")
-        ]));
-        root.Children.Add(NewSettingsGroup(L("输入设备", "Input Devices", "輸入裝置", "입력 장치"),
+        ], "VisualFeedbackWidth", "ShowGestureActionHint", "Opacity", "VisualFeedbackWidth-slider", "MinimumPointDistance", "trail-color"));
+        root.Children.Add(NewCollapsibleOptionGroup("input", L("输入设备", "Input Devices", "輸入裝置", "입력 장치"),
+            OptionSummary(T("鼠标", "Mouse"), T("触摸屏", "Touchscreen"), T("触控板", "Touchpad"), T("触控笔", "Pen")),
         [
             NewToggleRow(L("Edge 优先使用自带鼠标手势", "Prefer built-in Edge mouse gestures", "Edge 優先使用內建滑鼠手勢", "Edge 기본 마우스 제스처 우선 사용"), options.PreferEdgeMouseGestures, "PreferEdgeMouseGestures"),
             NewMouseDrawingButtons(options.DrawingButton),
@@ -32,7 +38,8 @@ public sealed partial class MainWindow
             NewToggleRow(L("优先使用 Windows 触控板系统手势", "Prefer Windows touchpad gestures", "優先使用 Windows 觸控板系統手勢", "Windows 터치패드 제스처 우선 사용"), options.PreferWindowsTouchPadGestures, "PreferWindowsTouchPadGestures"),
             NewToggleRow(L("启用触控笔手势", "Enable pen gestures", "啟用觸控筆手勢", "펜 제스처 사용"), options.PenGestureButton != 0, "PenGestureButton", options.PenGestureButton == 0 ? "5" : options.PenGestureButton.ToString(CultureInfo.InvariantCulture), "0"),
             MarkSearchTarget(NewPenButtonRow(options.PenGestureButton), "pen-buttons")
-        ]));
+        ], "PreferEdgeMouseGestures", "mouse-gestures", "mouse-gesture-buttons", "RegisterTouchScreen",
+            "touchscreen-blocked-area", "RegisterTouchPad", "PreferWindowsTouchPadGestures", "PenGestureButton", "pen-buttons"));
         var languageValues = new[] { "" }.Concat(UiTranslationCatalog.SupportedCultureNames).ToArray();
         var languageItems = new[] { L("跟随系统", "Follow system", "跟隨系統", "시스템 설정 따르기") }.Concat(UiTranslationCatalog.SupportedCultureNames.Select(UiTranslationCatalog.GetNativeDisplayName)).ToArray();
         var systemRows = new List<FrameworkElement>
@@ -54,7 +61,39 @@ public sealed partial class MainWindow
         if (_adminStartupToggle is { } adminStartup)
             PublishStartupDiagnostic(adminStartup.IsOn);
         if (!IsPackagedInstallation()) systemRows.Insert(systemRows.Count - 2, MarkSearchTarget(NewUpdateSettingsRow(options), "updates"));
-        root.Children.Add(NewSettingsGroup(L("系统", "System", "系統", "시스템"), systemRows.ToArray()));
+        root.Children.Add(NewCollapsibleOptionGroup("system", L("系统", "System", "系統", "시스템"),
+            OptionSummary(L("语言", "Language", "語言", "언어"),
+                L("配置文件", "Configuration files", "設定檔", "구성 파일")), systemRows.ToArray(),
+            "CultureName", "ShowGlobalSearch", "InitialTimeout", "InitialTimeout-slider", "startup", "admin-startup",
+            "IgnoreFullScreen", "IgnoreFullScreenVideo", "IgnoreTouchInputWhenUsingPen", "ShowTrayIcon",
+            "onedrive", "open-settings", "SendErrorReport", "configuration", "updates"));
         return root;
+    }
+
+    private static string OptionSummary(params string[] parts) => string.Join(" · ", parts);
+
+    private FrameworkElement NewCollapsibleOptionGroup(string key, string title, string summary,
+        FrameworkElement[] rows, params string[] searchAnchors)
+    {
+        var header = new StackPanel { Spacing = 4 };
+        header.Children.Add(new TextBlock { Text = title, Style = BodyStrongTextBlockStyle });
+        header.Children.Add(new TextBlock { Text = summary, TextWrapping = TextWrapping.Wrap, Opacity = 0.72 });
+        var content = NewCardPanel(8);
+        foreach (var row in rows)
+            content.Children.Add(row);
+
+        var expander = new Expander
+        {
+            Header = header,
+            Content = content,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            IsExpanded = _expandedOptionGroups.Contains(key) ||
+                (_searchTarget is { Page: "options", Anchor: string anchor } && searchAnchors.Contains(anchor, StringComparer.Ordinal))
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(expander, title);
+        expander.Expanding += (_, _) => _expandedOptionGroups.Add(key);
+        expander.Collapsed += (_, _) => _expandedOptionGroups.Remove(key);
+        return expander;
     }
 }

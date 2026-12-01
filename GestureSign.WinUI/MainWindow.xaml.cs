@@ -218,7 +218,8 @@ public sealed partial class MainWindow : Window
 
         ConfigureWindow();
         RefreshNavigationText();
-        Navigation.SelectedItem = Navigation.MenuItems[0];
+        Navigation.SelectedItem = Navigation.MenuItems.OfType<NavigationViewItem>()
+            .FirstOrDefault(item => Equals(item.Tag, "actions"));
         ShowPage("actions");
         Root.ActualThemeChanged += (_, _) =>
         {
@@ -478,6 +479,12 @@ public sealed partial class MainWindow : Window
     {
         _pageService = CreatePageService();
         RefreshGlobalSearchText();
+        GestureNavigationHeader.Content =
+            $"{L("手势", "Gestures", "手勢", "제스처")} / {L("动作", "Actions", "動作", "동작")}";
+        InteractionNavigationHeader.Content =
+            $"{L("快捷操作", "Quick Actions", "快捷操作", "빠른 작업")} / {L("边缘交互", "Edge Interaction", "邊緣互動", "가장자리 상호작용")}";
+        SettingsNavigationHeader.Content =
+            $"{L("选项", "Options", "選項", "옵션")} / {L("关于", "About", "關於", "정보")}";
         RecognitionDisabledText.Text = L("手势识别已关闭", "Gesture recognition is off", "手勢辨識已關閉", "제스처 인식이 꺼져 있습니다");
         RecognitionDisabledEnableButton.Content = L("启用手势识别", "Enable gesture recognition", "啟用手勢辨識", "제스처 인식 켜기");
         foreach (var item in Navigation.MenuItems.OfType<NavigationViewItem>())
@@ -5429,15 +5436,6 @@ public sealed partial class MainWindow : Window
             Padding = new Thickness(12, 10, 12, 10),
             Child = grid
         };
-    }
-
-    private FrameworkElement NewSettingsGroup(string title, FrameworkElement[] rows)
-    {
-        var panel = NewCardPanel(0);
-        panel.Children.Add(new TextBlock { Text = title, Style = BodyStrongTextBlockStyle, Margin = new Thickness(0, 0, 0, 12) });
-        foreach (var row in rows)
-            panel.Children.Add(row);
-        return NewCard(panel);
     }
 
     private void UpdateOptionAndReload(string key, string value)

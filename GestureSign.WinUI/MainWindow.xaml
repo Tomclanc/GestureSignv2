@@ -118,14 +118,15 @@
                                  DisplayModeChanged="Navigation_DisplayModeChanged"
                                  SelectionChanged="Navigation_SelectionChanged">
             <controls:NavigationView.MenuItems>
+                <controls:NavigationViewItemHeader x:Name="GestureNavigationHeader" />
                 <controls:NavigationViewItem Content="" Tag="actions" Icon="Play" />
-                <controls:NavigationViewItem Content="" Tag="ignored" Icon="BlockContact" />
                 <controls:NavigationViewItem Content="" Tag="gestures" Icon="TouchPointer" />
                 <controls:NavigationViewItem Content="" Tag="actionLibrary">
                     <controls:NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE8F1;" />
                     </controls:NavigationViewItem.Icon>
                 </controls:NavigationViewItem>
+                <controls:NavigationViewItemHeader x:Name="InteractionNavigationHeader" />
                 <controls:NavigationViewItem Content="" Tag="quickActions" Icon="Keyboard" />
                 <controls:NavigationViewItem Content="" Tag="touchpad">
                     <controls:NavigationViewItem.Icon>
@@ -137,6 +138,8 @@
                         <FontIcon Glyph="&#xE9D9;" />
                     </controls:NavigationViewItem.Icon>
                 </controls:NavigationViewItem>
+                <controls:NavigationViewItemHeader x:Name="SettingsNavigationHeader" />
+                <controls:NavigationViewItem Content="" Tag="ignored" Icon="BlockContact" />
                 <controls:NavigationViewItem Content="" Tag="options" Icon="Setting" />
                 <controls:NavigationViewItem Content="" Tag="about" Icon="Help" />
             </controls:NavigationView.MenuItems>
