@@ -11,9 +11,9 @@ public sealed partial class MainWindow
     private UIElement BuildIgnoredGestureCard()
     {
         var panel = NewCardPanel(10);
-        panel.Children.Add(new TextBlock { Text = T("手势忽略", "Ignored gestures"), FontSize = 20 });
-        panel.Children.Add(new TextBlock { Text = T("仅阻止所选手势执行动作，其他手势仍然可用；不保证还原系统原生输入。", "Block actions for the selected gesture while keeping other gestures available. Native input is not restored."), TextWrapping = TextWrapping.Wrap });
-        var add = NewPillButton(T("添加手势忽略", "Add ignored gesture"), false);
+        panel.Children.Add(new TextBlock { Text = T("手势排除", "Gesture Exclusions"), FontSize = 20 });
+        panel.Children.Add(new TextBlock { Text = T("只跳过选中手势对应的 GestureSign 动作，其他手势仍可用。Windows 原本的触摸或点击行为仍可能发生。", "Skip only the GestureSign action for the selected gesture. Other gestures remain available; Windows' original touch or click behavior may still occur."), TextWrapping = TextWrapping.Wrap });
+        var add = NewPillButton(T("添加手势排除", "Exclude a gesture"), false);
         add.Click += async (_, _) => await EditIgnoredGestureAsync(null);
         panel.Children.Add(add);
         foreach (var app in _legacyData.Applications.Where(a => a.Type == "忽略" && !string.IsNullOrWhiteSpace(a.IgnoredGesture)))
@@ -31,6 +31,12 @@ public sealed partial class MainWindow
     private async Task EditIgnoredGestureAsync(LegacyApplication? app)
     {
         var panel = NewCardPanel(10);
+        panel.Children.Add(new TextBlock
+        {
+            Text = T("所选手势不会执行 GestureSign 动作；影响范围由“所有程序”或指定程序决定。", "The selected gesture will not run a GestureSign action. The scope is controlled by All applications or the selected app."),
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.72
+        });
         var gestures = new ComboBox { Header = T("手势", "Gestures"), HorizontalAlignment = HorizontalAlignment.Stretch, IsTextSearchEnabled = true };
         var edgeNames = from prefix in new[] { "TouchPadEdge", "TouchScreenEdge" }
                         from edge in new[] { "Top", "Bottom", "Left", "Right" }
@@ -95,7 +101,7 @@ public sealed partial class MainWindow
             }
             return true;
         }
-        if (!await ConfirmDialogAsync(T("手势忽略", "Ignored gestures"), panel, T("保存", "Save"), Validate)) return;
+        if (!await ConfirmDialogAsync(T("手势排除", "Gesture exclusion"), panel, T("保存", "Save"), Validate)) return;
         if (gestures.SelectedItem is not ComboBoxItem selected) return;
         _legacyData.SaveIgnoredGesture(app, (string)selected.Tag, all.IsChecked == true ? 4 : matchUsing.SelectedIndex switch { 0 => 1, 2 => 0, _ => 2 }, match.Text.Trim(), regex.IsChecked == true, enabled.IsChecked == true);
         ReloadData();

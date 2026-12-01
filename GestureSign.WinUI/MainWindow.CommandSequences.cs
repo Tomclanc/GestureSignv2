@@ -38,7 +38,7 @@ public sealed partial class MainWindow
                 XamlRoot = Root.XamlRoot,
                 Title = IntentText("设置命令", "Set Command") + " · " + DisplayName(action.Name),
                 CloseButtonText = IntentText("完成", "Close"),
-                Content = new ScrollViewer { Content = panel, MaxHeight = 500 }
+                Content = NewDialogScrollContent(panel, 500)
             };
             Task Choose(Func<Task> operation)
             {

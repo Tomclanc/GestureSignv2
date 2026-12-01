@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
@@ -16,23 +17,88 @@ public sealed partial class MainWindow
     private enum TouchPadEdgeMarker { None, Horizontal, Vertical }
     private sealed record TouchPadEdgeZone(string Title, TouchPadEdgeMarker Marker, IReadOnlyList<TouchPadEdgeAction> Actions);
     private sealed record TouchPadEdgeAction(string Title, string GestureName, string? DialogTitle = null);
+    private readonly HashSet<string> _expandedEdgeSections = new(StringComparer.Ordinal);
 
     private UIElement BuildTouchPadPageCore()
     {
         var root = NewSection();
-        root.Children.Add(NewSettingsGroupColumns(L("边缘识别", "Edge Recognition", "邊緣辨識", "가장자리 인식"),
+        root.Children.Add(NewSettingsGroupColumns(L("边缘动作", "Edge actions", "邊緣動作", "가장자리 동작"),
         [
             NewToggleRow(L("启用触控板手势", "Enable touchpad gestures", "啟用觸控板手勢", "터치패드 제스처 사용"), _legacyData.Options.RegisterTouchPad, "RegisterTouchPad"),
-            NewToggleRow(L("优先使用 Windows 触控板系统手势", "Prefer Windows touchpad gestures", "優先使用 Windows 觸控板系統手勢", "Windows 터치패드 시스템 제스처 우선 사용"), _legacyData.Options.PreferWindowsTouchPadGestures, "PreferWindowsTouchPadGestures")
+            NewToggleRow(L("优先使用 Windows 触控板系统手势", "Prefer Windows touchpad gestures", "優先使用 Windows 觸控板系統手勢", "Windows 터치패드 시스템 제스처 우선 사용"), _legacyData.Options.PreferWindowsTouchPadGestures, "PreferWindowsTouchPadGestures", subtitle: T("开启后优先保留 Windows 自带的多指触控板操作；想让 GestureSign 识别这些手势时可关闭。", "Keeps Windows multi-finger touchpad gestures in preference. Turn it off when you want GestureSign to recognize those gestures."))
         ]));
 
+        root.Children.Add(NewInfoSection(
+            L("怎么用边缘动作？", "How edge actions work", "如何使用邊緣動作？", "가장자리 동작 사용법"),
+            T("在触控板或触摸屏最外侧点击或滑动，就能触发对应动作。点下方示意图中的按钮来设置动作。屏幕中央的普通手势不受影响。", "Tap or swipe at the outer edge of a touchpad or touchscreen to run an action. Select a button below to set it up. Regular gestures in the middle of the screen are unaffected."),
+            T("边缘点击和滑动的设置方法。", "How to set up edge taps and swipes.")));
         root.Children.Add(MarkSearchTarget(NewTipTapCard(), "tiptap"));
-        root.Children.Add(MarkSearchTarget(NewTouchPadMapCard(), "touchpad-map"));
-        root.Children.Add(MarkSearchTarget(NewTouchScreenMapCard(), "touchscreen-map"));
-        // The desktop edge card keeps its richer table, diagram and presets; the
-        // search anchor stays the same so global search still lands on it.
-        root.Children.Add(MarkSearchTarget(NewDesktopEdgeWheelCard(), "desktop-wheel-map"));
+        root.Children.Add(NewEdgeSettingsExpander("touchpad-map",
+            L("触控板边缘", "Touchpad edges", "觸控板邊緣", "터치패드 가장자리"),
+            T("4 个方向 · 点击或滑动", "4 edges · tap or swipe"), () => NewEdgeMap(TouchPadEdges(), NewTouchPadCenter())));
+        root.Children.Add(NewEdgeSettingsExpander("touchscreen-map",
+            L("触摸屏边缘", "Touchscreen edges", "觸控螢幕邊緣", "터치스크린 가장자리"),
+            T("4 个方向 · 点击或滑动", "4 edges · tap or swipe"), () => NewEdgeMap(TouchScreenEdges(), NewTouchScreenCenter())));
+        root.Children.Add(NewEdgeSettingsExpander("desktop-wheel-map",
+            T("鼠标 · 显示器边缘滚轮", "Mouse · monitor edge wheel"),
+            T("4 个方向 · 上下滚动", "4 edges · scroll up or down"), NewDesktopEdgeWheelCard));
         return root;
+    }
+
+    private FrameworkElement NewEdgeSettingsExpander(string key, string title, string summary, Func<FrameworkElement> createContent)
+    {
+        var header = new StackPanel { Spacing = 2 };
+        header.Children.Add(new TextBlock { Text = title, Style = BodyStrongTextBlockStyle, TextWrapping = TextWrapping.Wrap });
+        header.Children.Add(new TextBlock { Text = summary, FontSize = 12, Opacity = 0.68, TextWrapping = TextWrapping.Wrap });
+        var expander = new Expander
+        {
+            Header = header,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+        AutomationProperties.SetName(expander, title);
+        expander.Expanding += (_, _) =>
+        {
+            expander.Content ??= createContent();
+            _expandedEdgeSections.Add(key);
+        };
+        if (_expandedEdgeSections.Contains(key))
+            expander.IsExpanded = true;
+        expander.Collapsed += (_, _) => _expandedEdgeSections.Remove(key);
+        return MarkSearchTarget(expander, key);
+    }
+
+    private FrameworkElement NewInfoSection(string title, string message, string summary, string? example = null)
+    {
+        var row = new Grid { ColumnSpacing = 8 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.Children.Add(new TextBlock { Text = title, Style = BodyStrongTextBlockStyle, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
+        var info = new Button
+        {
+            Content = new FontIcon { Glyph = "\uE946", FontSize = 14 },
+            Width = 32,
+            Height = 32,
+            Padding = new Thickness(0),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        AutomationProperties.SetName(info, T("说明", "Information"));
+        AutomationProperties.SetHelpText(info, summary);
+        ToolTipService.SetToolTip(info, summary);
+        var body = new StackPanel { Spacing = 8, MaxWidth = 340 };
+        body.Children.Add(new TextBlock { Text = summary, FontSize = 13, Opacity = 0.74, TextWrapping = TextWrapping.Wrap });
+        body.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
+        if (!string.IsNullOrWhiteSpace(example))
+            body.Children.Add(new TextBlock { Text = example, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+        var flyout = new Flyout
+        {
+            Placement = FlyoutPlacementMode.Bottom,
+            Content = NewVerticalScrollViewer(body, 320)
+        };
+        info.Flyout = flyout;
+        Grid.SetColumn(info, 1);
+        row.Children.Add(info);
+        return row;
     }
 
     /// <summary>A settings group whose rows sit side by side in a wide window and stack in a narrow one.</summary>
@@ -73,15 +139,11 @@ public sealed partial class MainWindow
     private FrameworkElement NewTipTapCard()
     {
         var panel = NewCardPanel(12);
-        panel.Children.Add(new TextBlock { Text = "TipTap", Style = BodyStrongTextBlockStyle });
-        panel.Children.Add(new TextBlock
-        {
-            Text = L("先同时放稳 1、2 或 3 根手指，再用另一根在按住手指的左、右、上或下方轻点后抬起。方向以按住的手指组为参照；保持它们不抬，可连续轻点。斜向或落在手指组内部的轻点不触发。",
-                "Rest 1, 2 or 3 fingers together, then tap with one additional finger to the left, right, above or below the held group. Keep the group down to repeat. Diagonal taps and taps inside the group do not trigger.",
-                "先同時放穩 1、2 或 3 根手指，再用另一根在其左、右、上或下方輕點。保持按住的手指可連續輕點，斜向及組內輕點不觸發。",
-                "1~3개 손가락을 함께 놓은 뒤 다른 한 손가락으로 왼쪽/오른쪽/위/아래를 탭하세요. 유지한 채 반복할 수 있습니다. 대각선이나 손가락 사이의 탭은 제외됩니다."),
-            TextWrapping = TextWrapping.Wrap
-        });
+        panel.Children.Add(NewInfoSection(
+            L("按住后轻点", "Hold, then tap", "按住後輕點", "누른 채 탭"),
+            T("按住 1～3 指，再用另一根手指在旁边轻点；不用画轨迹。保持按住可重复触发。", "Hold 1–3 fingers, then tap beside them with another finger; no drawing is needed. Keep holding to repeat."),
+            T("不用画轨迹的触控板手势。", "A touchpad gesture with no drawing."),
+            T("例如：按住 2 指，右侧轻点 → 下一标签页", "Example: hold two fingers, tap right → next tab")));
         var fingers = NewInlineComboBox([
             L("按住 1 指 + 1 指轻点", "Hold 1 + tap 1", "按住 1 指 + 1 指輕點", "1개 유지 + 1개 탭"),
             L("按住 2 指 + 1 指轻点", "Hold 2 + tap 1", "按住 2 指 + 1 指輕點", "2개 유지 + 1개 탭"),
@@ -116,38 +178,13 @@ public sealed partial class MainWindow
         return NewCard(panel, new Thickness(14));
     }
 
-    private FrameworkElement NewTouchPadMapCard()
-    {
-        var panel = NewCardPanel(14);
-        panel.Children.Add(new TextBlock
-        {
-            Text = L("触控板边缘", "Touchpad Edges", "觸控板邊緣", "터치패드 가장자리"),
-            Style = BodyStrongTextBlockStyle
-        });
-
-        panel.Children.Add(NewEdgeMap(TouchPadEdges(), NewTouchPadCenter()));
-        return NewCard(panel, new Thickness(14));
-    }
-
-    private FrameworkElement NewTouchScreenMapCard()
-    {
-        var panel = NewCardPanel(14);
-        panel.Children.Add(new TextBlock
-        {
-            Text = L("触摸屏边缘", "Touchscreen Edges", "觸控螢幕邊緣", "터치스크린 가장자리"),
-            Style = BodyStrongTextBlockStyle
-        });
-        panel.Children.Add(NewEdgeMap(TouchScreenEdges(), NewTouchScreenCenter()));
-        return NewCard(panel, new Thickness(14));
-    }
-
     private FrameworkElement NewEdgeMap(
         IReadOnlyList<TouchPadEdgeZone> edges, FrameworkElement center, bool usePhysicalEdgeOrder = false)
     {
         var map = new Grid { ColumnSpacing = 12, RowSpacing = 12 };
         foreach (var width in new[] { 1d, 1.7, 1d })
             map.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(width, GridUnitType.Star) });
-        foreach (var height in new[] { 210, 270, 210 })
+        foreach (var height in new[] { 150, 200, 150 })
             map.RowDefinitions.Add(new RowDefinition { Height = new GridLength(height) });
         if (usePhysicalEdgeOrder)
             map.FlowDirection = FlowDirection.LeftToRight;
@@ -224,7 +261,7 @@ public sealed partial class MainWindow
             BorderBrush = BorderBrush(),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(12),
+            Padding = new Thickness(8),
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,
             Child = content
@@ -285,8 +322,8 @@ public sealed partial class MainWindow
             BorderBrush = BorderBrush(),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
-            MinHeight = 58,
-            Padding = new Thickness(8, 5, 8, 5),
+            MinHeight = 42,
+            Padding = new Thickness(7, 4, 7, 4),
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
@@ -417,7 +454,7 @@ public sealed partial class MainWindow
         };
         var enabled = new CheckBox
         {
-            Content = gestureName.StartsWith("TouchPadTipTap.", StringComparison.Ordinal) ? T("启用这个 TipTap", "Enable this TipTap") : T("启用这个边缘", "Enable this edge"),
+            Content = gestureName.StartsWith("TouchPadTipTap.", StringComparison.Ordinal) ? T("启用这个按住后轻点手势", "Enable this hold-and-tap gesture") : T("启用这个边缘", "Enable this edge"),
             IsChecked = existingAction?.IsEnabled ?? true,
             Margin = new Thickness(0, 8, 0, 0)
         };
@@ -474,6 +511,7 @@ public sealed partial class MainWindow
         plugin.SelectionChanged += (_, _) => UpdateEditor(true);
 
         var panel = NewCardPanel(8);
+        panel.Children.Add(new TextBlock { Text = T("选择这条边缘手势要执行的操作，再填写出现的必要设置。高级选项中的扩展类名和原始设置通常不需要修改。", "Choose what this edge gesture should do, then fill in any required settings. The extension class and raw settings under Advanced options usually do not need changes."), TextWrapping = TextWrapping.Wrap, Opacity = 0.72 });
         var advanced = NewCardPanel(8);
         advanced.Children.Add(name);
         panel.Children.Add(plugin);
@@ -521,7 +559,7 @@ public sealed partial class MainWindow
         var pluginClassValue = SelectedPluginClass();
         if (string.IsNullOrWhiteSpace(pluginClassValue))
         {
-            await ShowInfoDialog(T("插件类名为空", "Missing plugin class name"), T("请选择一个操作，或填写自定义插件类名。", "Choose an operation or enter a custom plugin class name."));
+            await ShowInfoDialog(T("尚未选择操作", "No operation selected"), T("请选择一个操作后再保存。", "Choose an operation before saving."));
             return;
         }
 

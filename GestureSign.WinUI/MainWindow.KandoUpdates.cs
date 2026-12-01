@@ -96,11 +96,9 @@ public sealed partial class MainWindow
             var releaseLink = new HyperlinkButton { Content = KandoText("查看发布说明和下载", "View release notes and downloads"), NavigateUri = release.ReleaseUri };
             panel.Children.Add(releaseLink);
             panel.Children.Add(new TextBlock { Text = KandoText("官方更新说明（原文）", "Official release notes (original language)"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-            panel.Children.Add(new ScrollViewer
-            {
-                MaxHeight = 260,
-                Content = new TextBlock { Text = string.IsNullOrWhiteSpace(release.Notes) ? KandoText("未提供更新说明。", "No release notes were provided.") : System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(release.Notes, @"\[([^\]]+)\]\((https?://[^)]+)\)", "$1 ($2)"), @"\*\*([^*]+)\*\*", "$1"), TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true }
-            });
+            panel.Children.Add(NewVerticalScrollViewer(
+                new TextBlock { Text = string.IsNullOrWhiteSpace(release.Notes) ? KandoText("未提供更新说明。", "No release notes were provided.") : System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(release.Notes, @"\[([^\]]+)\]\((https?://[^)]+)\)", "$1 ($2)"), @"\*\*([^*]+)\*\*", "$1"), TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true },
+                260));
             var dialog = new ContentDialog
             {
                 XamlRoot = Root.XamlRoot,
