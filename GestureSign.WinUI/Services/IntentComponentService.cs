@@ -30,18 +30,20 @@ internal sealed class IntentComponentService
     public static string InstallDirectory => IntentComponentLocation.Resolve(AppContext.BaseDirectory);
     public static string Executable => IntentComponentPackage.RuntimeExecutable(InstallDirectory);
     public string Backend { get; set; } = "Cpu";
-    public bool HardwareInstalled
+    private static IntentComponentManifest? ReadInstalledManifest()
     {
-        get { try { return IntentFiles.Read<IntentComponentManifest>(Path.Combine(InstallDirectory, "component.json"))?.Backend == "Hardware"; } catch { return false; } }
-    }
-    public bool Installed
-    {
-        get
+        try
         {
-            try { return File.Exists(Executable) && IntentComponentPackage.IsCompatible(IntentFiles.Read<IntentComponentManifest>(Path.Combine(InstallDirectory, "component.json")), Architecture); }
-            catch { return false; }
+            var manifest = IntentFiles.Read<IntentComponentManifest>(Path.Combine(InstallDirectory, "component.json"));
+            return File.Exists(Executable) && IntentComponentPackage.IsCompatible(manifest, Architecture) ? manifest : null;
         }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
+        catch (JsonException) { return null; }
     }
+    public bool HardwareInstalled => ReadInstalledManifest()?.Backend == "Hardware";
+    public bool Installed => ReadInstalledManifest() is not null;
+    public bool UpdateAvailable => ReadInstalledManifest() is { } manifest && manifest.Version != IntentComponentPackage.ComponentVersion;
     public static string Architecture => RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "arm64" : "x64";
     private static IntentComponentAsset[] ReadCatalog() =>
         IntentFiles.Read<IntentComponentAsset[]>(Path.Combine(AppContext.BaseDirectory, "Assets", "intent-dlc.catalog.json")) ?? [];

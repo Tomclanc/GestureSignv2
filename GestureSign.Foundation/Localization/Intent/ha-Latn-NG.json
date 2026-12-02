@@ -230,7 +230,7 @@
   "Template information unavailable": "Babu bayanin samfuri",
   "Candidate template unavailable": "Babu samfurin ɗan takara",
   "{0} fingers": "Yatsu {0}",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU ya haɗa da koyo da AI veto tare da ƙaramin zazzagewa. NPU / GPU yana ƙara haɓaka kayan aiki. Dukansu suna buƙatar .NET 10 Runtime don ƙirar gine-ginen da suka dace. Cire ɓangaren don canza sigogi; ana adana samfurori da samfuri.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU ya haɗa da koyo da AI veto tare da ƙaramin zazzagewa. NPU / GPU yana ƙara haɓaka kayan aiki. Dukansu suna buƙatar .NET 11 Runtime don ƙirar gine-ginen da suka dace. Cire ɓangaren don canza sigogi; ana adana samfurori da samfuri.",
   "Any": "Kowane",
   "Commands run in list order. Insert a delay between commands if needed.": "Ana aiwatar da umarni bisa tsarin jerin. Za ka iya ƙara lokacin jira a tsakaninsu.",
   "Set Command": "Saita Umurni",

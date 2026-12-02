@@ -230,7 +230,7 @@
   "Template information unavailable": "Sjablooninformatie niet beschikbaar",
   "Candidate template unavailable": "Kandidaatsjabloon niet beschikbaar",
   "{0} fingers": "{0}-vingers",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU omvat leren en AI-veto met een kleinere download. NPU/GPU voegt hardwareversnelling toe. Beide vereisen .NET 10 Runtime voor de bijpassende architectuur. Verwijder het onderdeel om van versie te wisselen; monsters en modellen worden bewaard.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU omvat leren en AI-veto met een kleinere download. NPU/GPU voegt hardwareversnelling toe. Beide vereisen .NET 11 Runtime voor de bijpassende architectuur. Verwijder het onderdeel om van versie te wisselen; monsters en modellen worden bewaard.",
   "Any": "Willekeurig",
   "Commands run in list order. Insert a delay between commands if needed.": "Opdrachten worden in lijstvolgorde uitgevoerd. Voeg zo nodig een wachttijd tussen opdrachten in.",
   "Set Command": "Stel commando in",

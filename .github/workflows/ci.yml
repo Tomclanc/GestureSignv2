@@ -11,10 +11,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - name: Restore solution
         run: dotnet restore GestureSign.sln -p:RestoreLockedMode=false
-      - name: Build complete solution (including legacy updater)
+      - name: Build complete solution (including updater)
         shell: pwsh
         run: |
           dotnet build GestureSign.sln -c Release --no-restore -p:Platform=x64 *> solution-build.log
@@ -81,7 +81,7 @@ jobs:
           }
           dotnet build GestureSign.IntentDlc/GestureSign.IntentDlc.csproj -c Release -p:IntentBackend=Hardware
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dotnet GestureSign.IntentDlc/bin/Release/net10.0-windows10.0.26100.0/win-x64/GestureSignV2.IntentDlc.dll --self-test intent-runtime-test.json
+          dotnet GestureSign.IntentDlc/bin/Release/net11.0-windows10.0.26100.0/win-x64/GestureSignV2.IntentDlc.dll --self-test intent-runtime-test.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Test delayed AI engine connection and command delivery
         run: dotnet run --project tests/GestureSign.IntentConnectionTests -c Release
@@ -113,13 +113,15 @@ jobs:
         shell: pwsh
         run: |
           ./installer/Build-IntentCatalog.ps1 -OutputDirectory ./publish/intent
-          foreach ($architecture in @('x64', 'arm64')) {
-            foreach ($backend in @('Cpu', 'Hardware')) {
-              ./tools/Test-IntentPackage.ps1 -PackagePath "./publish/intent/GestureSign-IntentDlc-18.4.7-$($backend.ToLowerInvariant())-win-$architecture.zip" -Backend $backend
-            }
+          $catalog = Get-Content -LiteralPath ./publish/intent/intent-dlc.catalog.json -Raw | ConvertFrom-Json
+          foreach ($asset in $catalog) {
+            ./tools/Test-IntentPackage.ps1 -PackagePath (Join-Path ./publish/intent $asset.FileName) -Backend $asset.Backend
           }
           $engine = Start-Process ./publish/intent/x64-Cpu/Runtime/GestureSignV2.IntentDlc.exe -ArgumentList @('--self-test', "$env:RUNNER_TEMP/intent-cpu-test.json") -WindowStyle Hidden -PassThru -Wait
           if ($engine.ExitCode -ne 0) { throw 'Published CPU engine self-test failed.' }
+      - name: Build and validate Pie Menu component packages
+        shell: pwsh
+        run: ./installer/Build-PieMenuPreview.ps1 -OutputDirectory ./publish/pie-menu -FormalRelease -ShareHostAssemblies
       - name: Compile ARM64 daemon and WinUI
         run: |
           dotnet restore GestureSign.Daemon/GestureSign.Daemon.csproj -p:RuntimeIdentifier=win-arm64 -p:RestoreLockedMode=false
@@ -130,7 +132,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Get-Content winui-arm64-build.log; exit $LASTEXITCODE }
       - name: Verify ARM64 backend dependency architecture
         shell: pwsh
-        run: ./tools/Test-BackendArchitecture.ps1 -PackagePath ./GestureSign.Daemon/bin/ARM64/Release/net10.0-windows10.0.19041.0/win-arm64 -Architecture ARM64
+        run: ./tools/Test-BackendArchitecture.ps1 -PackagePath ./GestureSign.Daemon/bin/ARM64/Release/net11.0-windows10.0.19041.0/win-arm64 -Architecture ARM64
       - name: Enforce warning baseline
         shell: pwsh
         # ARM64 reference-assembly diagnostics (CS8012) depend on the SDK's

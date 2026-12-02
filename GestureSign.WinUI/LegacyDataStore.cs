@@ -343,7 +343,7 @@ internal sealed class LegacyDataStore
         SaveActions();
     }
 
-    public void AddAction(LegacyApplication application, string name, string gestureName, int ignoredDevices = 0, int mouseGestureButton = 0, int mouseHotkey = 0, string continuousGestureJson = "")
+    public void AddAction(LegacyApplication application, string name, string gestureName, int ignoredDevices = 0, int mouseGestureButton = 0, int mouseHotkey = 0, string continuousGestureJson = "", string? initialCommandName = null)
     {
         var actions = GetOrCreateArray(application.Source, "Actions");
         actions.Add(new JsonObject
@@ -356,7 +356,13 @@ internal sealed class LegacyDataStore
             ["MouseGestureButton"] = mouseGestureButton,
             ["MouseHotkey"] = mouseHotkey,
             ["ContinuousGesture"] = ParseJsonObjectOrNull(continuousGestureJson),
-            ["Commands"] = new JsonArray()
+            ["Commands"] = initialCommandName is null ? new JsonArray() : new JsonArray(new JsonObject
+            {
+                ["Name"] = initialCommandName,
+                ["PluginClass"] = "",
+                ["CommandSettings"] = "",
+                ["IsEnabled"] = true
+            })
         });
         SaveActions();
     }
@@ -489,7 +495,7 @@ internal sealed class LegacyDataStore
     public string AddGestureFromPointPatterns(string name, IReadOnlyList<IReadOnlyList<(double X, double Y)>> pointPatterns)
         => AddGestureFromStages(name, [pointPatterns]);
 
-    private string AddGestureFromStages(string name, IEnumerable<IReadOnlyList<IReadOnlyList<(double X, double Y)>>> stages)
+    internal string AddGestureFromStages(string name, IEnumerable<IReadOnlyList<IReadOnlyList<(double X, double Y)>>> stages)
     {
         var gestureName = GetUniqueGestureName(name);
         _gesturesRoot.Add(new JsonObject
@@ -538,6 +544,27 @@ internal sealed class LegacyDataStore
         SaveGestures();
     }
 
+    public void SaveGestureDefinition(LegacyGesture original,
+        IReadOnlyList<IReadOnlyList<IReadOnlyList<(double X, double Y)>>>? stages, LegacyGesture? similar)
+    {
+        if (stages is not null)
+            original.Source["PointPatterns"] = SerializeGestureStages(stages);
+        else if (similar is not null && !ReferenceEquals(original.Source, similar.Source))
+            original.Source["PointPatterns"] = similar.Source["PointPatterns"]?.DeepClone();
+        else
+            return;
+
+        if (similar is not null && !ReferenceEquals(original.Source, similar.Source))
+        {
+            // Keep both gesture IDs valid until their references have been migrated on disk.
+            SaveGestures();
+            ReplaceGestureReferences(similar.Name, original.Name);
+            SaveActions();
+            _gesturesRoot.Remove(similar.Source);
+        }
+        SaveGestures();
+    }
+
     private static JsonArray SerializeGestureStages(IEnumerable<IReadOnlyList<IReadOnlyList<(double X, double Y)>>> stages)
     {
         var patterns = new JsonArray();
@@ -565,21 +592,24 @@ internal sealed class LegacyDataStore
     {
         var oldName = gesture.Name;
         var newName = GetUniqueGestureName(name, oldName);
+        gesture.Source["Name"] = newName;
+        ReplaceGestureReferences(oldName, newName);
+        SaveGestures();
+        SaveActions();
+    }
+
+    private void ReplaceGestureReferences(string oldName, string newName)
+    {
         foreach (var rule in _actionsRoot.OfType<JsonObject>().Where(a => string.Equals(a.StringValue("IgnoredGesture", ""), oldName, StringComparison.OrdinalIgnoreCase)))
         {
             rule["IgnoredGesture"] = newName;
             rule["Name"] = newName;
         }
-        gesture.Source["Name"] = newName;
-
         foreach (var action in _actionsRoot.OfType<JsonObject>()
                      .SelectMany(app => app["Actions"] as JsonArray ?? [])
                      .OfType<JsonObject>()
                      .Where(action => string.Equals(action.StringValue("GestureName", ""), oldName, StringComparison.OrdinalIgnoreCase)))
             action["GestureName"] = newName;
-
-        SaveGestures();
-        SaveActions();
     }
 
     public void DeleteGesture(LegacyGesture gesture)
@@ -918,6 +948,19 @@ internal sealed class LegacyDataStore
             patterns.FirstOrDefault()?["Points"] is not JsonArray points)
             return [];
 
+        return ReadGestureStrokes(points);
+    }
+
+    internal static IReadOnlyList<IReadOnlyList<IReadOnlyList<(double X, double Y)>>> ReadGestureStages(LegacyGesture gesture)
+    {
+        if (gesture.Source["PointPatterns"] is not JsonArray patterns) return [];
+        return patterns.OfType<JsonObject>()
+            .Select(pattern => pattern["Points"] is JsonArray points ? ReadGestureStrokes(points) : [])
+            .ToArray();
+    }
+
+    private static IReadOnlyList<IReadOnlyList<(double X, double Y)>> ReadGestureStrokes(JsonArray points)
+    {
         return points.OfType<JsonArray>()
             .Select(line => line.Select(ParsePoint).Where(point => point is not null).Select(point => point!.Value).ToList())
             .Where(line => line.Count > 0)

@@ -840,6 +840,7 @@
   "Download not available yet": "Yuklab olish hali mavjud emas",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Ushbu komponent versiyasi hali GitHub'da emas. Mahalliy ZIP faylini o'rnatishingiz mumkin.",
   "Download unavailable": "Yuklab olish imkonsiz",
+  "The previous pie menu did not exit. Close it and try again.": "Oldingi doiraviy menyu yopilmadi. Uni yoping va qayta urinib ko‘ring.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub yuklab olish imkonsiz. Keyinroq qayta urinib ko‘ring yoki ZIP dan o‘rnatish-ni tanlang.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Menyular saqlandi, lekin ish vaqti yorliqlarni qayta yuklashni tasdiqlamadi.",
   "Could not start the pie menu preview.": "Pirog menyusini oldindan ko‘rishni ishga tushirib bo‘lmadi.",

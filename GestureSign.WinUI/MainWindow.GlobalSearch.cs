@@ -10,7 +10,9 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Graphics;
+using Windows.UI.ViewManagement;
 
 namespace GestureSign.WinUI;
 
@@ -37,6 +39,46 @@ public sealed partial class MainWindow
         _showGlobalSearch = _legacyData.Options.ShowGlobalSearch;
         GlobalSearchBox.TextChanged += UpdateSearchSuggestions;
         GlobalSearchBox.QuerySubmitted += SubmitGlobalSearch;
+        GlobalSearchGlyphButton.Click += (_, _) =>
+        {
+            if (!OpenGlobalSearchResult(GlobalSearchBox))
+                GlobalSearchBox.Focus(FocusState.Programmatic);
+        };
+
+        var effects = new UISettings();
+        var spark = new Storyboard { FillBehavior = FillBehavior.Stop };
+        void AddMotion(DependencyObject target, string property, params (int Milliseconds, double Value)[] points)
+        {
+            var motion = new DoubleAnimationUsingKeyFrames { EnableDependentAnimation = true };
+            foreach (var (milliseconds, value) in points)
+            {
+                motion.KeyFrames.Add(new EasingDoubleKeyFrame
+                {
+                    KeyTime = TimeSpan.FromMilliseconds(milliseconds), Value = value,
+                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+                });
+            }
+            Storyboard.SetTarget(motion, target);
+            Storyboard.SetTargetProperty(motion, property);
+            spark.Children.Add(motion);
+        }
+
+        AddMotion(GlobalSearchLensRotation, "Angle", (0, 0), (155, -9), (345, 2), (530, 0));
+        foreach (var axis in new[] { "ScaleX", "ScaleY" })
+        {
+            AddMotion(GlobalSearchLargeSparkScale, axis, (0, 1), (70, 0.86), (235, 1.27), (490, 1));
+            AddMotion(GlobalSearchSmallSparkScale, axis, (0, 1), (110, 1), (175, 0.82), (320, 1.28), (570, 1));
+        }
+        void PulseSearchGlyph()
+        {
+            if (effects.AnimationsEnabled &&
+                GlobalSearchHost.Visibility == Visibility.Visible &&
+                spark.GetCurrentState() != ClockState.Active)
+                spark.Begin();
+        }
+        GlobalSearchHost.PointerEntered += (_, _) => PulseSearchGlyph();
+        GlobalSearchBox.GotFocus += (_, _) => PulseSearchGlyph();
+
         AppTitleBar.Loaded += (_, _) =>
         {
             _titleBarInput = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
@@ -55,7 +97,7 @@ public sealed partial class MainWindow
         var label = T("搜索设置、动作或手势", "Search settings, actions, and gestures");
         GlobalSearchBox.PlaceholderText = label;
         AutomationProperties.SetName(GlobalSearchBox, label);
-        GlobalSearchBox.FlowDirection = Root.FlowDirection;
+        GlobalSearchHost.FlowDirection = Root.FlowDirection;
         GlobalSearchBox.IsSuggestionListOpen = false;
     }
 
@@ -95,7 +137,7 @@ public sealed partial class MainWindow
         var available = width - side * 2;
         var visible = _showGlobalSearch && available >= 96;
         AppTitleBar.Height = visible && _accessibility.LargeControls ? 64 : 48;
-        GlobalSearchBox.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        GlobalSearchHost.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         if (visible) GlobalSearchBox.Width = Math.Min(460, available);
         DispatcherQueue.TryEnqueue(UpdateGlobalSearchInputRegion);
     }
@@ -103,7 +145,7 @@ public sealed partial class MainWindow
     private void UpdateGlobalSearchInputRegion()
     {
         if (_titleBarInput is null || GlobalSearchBox.XamlRoot is not { } root) return;
-        if (GlobalSearchBox.Visibility != Visibility.Visible || GlobalSearchBox.ActualWidth <= 0)
+        if (GlobalSearchHost.Visibility != Visibility.Visible || GlobalSearchBox.ActualWidth <= 0)
         {
             _titleBarInput.ClearRegionRects(NonClientRegionKind.Passthrough);
             return;
@@ -145,12 +187,14 @@ public sealed partial class MainWindow
     }
 
     private void SubmitGlobalSearch(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+        => OpenGlobalSearchResult(sender, args.ChosenSuggestion as AppSearchResult);
+
+    private bool OpenGlobalSearchResult(AutoSuggestBox sender, AppSearchResult? result = null)
     {
-        var result = args.ChosenSuggestion as AppSearchResult ??
-            (sender.ItemsSource as AppSearchResult[])?.FirstOrDefault();
-        if (result?.Page is not string page) return;
+        result ??= (sender.ItemsSource as AppSearchResult[])?.FirstOrDefault();
+        if (result?.Page is not string page) return false;
         var destination = Navigation.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(item => Equals(item.Tag, page));
-        if (destination is null) return;
+        if (destination is null) return false;
 
         sender.IsSuggestionListOpen = false;
         sender.Text = "";
@@ -162,6 +206,7 @@ public sealed partial class MainWindow
         if (alreadySelected || _currentNavigationPage != page) ShowPage(page);
         MainContentScrollViewer.ChangeView(null, 0, null, disableAnimation: true);
         Navigation.Focus(FocusState.Programmatic);
+        return true;
     }
 
     private TElement MarkSearchTarget<TElement>(TElement element, object anchor) where TElement : FrameworkElement

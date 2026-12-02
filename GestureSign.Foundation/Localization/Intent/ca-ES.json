@@ -230,7 +230,7 @@
   "Template information unavailable": "La informació de la plantilla no està disponible",
   "Candidate template unavailable": "La plantilla del candidat no està disponible",
   "{0} fingers": "{0} dits",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "La CPU inclou aprenentatge i AI veto amb una descàrrega més petita. NPU / GPU afegeix acceleració de maquinari. Tots dos requereixen .NET 10 Runtime per a l'arquitectura coincident. Desinstal·leu el component per canviar de versió; es conserven mostres i models.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "La CPU inclou aprenentatge i AI veto amb una descàrrega més petita. NPU / GPU afegeix acceleració de maquinari. Tots dos requereixen .NET 11 Runtime per a l'arquitectura coincident. Desinstal·leu el component per canviar de versió; es conserven mostres i models.",
   "Any": "Qualsevol",
   "Commands run in list order. Insert a delay between commands if needed.": "Les ordres s’executen en l’ordre de la llista. Podeu afegir una espera entre elles.",
   "Set Command": "Desa comanda",

@@ -181,7 +181,7 @@ foreach (var entry in japaneseCatalog)
     Check(Slots(entry.Key) == Slots(entry.Value), $"Japanese placeholders preserved: {entry.Key}");
 }
 var window = File.ReadAllText(Path.Combine(repo, "GestureSign.WinUI", "MainWindow.xaml.cs"));
-Check(window.Contains("GestureTemplateDirection.FromIndex(direction.SelectedIndex)"), "Gesture creation uses stable direction, not translated SelectedItem");
+Check(window.Contains("ShowClassicGestureEditorAsync(title, gesture)"), "Gesture creation and retraining use the same capture editor");
 var routing = File.ReadAllText(Path.Combine(repo, "GestureSign.WinUI", "MainWindow.CommandRouting.cs"));
 Check(routing.Contains("case \"新建手势\":") && routing.Contains("case \"添加程序\":"), "Command IDs remain stable");
 Console.WriteLine($"PASS: {checks} UI localization checks");

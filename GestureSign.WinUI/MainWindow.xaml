@@ -50,12 +50,68 @@
                 <ResourceDictionary.ThemeDictionaries>
                     <ResourceDictionary x:Key="Default">
                         <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="AcrylicInAppFillColorDefaultBrush" />
+                        <LinearGradientBrush x:Key="SearchLensBrush" StartPoint="0,1" EndPoint="1,0">
+                            <GradientStop Offset="0" Color="#44CCFF" />
+                            <GradientStop Offset="0.52" Color="#8290FF" />
+                            <GradientStop Offset="1" Color="#BD83FF" />
+                        </LinearGradientBrush>
+                        <LinearGradientBrush x:Key="SearchLargeSparkBrush" StartPoint="0,1" EndPoint="1,0">
+                            <GradientStop Offset="0" Color="#9682FF" />
+                            <GradientStop Offset="1" Color="#FF9CDE" />
+                        </LinearGradientBrush>
+                        <LinearGradientBrush x:Key="SearchSmallSparkBrush" StartPoint="0,1" EndPoint="1,0">
+                            <GradientStop Offset="0" Color="#53CEF6" />
+                            <GradientStop Offset="1" Color="#A4D9FF" />
+                        </LinearGradientBrush>
+                        <BitmapIconSource x:Key="NavActionIconSource" UriSource="ms-appx:///Assets/Navigation/actions.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavIgnoredIconSource" UriSource="ms-appx:///Assets/Navigation/ignored.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavGestureIconSource" UriSource="ms-appx:///Assets/Navigation/gestures.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavLibraryIconSource" UriSource="ms-appx:///Assets/Navigation/library.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavQuickActionIconSource" UriSource="ms-appx:///Assets/Navigation/keyboard.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavEdgeIconSource" UriSource="ms-appx:///Assets/Navigation/edge.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavLearningIconSource" UriSource="ms-appx:///Assets/Navigation/learning.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavOptionsIconSource" UriSource="ms-appx:///Assets/Navigation/options.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavAboutIconSource" UriSource="ms-appx:///Assets/Navigation/about.png" ShowAsMonochrome="False" />
                     </ResourceDictionary>
                     <ResourceDictionary x:Key="Light">
                         <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="AcrylicInAppFillColorDefaultBrush" />
+                        <LinearGradientBrush x:Key="SearchLensBrush" StartPoint="0,1" EndPoint="1,0">
+                            <GradientStop Offset="0" Color="#0086CE" />
+                            <GradientStop Offset="0.52" Color="#3C64E0" />
+                            <GradientStop Offset="1" Color="#8544C4" />
+                        </LinearGradientBrush>
+                        <LinearGradientBrush x:Key="SearchLargeSparkBrush" StartPoint="0,1" EndPoint="1,0">
+                            <GradientStop Offset="0" Color="#7544CB" />
+                            <GradientStop Offset="1" Color="#C343A0" />
+                        </LinearGradientBrush>
+                        <LinearGradientBrush x:Key="SearchSmallSparkBrush" StartPoint="0,1" EndPoint="1,0">
+                            <GradientStop Offset="0" Color="#047DBD" />
+                            <GradientStop Offset="1" Color="#5763D6" />
+                        </LinearGradientBrush>
+                        <BitmapIconSource x:Key="NavActionIconSource" UriSource="ms-appx:///Assets/Navigation/actions.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavIgnoredIconSource" UriSource="ms-appx:///Assets/Navigation/ignored.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavGestureIconSource" UriSource="ms-appx:///Assets/Navigation/gestures.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavLibraryIconSource" UriSource="ms-appx:///Assets/Navigation/library.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavQuickActionIconSource" UriSource="ms-appx:///Assets/Navigation/keyboard.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavEdgeIconSource" UriSource="ms-appx:///Assets/Navigation/edge.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavLearningIconSource" UriSource="ms-appx:///Assets/Navigation/learning.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavOptionsIconSource" UriSource="ms-appx:///Assets/Navigation/options.png" ShowAsMonochrome="False" />
+                        <BitmapIconSource x:Key="NavAboutIconSource" UriSource="ms-appx:///Assets/Navigation/about.png" ShowAsMonochrome="False" />
                     </ResourceDictionary>
                     <ResourceDictionary x:Key="HighContrast">
                         <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="SystemColorWindowColorBrush" />
+                        <StaticResource x:Key="SearchLensBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+                        <StaticResource x:Key="SearchLargeSparkBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+                        <StaticResource x:Key="SearchSmallSparkBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+                        <SymbolIconSource x:Key="NavActionIconSource" Symbol="Play" />
+                        <SymbolIconSource x:Key="NavIgnoredIconSource" Symbol="BlockContact" />
+                        <SymbolIconSource x:Key="NavGestureIconSource" Symbol="TouchPointer" />
+                        <FontIconSource x:Key="NavLibraryIconSource" Glyph="&#xE8F1;" />
+                        <SymbolIconSource x:Key="NavQuickActionIconSource" Symbol="Keyboard" />
+                        <FontIconSource x:Key="NavEdgeIconSource" Glyph="&#xE815;" />
+                        <FontIconSource x:Key="NavLearningIconSource" Glyph="&#xE9D9;" />
+                        <SymbolIconSource x:Key="NavOptionsIconSource" Symbol="Setting" />
+                        <SymbolIconSource x:Key="NavAboutIconSource" Symbol="Help" />
                     </ResourceDictionary>
                 </ResourceDictionary.ThemeDictionaries>
                 <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
@@ -86,19 +142,57 @@
                        FontWeight="SemiBold"
                        VerticalAlignment="Center"
                        Margin="12,0,0,0" />
-            <AutoSuggestBox x:Name="GlobalSearchBox"
-                            Grid.ColumnSpan="2"
-                            MaxWidth="460"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            CornerRadius="16"
-                            DisplayMemberPath="DisplayText"
-                            TextMemberPath="Title"
-                            Visibility="Collapsed">
-                <AutoSuggestBox.QueryIcon>
-                    <SymbolIcon Symbol="Find" />
-                </AutoSuggestBox.QueryIcon>
-            </AutoSuggestBox>
+            <Grid x:Name="GlobalSearchHost"
+                  Grid.ColumnSpan="2"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  Visibility="Collapsed">
+                <AutoSuggestBox x:Name="GlobalSearchBox"
+                                CornerRadius="16"
+                                DisplayMemberPath="DisplayText"
+                                TextMemberPath="Title">
+                    <AutoSuggestBox.TextBoxStyle>
+                        <Style TargetType="TextBox" BasedOn="{StaticResource AutoSuggestBoxTextBoxStyle}">
+                            <Setter Property="Padding" Value="34,5,6,6" />
+                        </Style>
+                    </AutoSuggestBox.TextBoxStyle>
+                </AutoSuggestBox>
+                <Button x:Name="GlobalSearchGlyphButton"
+                        Margin="4,0,0,0"
+                        Width="28"
+                        Height="28"
+                        Padding="0"
+                        CornerRadius="12"
+                        IsTabStop="False"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        AutomationProperties.AccessibilityView="Raw"
+                        Style="{StaticResource SubtleButtonStyle}">
+                    <Canvas Width="20" Height="20" IsHitTestVisible="False">
+                        <Path Data="M 13,13 L 17.4,17.4 M 13.4,10.4 A 5.6,5.6 0 1 1 8.9,3.4"
+                              Stroke="{ThemeResource SearchLensBrush}"
+                              StrokeThickness="1.6"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round">
+                            <Path.RenderTransform>
+                                <RotateTransform x:Name="GlobalSearchLensRotation" CenterX="9" CenterY="9" />
+                            </Path.RenderTransform>
+                        </Path>
+                        <Path Data="M 14.2,1.5 Q 14.7,4.55 17.9,5.2 Q 14.7,5.85 14.2,8.9 Q 13.7,5.85 10.5,5.2 Q 13.7,4.55 14.2,1.5 Z"
+                              Fill="{ThemeResource SearchLargeSparkBrush}">
+                            <Path.RenderTransform>
+                                <ScaleTransform x:Name="GlobalSearchLargeSparkScale" CenterX="14.2" CenterY="5.2" />
+                            </Path.RenderTransform>
+                        </Path>
+                        <Path Data="M 17.6,7.8 Q 18,9.55 19.8,10 Q 18,10.45 17.6,12.2 Q 17.2,10.45 15.4,10 Q 17.2,9.55 17.6,7.8 Z"
+                              Fill="{ThemeResource SearchSmallSparkBrush}">
+                            <Path.RenderTransform>
+                                <ScaleTransform x:Name="GlobalSearchSmallSparkScale" CenterX="17.6" CenterY="10" />
+                            </Path.RenderTransform>
+                        </Path>
+                    </Canvas>
+                </Button>
+            </Grid>
         </Grid>
 
         <controls:NavigationView x:Name="Navigation"
@@ -117,31 +211,55 @@
                                  CompactPaneLength="60"
                                  DisplayModeChanged="Navigation_DisplayModeChanged"
                                  SelectionChanged="Navigation_SelectionChanged">
+            <controls:NavigationView.Resources>
+                <x:Double x:Key="NavigationViewItemOnLeftIconBoxHeight">20</x:Double>
+            </controls:NavigationView.Resources>
             <controls:NavigationView.MenuItems>
-                <controls:NavigationViewItemHeader x:Name="GestureNavigationHeader" />
-                <controls:NavigationViewItem Content="" Tag="actions" Icon="Play" />
-                <controls:NavigationViewItem Content="" Tag="gestures" Icon="TouchPointer" />
-                <controls:NavigationViewItem Content="" Tag="actionLibrary">
+                <controls:NavigationViewItem Content="" Tag="actions">
                     <controls:NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE8F1;" />
+                        <IconSourceElement Width="22" Height="22" IconSource="{ThemeResource NavActionIconSource}" />
                     </controls:NavigationViewItem.Icon>
                 </controls:NavigationViewItem>
-                <controls:NavigationViewItemHeader x:Name="InteractionNavigationHeader" />
-                <controls:NavigationViewItem Content="" Tag="quickActions" Icon="Keyboard" />
+                <controls:NavigationViewItem Content="" Tag="ignored">
+                    <controls:NavigationViewItem.Icon>
+                        <IconSourceElement Width="22" Height="22" IconSource="{ThemeResource NavIgnoredIconSource}" />
+                    </controls:NavigationViewItem.Icon>
+                </controls:NavigationViewItem>
+                <controls:NavigationViewItem Content="" Tag="gestures">
+                    <controls:NavigationViewItem.Icon>
+                        <IconSourceElement Width="22" Height="22" IconSource="{ThemeResource NavGestureIconSource}" />
+                    </controls:NavigationViewItem.Icon>
+                </controls:NavigationViewItem>
+                <controls:NavigationViewItem Content="" Tag="actionLibrary">
+                    <controls:NavigationViewItem.Icon>
+                        <IconSourceElement Width="22" Height="22" IconSource="{ThemeResource NavLibraryIconSource}" />
+                    </controls:NavigationViewItem.Icon>
+                </controls:NavigationViewItem>
+                <controls:NavigationViewItem Content="" Tag="quickActions">
+                    <controls:NavigationViewItem.Icon>
+                        <IconSourceElement Width="22" Height="22" IconSource="{ThemeResource NavQuickActionIconSource}" />
+                    </controls:NavigationViewItem.Icon>
+                </controls:NavigationViewItem>
                 <controls:NavigationViewItem Content="" Tag="touchpad">
                     <controls:NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE815;" />
+                        <IconSourceElement Width="22" Height="22" IconSource="{ThemeResource NavEdgeIconSource}" />
                     </controls:NavigationViewItem.Icon>
                 </controls:NavigationViewItem>
                 <controls:NavigationViewItem Content="" Tag="intentLearning">
                     <controls:NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE9D9;" />
+                        <IconSourceElement Width="22" Height="22" IconSource="{ThemeResource NavLearningIconSource}" />
                     </controls:NavigationViewItem.Icon>
                 </controls:NavigationViewItem>
-                <controls:NavigationViewItemHeader x:Name="SettingsNavigationHeader" />
-                <controls:NavigationViewItem Content="" Tag="ignored" Icon="BlockContact" />
-                <controls:NavigationViewItem Content="" Tag="options" Icon="Setting" />
-                <controls:NavigationViewItem Content="" Tag="about" Icon="Help" />
+                <controls:NavigationViewItem Content="" Tag="options">
+                    <controls:NavigationViewItem.Icon>
+                        <IconSourceElement Width="22" Height="22" IconSource="{ThemeResource NavOptionsIconSource}" />
+                    </controls:NavigationViewItem.Icon>
+                </controls:NavigationViewItem>
+                <controls:NavigationViewItem Content="" Tag="about">
+                    <controls:NavigationViewItem.Icon>
+                        <IconSourceElement Width="22" Height="22" IconSource="{ThemeResource NavAboutIconSource}" />
+                    </controls:NavigationViewItem.Icon>
+                </controls:NavigationViewItem>
             </controls:NavigationView.MenuItems>
 
             <Grid x:Name="NavigationContentRoot">

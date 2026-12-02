@@ -840,6 +840,7 @@
   "Download not available yet": "La descàrrega encara no està disponible",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Aquesta versió del component encara no està a GitHub. Podeu instal·lar el ZIP local.",
   "Download unavailable": "Descàrrega no disponible",
+  "The previous pie menu did not exit. Close it and try again.": "El menú radial anterior no s'ha tancat. Tanca'l i torna-ho a provar.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "La descàrrega de GitHub no està disponible. Torna-ho a provar més tard o tria Instal·la des del ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Els menús es van desar, però el temps d'execució no va confirmar la recàrrega de la drecera.",
   "Could not start the pie menu preview.": "No s'ha pogut iniciar la previsualització del menú circular.",

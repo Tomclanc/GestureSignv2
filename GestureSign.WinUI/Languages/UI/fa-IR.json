@@ -840,6 +840,7 @@
   "Download not available yet": "دانلود هنوز در دسترس نیست",
   "This component version is not on GitHub yet. You can install the local ZIP.": "این نسخه کامپوننت هنوز در GitHub نیست. می توانید ZIP محلی را نصب کنید.",
   "Download unavailable": "دانلود در دسترس نیست",
+  "The previous pie menu did not exit. Close it and try again.": "منوی دایره‌ای قبلی بسته نشد. آن را ببندید و دوباره امتحان کنید.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "دانلود GitHub در دسترس نیست. بعداً دوباره امتحان کنید یا Install from ZIP را انتخاب کنید.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "منوها ذخیره شدند، اما زمان اجرا بارگذاری مجدد میانبر را تأیید نکرد.",
   "Could not start the pie menu preview.": "نمی توان پیش نمایش منوی پای را شروع کرد.",

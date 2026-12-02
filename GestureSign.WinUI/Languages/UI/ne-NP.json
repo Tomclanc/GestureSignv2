@@ -840,6 +840,7 @@
   "Download not available yet": "डाउनलोड अझै उपलब्ध छैन",
   "This component version is not on GitHub yet. You can install the local ZIP.": "यो कम्पोनेन्ट संस्करण अझै GitHub मा छैन। तपाईं स्थानीय ZIP स्थापना गर्न सक्नुहुन्छ।",
   "Download unavailable": "डाउनलोड अनुपलब्ध",
+  "The previous pie menu did not exit. Close it and try again.": "अघिल्लो गोलाकार मेनु बन्द भएन। त्यसलाई बन्द गरेर फेरि प्रयास गर्नुहोस्।",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub डाउनलोड अनुपलब्ध छ। पछि पुन: प्रयास गर्नुहोस् वा ZIP बाट स्थापना चयन गर्नुहोस्।",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "मेनुहरू बचत गरियो, तर रनटाइमले सर्टकट पुन: लोडको पुष्टि गरेन।",
   "Could not start the pie menu preview.": "पाई मेनु पूर्वावलोकन सुरु गर्न सकिएन।",

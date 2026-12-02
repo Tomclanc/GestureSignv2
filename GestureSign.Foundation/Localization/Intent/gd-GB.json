@@ -230,7 +230,7 @@
   "Template information unavailable": "Chan eil fiosrachadh teamplaid ri fhaighinn",
   "Candidate template unavailable": "Chan eil teamplaid tagraiche ri fhaighinn",
   "{0} fingers": "{0} corragan",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "Tha CPU a’ toirt a-steach ionnsachadh agus veto AI le luchdachadh sìos nas lugha. Bidh NPU / GPU a ’cur luathachadh bathar-cruaidh ris. Feumaidh an dithis .NET 10 Runtime airson an ailtireachd co-ionnan. dì-stàlaich am pàirt gus tionndaidhean atharrachadh; tha samples agus modailean air an gleidheadh.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "Tha CPU a’ toirt a-steach ionnsachadh agus veto AI le luchdachadh sìos nas lugha. Bidh NPU / GPU a ’cur luathachadh bathar-cruaidh ris. Feumaidh an dithis .NET 11 Runtime airson an ailtireachd co-ionnan. dì-stàlaich am pàirt gus tionndaidhean atharrachadh; tha samples agus modailean air an gleidheadh.",
   "Any": "Gin sam bith",
   "Commands run in list order. Insert a delay between commands if needed.": "Ruithidh àitheantan ann an òrdugh na liosta. Faodaidh tu dàil a chur eatarra.",
   "Set Command": "SetteĠCommand",

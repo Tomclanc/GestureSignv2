@@ -840,6 +840,7 @@
   "Download not available yet": "Atsisiuntimas dar nepasiekiamas",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Šios komponento versijos dar nėra „GitHub“. Galite įdiegti vietinį ZIP.",
   "Download unavailable": "Atsisiuntimas nepasiekiamas",
+  "The previous pie menu did not exit. Close it and try again.": "Ankstesnis žiedinis meniu neužsidarė. Uždarykite jį ir bandykite dar kartą.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "„GitHub“ atsisiuntimas nepasiekiamas. Bandykite dar kartą vėliau arba pasirinkite Įdiegti iš ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Meniu buvo išsaugotas, bet vykdymo laikas nepatvirtino sparčiojo klavišo įkėlimo iš naujo.",
   "Could not start the pie menu preview.": "Nepavyko paleisti pyrago meniu peržiūros.",

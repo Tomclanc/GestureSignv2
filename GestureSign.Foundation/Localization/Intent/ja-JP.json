@@ -230,7 +230,7 @@
   "Template information unavailable": "テンプレート情報が利用できません",
   "Candidate template unavailable": "候補テンプレートは使用できません",
   "{0} fingers": "{0} 本指",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU:より小さいダウンロードで学習機能とAIブロックを利用できます。\nNPU / GPU:ハードウェア アクセラレーションを追加します。\nどちらも、対応するアーキテクチャ向けの .NET 10 ランタイムが必要です。バージョンを切り替えるにはコンポーネントをアンインストールしてください。サンプルとモデルは保持されます。",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU:より小さいダウンロードで学習機能とAIブロックを利用できます。\nNPU / GPU:ハードウェア アクセラレーションを追加します。\nどちらも、対応するアーキテクチャ向けの .NET 11 ランタイムが必要です。バージョンを切り替えるにはコンポーネントをアンインストールしてください。サンプルとモデルは保持されます。",
   "Any": "指定なし",
   "Commands run in list order. Insert a delay between commands if needed.": "一覧の順に実行します。必要に応じてコマンド間に待機を追加できます。",
   "Set Command": "コマンドを設定",

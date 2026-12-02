@@ -840,6 +840,7 @@
   "Download not available yet": "Kāore anō kia wātea te tikiake",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Ko tenei waahanga waahanga kaore ano i te GitHub. Ka taea e koe te whakauru i te ZIP rohe.",
   "Download unavailable": "Kāore i te wātea te tikiake",
+  "The previous pie menu did not exit. Close it and try again.": "Kāore te tahua porowhita o mua i kati. Katia, ka ngana anō.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Ko te tikiake a GitHub kaore i te waatea. Ngana ano i muri mai, whiriwhiria ranei te Tāuta mai i te ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "I tiakina nga tahua, engari karekau te wa whakahaere i whakau i te uta pokatata.",
   "Could not start the pie menu preview.": "Kāore i taea te tīmata te arokite tahua porowhita.",

@@ -359,7 +359,7 @@ public sealed partial class MainWindow
         {
             _selectedGestureName = gesture.Name;
             UpdateGestureSelectionToolbar();
-            await RunUiActionAsync(() => RenameGestureAsync(gesture));
+            await RunUiActionAsync(() => DrawGestureAsync(gesture));
         };
         var menu = new MenuFlyout();
         void Item(string text, Func<System.Threading.Tasks.Task> run)

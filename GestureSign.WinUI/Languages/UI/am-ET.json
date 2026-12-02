@@ -840,6 +840,7 @@
   "Download not available yet": "ማውረድ እስካሁን አይገኝም",
   "This component version is not on GitHub yet. You can install the local ZIP.": "ይህ አካል ስሪት ገና GitHub ላይ የለም። የአካባቢውን ዚፕ መጫን ይችላሉ።",
   "Download unavailable": "ማውረድ አይገኝም",
+  "The previous pie menu did not exit. Close it and try again.": "የቀድሞው ክብ ምናሌ አልተዘጋም። ይዝጉትና እንደገና ይሞክሩ።",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "የ GitHub ማውረድ አይገኝም። ቆይተው እንደገና ይሞክሩ ወይም ከዚፕ ጫንን ይምረጡ።",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "ምናሌዎች ተቀምጠዋል፣ ነገር ግን የሩጫ ሰዓቱ የአቋራጭ ዳግም መጫኑን አላረጋገጠም።",
   "Could not start the pie menu preview.": "የፓይ ሜኑ ቅድመ እይታን መጀመር አልተቻለም።",

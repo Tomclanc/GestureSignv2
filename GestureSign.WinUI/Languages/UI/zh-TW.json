@@ -840,6 +840,7 @@
   "Download not available yet": "尚未開放下載",
   "This component version is not on GitHub yet. You can install the local ZIP.": "這個版本的元件尚未上架 GitHub。可先從本機 ZIP 安裝。",
   "Download unavailable": "暫時無法下載",
+  "The previous pie menu did not exit. Close it and try again.": "舊版環形選單尚未關閉。請先關閉正在執行的環形選單，再試一次。",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "暫時無法從 GitHub 下載。請稍後再試，或選擇「從 ZIP 安裝」。",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "選單已儲存，背景程式尚未確認重新綁定快速鍵。",
   "Could not start the pie menu preview.": "無法啟動環形選單預覽。",

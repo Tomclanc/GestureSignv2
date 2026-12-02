@@ -18,7 +18,7 @@ namespace GestureSign.WinUI;
 
 internal static class PieMenuComponentService
 {
-    internal const string VersionId = "0.7.14";
+    internal const string VersionId = "0.7.15";
     private const string PayloadInventory = "payload-files.txt";
     private const int MaxArchiveSize = 48 * 1024 * 1024;
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromMinutes(4) };
@@ -173,7 +173,7 @@ internal static class PieMenuComponentService
     {
         if (RuntimeInformation.OSArchitecture is not (Architecture.X64 or Architecture.Arm64))
             throw new PlatformNotSupportedException("The pie menu supports Windows x64 and ARM64.");
-        var release = $"https://github.com/Tomclanc/GestureSignv2/releases/download/v{GestureSign.Shared.ProductVersion.Current}/";
+        var release = $"https://github.com/Tomclanc/GestureSignv2/releases/download/pie-menu-v{VersionId}/";
         using var response = await Client.GetAsync(release + "SHA256SUMS.txt", HttpCompletionOption.ResponseHeadersRead, token);
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
         response.EnsureSuccessStatusCode();

@@ -230,7 +230,7 @@
   "Template information unavailable": "A información do modelo non está dispoñible",
   "Candidate template unavailable": "O modelo de candidato non está dispoñible",
   "{0} fingers": "{0} dedos",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "A CPU inclúe aprendizaxe e veto da intelixencia artificial cunha descarga máis pequena. NPU / GPU engade aceleración de hardware. Ambos requiren .NET 10 Runtime para a arquitectura coincidente. Desinstale o compoñente para cambiar de versión; consérvanse mostras e modelos.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "A CPU inclúe aprendizaxe e veto da intelixencia artificial cunha descarga máis pequena. NPU / GPU engade aceleración de hardware. Ambos requiren .NET 11 Runtime para a arquitectura coincidente. Desinstale o compoñente para cambiar de versión; consérvanse mostras e modelos.",
   "Any": "Calquera",
   "Commands run in list order. Insert a delay between commands if needed.": "As ordes execútanse na orde da lista. Pode engadir unha espera entre elas.",
   "Set Command": "Configurar comando",

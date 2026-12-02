@@ -840,6 +840,7 @@
   "Download not available yet": "Преземањето сè уште не е достапно",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Оваа компонента верзија сè уште не е на GitHub. Можете да го инсталирате локалниот ZIP.",
   "Download unavailable": "Преземањето е недостапно",
+  "The previous pie menu did not exit. Close it and try again.": "Претходното кружно мени не се затвори. Затворете го и обидете се повторно.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Преземањето на GitHub е недостапно. Обидете се повторно подоцна или изберете Инсталирај од ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Менијата беа зачувани, но времето на траење не го потврди повторното вчитување на кратенката.",
   "Could not start the pie menu preview.": "Не може да се стартува прегледот на менито за пита.",

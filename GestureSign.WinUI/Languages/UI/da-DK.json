@@ -840,6 +840,7 @@
   "Download not available yet": "Download ikke tilgængelig endnu",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Denne komponentversion er endnu ikke på GitHub. Du kan installere den lokale ZIP.",
   "Download unavailable": "Download ikke tilgængelig",
+  "The previous pie menu did not exit. Close it and try again.": "Den tidligere cirkelmenu blev ikke lukket. Luk den, og prøv igen.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub-downloaden er ikke tilgængelig. Prøv igen senere, eller vælg Installer fra ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Menuer blev gemt, men kørselstiden bekræftede ikke genindlæsningen.",
   "Could not start the pie menu preview.": "Forhåndsvisningen af ​​cirkelmenuen kunne ikke startes.",

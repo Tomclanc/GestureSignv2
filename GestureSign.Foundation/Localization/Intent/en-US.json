@@ -230,7 +230,7 @@
   "Template information unavailable": "Template information unavailable",
   "Candidate template unavailable": "Candidate template unavailable",
   "{0} fingers": "{0} fingers",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.",
   "Any": "Any",
   "Commands run in list order. Insert a delay between commands if needed.": "Commands run in list order. Insert a delay between commands if needed.",
   "Set Command": "Set Command",

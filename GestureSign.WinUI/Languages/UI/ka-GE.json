@@ -840,6 +840,7 @@
   "Download not available yet": "ჩამოტვირთვა ჯერ არ არის ხელმისაწვდომი",
   "This component version is not on GitHub yet. You can install the local ZIP.": "ეს კომპონენტის ვერსია ჯერ არ არის GitHub-ზე. შეგიძლიათ დააინსტალიროთ ადგილობრივი ZIP.",
   "Download unavailable": "ჩამოტვირთვა მიუწვდომელია",
+  "The previous pie menu did not exit. Close it and try again.": "წინა წრიული მენიუ არ დაიხურა. დახურეთ და ხელახლა სცადეთ.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub-ის ჩამოტვირთვა მიუწვდომელია. სცადეთ მოგვიანებით ან აირჩიეთ ZIP-დან ინსტალაცია.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "მენიუები შენახული იყო, მაგრამ გაშვების დრომ არ დაადასტურა მალსახმობის გადატვირთვა.",
   "Could not start the pie menu preview.": "ტორტის მენიუს გადახედვის დაწყება ვერ მოხერხდა.",

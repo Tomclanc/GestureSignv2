@@ -840,6 +840,7 @@
   "Download not available yet": "Níl an íoslódáil ar fáil go fóill",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Níl an leagan comhpháirte seo ar GitHub fós. Is féidir leat an ZIP áitiúil a shuiteáil.",
   "Download unavailable": "Íosluchtaigh nach bhfuil ar fáil",
+  "The previous pie menu did not exit. Close it and try again.": "Níor dúnadh an roghchlár ciorclach roimhe seo. Dún é agus bain triail eile as.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Níl an íoslódáil GitHub ar fáil. Bain triail eile as ar ball nó roghnaigh Suiteáil ó ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Sábháladh biachláir, ach níor dheimhnigh an t-am rite athlódáil an aicearra.",
   "Could not start the pie menu preview.": "Níorbh fhéidir réamhamharc an roghchláir pie a thosú.",

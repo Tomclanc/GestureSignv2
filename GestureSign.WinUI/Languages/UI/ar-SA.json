@@ -840,6 +840,7 @@
   "Download not available yet": "التنزيل غير متوفر بعد",
   "This component version is not on GitHub yet. You can install the local ZIP.": "إصدار المكون هذا ليس موجودًا على GitHub حتى الآن. يمكنك تثبيت الرمز البريدي المحلي.",
   "Download unavailable": "التنزيل غير متاح",
+  "The previous pie menu did not exit. Close it and try again.": "لم تُغلق القائمة الدائرية السابقة. أغلقها ثم حاول مرة أخرى.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "تنزيل GitHub غير متوفر. حاول مرة أخرى لاحقًا أو اختر التثبيت من ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "تم حفظ القوائم، لكن وقت التشغيل لم يؤكد إعادة تحميل الاختصار.",
   "Could not start the pie menu preview.": "تعذر بدء معاينة القائمة الدائرية.",

@@ -840,6 +840,7 @@
   "Download not available yet": "Allalaadimine pole veel saadaval",
   "This component version is not on GitHub yet. You can install the local ZIP.": "See komponendi versioon pole veel GitHubis. Saate installida kohaliku ZIP-faili.",
   "Download unavailable": "Allalaadimine pole saadaval",
+  "The previous pie menu did not exit. Close it and try again.": "Eelmine ringmenüü ei sulgunud. Sulgege see ja proovige uuesti.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHubi allalaadimine pole saadaval. Proovige hiljem uuesti või valige Installi ZIP-ist.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Menüüd salvestati, kuid käitusaeg ei kinnitanud otsetee uuesti laadimist.",
   "Could not start the pie menu preview.": "Pirukamenüü eelvaadet ei saanud käivitada.",

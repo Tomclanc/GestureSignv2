@@ -840,6 +840,7 @@
   "Download not available yet": "Йөкләү әле мөмкин түгел",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Бу компонент версиясе әле GitHub'та юк. Сез җирле ZIP урнаштыра аласыз.",
   "Download unavailable": "Йөкләү мөмкин түгел",
+  "The previous pie menu did not exit. Close it and try again.": "Элекке түгәрәк меню ябылмады. Аны ябып, яңадан тырышып карагыз.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub йөкләү мөмкин түгел. Соңрак кабатлап карагыз яки ZIP-тан урнаштыруны сайлагыз.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Менюлар сакланды, ләкин эш вакыты кыска юлны яңадан расламады.",
   "Could not start the pie menu preview.": "Пирог менюсын алдан карый алмыйм.",

@@ -230,7 +230,7 @@
   "Template information unavailable": "Skabelonoplysninger er ikke tilgængelige",
   "Candidate template unavailable": "Kandidatskabelon er ikke tilgængelig",
   "{0} fingers": "{0} fingre",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU inkluderer læring og AI veto med en mindre download. NPU / GPU tilføjer hardwareacceleration. Begge kræver .NET 10 Runtime for den matchende arkitektur. Afinstaller komponenten for at skifte version; prøver og modeller er bevaret.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU inkluderer læring og AI veto med en mindre download. NPU / GPU tilføjer hardwareacceleration. Begge kræver .NET 11 Runtime for den matchende arkitektur. Afinstaller komponenten for at skifte version; prøver og modeller er bevaret.",
   "Any": "Alle",
   "Commands run in list order. Insert a delay between commands if needed.": "Kommandoer køres i listens rækkefølge. Indsæt om nødvendigt en ventetid mellem dem.",
   "Set Command": "Indstil kommando",

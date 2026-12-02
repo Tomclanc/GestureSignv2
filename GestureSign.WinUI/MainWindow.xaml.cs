@@ -218,8 +218,7 @@ public sealed partial class MainWindow : Window
 
         ConfigureWindow();
         RefreshNavigationText();
-        Navigation.SelectedItem = Navigation.MenuItems.OfType<NavigationViewItem>()
-            .FirstOrDefault(item => Equals(item.Tag, "actions"));
+        Navigation.SelectedItem = Navigation.MenuItems[0];
         ShowPage("actions");
         Root.ActualThemeChanged += (_, _) =>
         {
@@ -479,12 +478,6 @@ public sealed partial class MainWindow : Window
     {
         _pageService = CreatePageService();
         RefreshGlobalSearchText();
-        GestureNavigationHeader.Content =
-            $"{L("手势", "Gestures", "手勢", "제스처")} / {L("动作", "Actions", "動作", "동작")}";
-        InteractionNavigationHeader.Content =
-            $"{L("快捷操作", "Quick Actions", "快捷操作", "빠른 작업")} / {L("边缘交互", "Edge Interaction", "邊緣互動", "가장자리 상호작용")}";
-        SettingsNavigationHeader.Content =
-            $"{L("选项", "Options", "選項", "옵션")} / {L("关于", "About", "關於", "정보")}";
         RecognitionDisabledText.Text = L("手势识别已关闭", "Gesture recognition is off", "手勢辨識已關閉", "제스처 인식이 꺼져 있습니다");
         RecognitionDisabledEnableButton.Content = L("启用手势识别", "Enable gesture recognition", "啟用手勢辨識", "제스처 인식 켜기");
         foreach (var item in Navigation.MenuItems.OfType<NavigationViewItem>())
@@ -1317,14 +1310,6 @@ public sealed partial class MainWindow : Window
         return row;
     }
 
-    private static Grid NewGestureControlRow(FrameworkElement left, FrameworkElement right) =>
-        NewTwoColumnRow(
-            left,
-            right,
-            360,
-            new GridLength(3, GridUnitType.Star),
-            new GridLength(2, GridUnitType.Star));
-
     private static void ConfigureResponsiveTwoColumnGrid(
         Grid grid,
         FrameworkElement first,
@@ -1868,6 +1853,8 @@ public sealed partial class MainWindow : Window
         recorder.HorizontalAlignment = HorizontalAlignment.Stretch;
 
         var clear = NewPillButton(T("清除", "Clear"), false);
+        clear.HorizontalContentAlignment = HorizontalAlignment.Center;
+        clear.VerticalContentAlignment = VerticalAlignment.Center;
         clear.Click += (_, _) =>
         {
             if (ReferenceEquals(_activeHotKeyRecorder, recorder))
@@ -3427,28 +3414,6 @@ public sealed partial class MainWindow : Window
         await ShowInfoDialog(T("导出完成", "Export complete"), _legacyData.ExportGestures(file));
     }
 
-    private async Task AddGestureAsync()
-    {
-        var name = new TextBox { PlaceholderText = T("手势名称", "Gesture name"), Text = T("新手势", "New Gesture") };
-        var fingerCount = new ComboBox { Margin = new Thickness(0, 8, 0, 0), SelectedIndex = 2 };
-        foreach (var item in new[] { T("1 指", "1 finger"), T("2 指", "2 fingers"), T("3 指", "3 fingers"), T("4 指", "4 fingers"), T("5 指", "5 fingers") })
-            fingerCount.Items.Add(item);
-        var direction = new ComboBox { Margin = new Thickness(0, 8, 0, 0), SelectedIndex = 0 };
-        foreach (var item in new[] { T("向右", "Right"), T("向左", "Left"), T("向上", "Up"), T("向下", "Down"), T("左上", "Up-left"), T("右上", "Up-right"), T("左下", "Down-left"), T("右下", "Down-right") })
-            direction.Items.Add(item);
-
-        var panel = NewCardPanel(0);
-        panel.Children.Add(name);
-        panel.Children.Add(fingerCount);
-        panel.Children.Add(direction);
-        panel.Children.Add(new TextBlock { Text = T("这里会生成旧版配置可识别的基础轨迹模板，采样训练编辑器会继续迁移。", "Creates a basic gesture template compatible with existing configurations. Use drawing or recording for custom patterns."), Opacity = 0.68, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
-        if (!await ConfirmDialogAsync(T("新建手势", "New Gesture"), panel, T("添加", "Add")))
-            return;
-
-        _legacyData.AddGesture(name.Text, fingerCount.SelectedIndex + 1, GestureTemplateDirection.FromIndex(direction.SelectedIndex));
-        ReloadData();
-    }
-
     private async Task RenameGestureAsync(LegacyGesture gesture)
     {
         var caption = GestureDisplayName(gesture);
@@ -3548,16 +3513,17 @@ public sealed partial class MainWindow : Window
         await ShowInfoDialog(T("训练完成", "Training complete"), F("已保存手势 {0}。", "Saved gesture {0}.", name));
     }
 
-    private async Task StartGestureTrainingForNameAsync(string gestureName, int stageCount, TextBlock status, Action<GestureTrainingRecording> preview)
+    private async Task StartGestureTrainingForNameAsync(string gestureName, int stageCount, TextBlock status,
+        Action<GestureTrainingRecording> preview, Func<Task> onTimeout)
     {
         _pendingTrainingGestureName = string.IsNullOrWhiteSpace(gestureName) ? T("新手势", "New Gesture") : gestureName;
         _pendingTrainingStatus = status;
         _pendingTrainingPreview = preview;
         var cancellation = _trainingPipeServer.Start();
-        status.Text = F("请录制 {0} 段手势，每段结束时抬起所有手指。", "Record {0} stage(s), lifting all fingers after each stage.", stageCount);
+        status.Text = F("已准备好，直接绘制手势（{0} 段），每段结束时抬起所有手指。", "Record {0} stage(s), lifting all fingers after each stage.", stageCount);
         if (await NotifyDaemonAsync(TrainingCommand(stageCount)))
         {
-            _ = WatchTrainingTimeoutAsync(cancellation);
+            _ = WatchTrainingTimeoutAsync(cancellation, onTimeout);
             return;
         }
 
@@ -3570,7 +3536,7 @@ public sealed partial class MainWindow : Window
         status.Text = T("后台识别服务未连接，无法捕捉触控板原始轨迹。可以先确认托盘服务已启动。", "The background recognition service is not connected, so touchpad strokes cannot be captured. Check that the tray service is running.");
     }
 
-    private async Task WatchTrainingTimeoutAsync(System.Threading.CancellationToken cancellation)
+    private async Task WatchTrainingTimeoutAsync(System.Threading.CancellationToken cancellation, Func<Task>? onTimeout = null)
     {
         try { await Task.Delay(TimeSpan.FromSeconds(31), cancellation); }
         catch (OperationCanceledException) { return; }
@@ -3578,7 +3544,9 @@ public sealed partial class MainWindow : Window
 
         var status = _pendingTrainingStatus;
         await StopEditorTrainingAsync();
-        if (status is not null)
+        if (onTimeout is not null)
+            await onTimeout();
+        else if (status is not null)
             status.Text = T("录制超时，可以重新录制。", "Recording timed out. Start recording again.");
         else
             await ShowInfoDialog(T("录制超时", "Recording timed out"), T("请重新开始录制。", "Start recording again."));
@@ -3586,53 +3554,29 @@ public sealed partial class MainWindow : Window
 
     private async Task DrawGestureAsync(LegacyGesture? gesture)
     {
-        var initialName = gesture is null ? T("新手势", "New Gesture") : GestureDisplayName(gesture);
-        var name = new TextBox { PlaceholderText = T("手势名称", "Gesture name"), Text = initialName };
-        var sample = new List<List<(double X, double Y)>>();
-        var drawing = NewInlineGestureDrawingPanel(sample, out _, out var clear, width: 620, height: 300);
-        var panel = NewCardPanel(8);
-        panel.Children.Add(name);
-        panel.Children.Add(new TextBlock
-        {
-            Text = T("每根手指分别记录轨迹，手指数由实际绘制决定。两根手指可以向不同方向移动。", "Each finger records its own stroke. Finger count comes from the drawing; fingers can move in different directions."),
-            TextWrapping = TextWrapping.Wrap,
-            Opacity = 0.68
-        });
-        panel.Children.Add(drawing);
-        panel.Children.Add(clear);
-        var recognitionDisabled = await TryReadRecognitionDisabledAsync();
-        var restoreRecognition = recognitionDisabled == false && await NotifyDaemonAsync(DaemonCommand.DisableRecognition);
-        bool saved;
-        try
-        {
-            saved = await ConfirmDialogAsync(gesture is null ? T("绘制手势", "Draw Gesture") : F("重训 {0}", "Retrain {0}", initialName), panel, T("保存", "Save"));
-        }
-        finally
-        {
-            // Drawing must not execute the user's two-finger right-click action.
-            // Restore only when this dialog actually paused an enabled daemon.
-            if (restoreRecognition) await NotifyDaemonAsync(DaemonCommand.EnableRecognition);
-        }
-        if (!saved) return;
-        var pointPatterns = sample.Where(stroke => stroke.Count > 0)
-            .Cast<IReadOnlyList<(double X, double Y)>>().ToArray();
-        if (!pointPatterns.Any(stroke => stroke.Count >= 2))
-        {
-            await ShowInfoDialog(T("轨迹太短", "Strokes are too short"), T("请至少绘制一段明显轨迹。", "Draw at least one clear stroke."));
-            return;
-        }
+        var title = gesture is null
+            ? T("新建手势", "New Gesture")
+            : F("重训 {0}", "Retrain {0}", GestureDisplayName(gesture));
+        var result = await ShowClassicGestureEditorAsync(title, gesture);
+        if (result is null) return;
+
         if (gesture is null)
-            _legacyData.AddGestureFromPointPatterns(name.Text, pointPatterns);
+        {
+            _selectedGestureName = result.Similar?.Name ??
+                _legacyData.SaveGestureStagesForAction(NewClassicGestureName(), null, result.Stages!);
+        }
         else
         {
-            if (!string.Equals(name.Text, initialName, StringComparison.Ordinal))
-                _legacyData.RenameGesture(gesture, name.Text);
-            _legacyData.UpdateGesturePointPatterns(gesture, pointPatterns);
+            _legacyData.SaveGestureDefinition(gesture, result.Stages, result.Similar);
+            _selectedGestureName = gesture.Name;
         }
+
+        _ = NotifyDaemonAsync(DaemonCommand.LoadGestures);
+        _ = NotifyDaemonAsync(DaemonCommand.LoadApplications);
         ReloadData();
     }
 
-    private FrameworkElement NewInlineGestureDrawingPanel(List<List<(double X, double Y)>> sample, out Action<IReadOnlyList<IReadOnlyList<(double X, double Y)>>> showRecordedGesture, out Button clearButton, double width = 460, double height = 180, Action<int, int>? inputDetected = null)
+    private FrameworkElement NewInlineGestureDrawingPanel(List<List<(double X, double Y)>> sample, out Action<IReadOnlyList<IReadOnlyList<(double X, double Y)>>> showRecordedGesture, out Button clearButton, double width = 460, double height = 180, Action<int, int>? inputDetected = null, Action? drawingCompleted = null, Action? drawingAborted = null, bool useActionEditorSurface = false)
     {
         var session = new GestureDrawingSession(sample);
         var canvas = new Canvas
@@ -3640,7 +3584,7 @@ public sealed partial class MainWindow : Window
             ManipulationMode = ManipulationModes.None,
             Width = width,
             Height = height,
-            Background = IsDark
+            Background = useActionEditorSurface ? SystemBrush("SolidBackgroundFillColorBaseBrush") : IsDark
                 ? new SolidColorBrush(Color.FromArgb(42, 255, 255, 255))
                 : new SolidColorBrush(Color.FromArgb(255, 248, 250, 252))
         };
@@ -3652,7 +3596,7 @@ public sealed partial class MainWindow : Window
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
             TextAlignment = TextAlignment.Center,
-            Width = 360
+            Width = Math.Min(360, width)
         };
         canvas.Children.Add(hint);
 
@@ -3665,6 +3609,11 @@ public sealed partial class MainWindow : Window
         showRecordedGesture = strokes =>
         {
             session.Clear();
+            if (strokes.Count == 0)
+            {
+                ShowHint();
+                return;
+            }
             foreach (var stroke in strokes)
                 sample.Add(stroke.ToList());
             canvas.Children.Clear();
@@ -3672,6 +3621,21 @@ public sealed partial class MainWindow : Window
         };
 
         var activeLines = new Dictionary<uint, Polyline>();
+        void CompletePointer(uint pointerId)
+        {
+            if (!activeLines.Remove(pointerId)) return;
+            session.End(pointerId);
+            if (activeLines.Count != 0 || drawingCompleted is null) return;
+            if (sample.Any(stroke => stroke.Count >= 2))
+            {
+                drawingCompleted();
+                return;
+            }
+            session.Clear();
+            ShowHint();
+            drawingAborted?.Invoke();
+        }
+
         canvas.RightTapped += (_, args) => args.Handled = true;
         canvas.PointerCanceled += (_, args) =>
         {
@@ -3679,6 +3643,7 @@ public sealed partial class MainWindow : Window
             activeLines.Clear();
             canvas.ReleasePointerCaptures();
             ShowHint();
+            drawingAborted?.Invoke();
             args.Handled = true;
         };
         canvas.PointerCaptureLost += (_, args) =>
@@ -3687,10 +3652,7 @@ public sealed partial class MainWindow : Window
             // still down. Keep that stroke; releasing one pointer ends only it.
             var point = args.GetCurrentPoint(canvas);
             if (!point.IsInContact)
-            {
-                session.End(point.PointerId);
-                activeLines.Remove(point.PointerId);
-            }
+                CompletePointer(point.PointerId);
         };
         canvas.PointerPressed += (_, args) =>
         {
@@ -3736,8 +3698,7 @@ public sealed partial class MainWindow : Window
             if (activeLines.TryGetValue(point.PointerId, out var line) &&
                 session.Move(point.PointerId, point.Position.X, point.Position.Y, finalPoint: true))
                 line.Points.Add(point.Position);
-            session.End(point.PointerId);
-            activeLines.Remove(point.PointerId);
+            CompletePointer(point.PointerId);
             canvas.ReleasePointerCapture(args.Pointer);
             args.Handled = true;
         };
@@ -3753,10 +3714,10 @@ public sealed partial class MainWindow : Window
         var panel = NewCardPanel(8);
         panel.Children.Add(new Border
         {
-            BorderBrush = IsDark
+            BorderBrush = useActionEditorSurface ? BorderBrush() : IsDark
                 ? new SolidColorBrush(Color.FromArgb(96, 255, 255, 255))
                 : new SolidColorBrush(Color.FromArgb(255, 148, 158, 170)),
-            BorderThickness = new Thickness(2),
+            BorderThickness = new Thickness(useActionEditorSurface ? 1 : 2),
             CornerRadius = new CornerRadius(10),
             Child = canvas
         });
@@ -4846,7 +4807,15 @@ public sealed partial class MainWindow : Window
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var gestureBox = NewGesturePreview(action.GestureName, 150, 76);
+        var gestureBox = new Button
+        {
+            Padding = new Thickness(0),
+            Content = NewGesturePreview(action.GestureName, 150, 76),
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(gestureBox,
+            F("编辑动作 {0}", "Edit action {0}", DisplayName(action.Name)));
+        gestureBox.Click += async (_, _) => await RunUiActionAsync(() => WithCurrentAction((_, current) => EditActionAsync(current)));
         grid.Children.Add(gestureBox);
 
         var text = NewCardPanel(4);
@@ -4855,6 +4824,11 @@ public sealed partial class MainWindow : Window
         foreach (var command in action.Commands)
         {
             var commandRow = NewListRow(DisplayName(command.Name), $"{PluginName(command.PluginClass)} · {(command.IsEnabled ? L("启用", "Enabled", "啟用", "사용") : L("停用", "Disabled", "停用", "사용 안 함"))}", null);
+            commandRow.DoubleTapped += async (_, _) => await RunUiActionAsync(() => WithCurrentAction((_, current) =>
+            {
+                var target = current.Commands.FirstOrDefault(item => ReferenceEquals(item.Source, command.Source));
+                return target is null ? SetCommandAsync(current) : EditCommandAsync(target);
+            }));
             text.Children.Add(commandRow);
         }
         if (action.Commands.Count == 0)
@@ -5436,6 +5410,15 @@ public sealed partial class MainWindow : Window
             Padding = new Thickness(12, 10, 12, 10),
             Child = grid
         };
+    }
+
+    private FrameworkElement NewSettingsGroup(string title, FrameworkElement[] rows)
+    {
+        var panel = NewCardPanel(0);
+        panel.Children.Add(new TextBlock { Text = title, Style = BodyStrongTextBlockStyle, Margin = new Thickness(0, 0, 0, 12) });
+        foreach (var row in rows)
+            panel.Children.Add(row);
+        return NewCard(panel);
     }
 
     private void UpdateOptionAndReload(string key, string value)

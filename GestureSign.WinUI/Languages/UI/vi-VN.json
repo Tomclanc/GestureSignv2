@@ -840,6 +840,7 @@
   "Download not available yet": "Tải xuống chưa có sẵn",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Phiên bản thành phần này chưa có trên GitHub. Bạn có thể cài đặt ZIP cục bộ.",
   "Download unavailable": "Tải xuống không có sẵn",
+  "The previous pie menu did not exit. Close it and try again.": "Menu vòng trước đó chưa thoát. Hãy đóng menu rồi thử lại.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Tải xuống GitHub không có sẵn. Hãy thử lại sau hoặc chọn Cài đặt từ ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Các menu đã được lưu nhưng thời gian chạy không xác nhận việc tải lại phím tắt.",
   "Could not start the pie menu preview.": "Không thể bắt đầu xem trước menu bánh.",

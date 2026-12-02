@@ -1,6 +1,8 @@
 # GestureSign 环形菜单 · 开发预览 0.7.12
 
-Windows x64 或 ARM64。需要 .NET 10、Windows App Runtime 2 和 Microsoft Edge WebView2 Runtime。
+Windows x64 或 ARM64。需要 .NET 11、Windows App Runtime 2 和 Microsoft Edge WebView2 Runtime。
+
+.NET 11 组件从 0.7.15 起使用独立发布标签。在线安装所需的两个架构 ZIP 和 `SHA256SUMS.txt` 应一同发布到 `pie-menu-v0.7.15`。
 
 配合本次提供的 GestureSign 主程序，打开「快捷操作」，选「下载组件」或「从 ZIP 安装」并选择对应架构的 0.7.12 组件包。配置项直接排列在页面上。主题可先用「预览菜单」查看，再用「保存菜单」应用到快捷键触发的菜单。
 
@@ -15,7 +17,7 @@ Windows x64 或 ARM64。需要 .NET 10、Windows App Runtime 2 和 Microsoft Edg
 
 组件使用 GestureSign V2 的主托盘入口。Windows 已占用的快捷键会在保存后报告。
 
-弹出的交互圆环使用原版 Kando 前端、五套内置 CSS 主题及各主题配色，通过 .NET 10 宿主与 WebView2 DirectComposition 透明窗口运行。设置编辑器使用 WinUI 3。自定义 CSS 主题安装、所有工作流事件和部分 Windows 输入设备还没接完。
+弹出的交互圆环使用原版 Kando 前端、五套内置 CSS 主题及各主题配色，通过 .NET 11 宿主与 WebView2 DirectComposition 透明窗口运行。设置编辑器使用 WinUI 3。自定义 CSS 主题安装、所有工作流事件和部分 Windows 输入设备还没接完。
 
 快捷操作使用 GestureSign 主程序的语言设置。
 

@@ -230,7 +230,7 @@
   "Template information unavailable": "Kaore i te waatea nga korero tauira",
   "Candidate template unavailable": "Kaore i te waatea te tauira tauira",
   "{0} fingers": "{0} maihao",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "Kei roto i te PTM te ako me te AI veto me te tango iti ake. NPU / GPU te taapiri i te whakaterenga taputapu. Ko nga mea e rua e hiahia ana kia .NET 10 Runtime mo te hoahoanga orite. Wetetāuta i te wae hei huri i ngā putanga; ka tiakina nga tauira me nga tauira.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "Kei roto i te PTM te ako me te AI veto me te tango iti ake. NPU / GPU te taapiri i te whakaterenga taputapu. Ko nga mea e rua e hiahia ana kia .NET 11 Runtime mo te hoahoanga orite. Wetetāuta i te wae hei huri i ngā putanga; ka tiakina nga tauira me nga tauira.",
   "Any": "Ahakoa tēhea",
   "Commands run in list order. Insert a delay between commands if needed.": "Ka whakahaerehia ngā whakahau i te raupapa o te rārangi. Ka taea te tāpiri wā tatari ki waenganui.",
   "Set Command": "Tautuhia Whakahua",

@@ -840,6 +840,7 @@
   "Download not available yet": "Upakuaji bado haupatikani",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Toleo hili la sehemu bado haliko kwenye GitHub. Unaweza kusakinisha ZIP ya ndani.",
   "Download unavailable": "Upakuaji haupatikani",
+  "The previous pie menu did not exit. Close it and try again.": "Menyu ya duara ya awali haikufungwa. Ifunge kisha ujaribu tena.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Upakuaji wa GitHub haupatikani. Jaribu tena baadaye au uchague Sakinisha kutoka ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Menyu zilihifadhiwa, lakini muda wa utekelezaji haukuthibitisha upakiaji upya wa njia ya mkato.",
   "Could not start the pie menu preview.": "Haikuweza kuanzisha onyesho la kukagua menyu ya pai.",

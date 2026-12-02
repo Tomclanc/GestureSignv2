@@ -230,7 +230,7 @@
   "Template information unavailable": "Shablon ma'lumotlari mavjud emas",
   "Candidate template unavailable": "Nomzod shabloni mavjud emas",
   "{0} fingers": "{0} barmoqlari",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU kichikroq yuklab olish bilan o'rganish va AI vetosini o'z ichiga oladi. NPU / GPU apparat tezlashuvini qo'shadi. Ikkalasi ham mos arxitektura uchun .NET 10 Runtime talab qiladi. Versiyalarni almashtirish uchun komponentni olib tashlang; namunalar va modellar saqlanib qolgan.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU kichikroq yuklab olish bilan o'rganish va AI vetosini o'z ichiga oladi. NPU / GPU apparat tezlashuvini qo'shadi. Ikkalasi ham mos arxitektura uchun .NET 11 Runtime talab qiladi. Versiyalarni almashtirish uchun komponentni olib tashlang; namunalar va modellar saqlanib qolgan.",
   "Any": "Istalgan",
   "Commands run in list order. Insert a delay between commands if needed.": "Buyruqlar ro‘yxat tartibida bajariladi. Ular orasiga kutish vaqtini qo‘shishingiz mumkin.",
   "Set Command": "Buyruqni o'rnatish",

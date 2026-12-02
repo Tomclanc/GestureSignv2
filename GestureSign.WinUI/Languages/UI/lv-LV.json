@@ -840,6 +840,7 @@
   "Download not available yet": "Lejupielāde vēl nav pieejama",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Šī komponenta versija vēl nav pieejama GitHub. Varat instalēt vietējo ZIP.",
   "Download unavailable": "Lejupielāde nav pieejama",
+  "The previous pie menu did not exit. Close it and try again.": "Iepriekšējā apļveida izvēlne netika aizvērta. Aizveriet to un mēģiniet vēlreiz.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub lejupielāde nav pieejama. Vēlāk mēģiniet vēlreiz vai izvēlieties Instalēt no ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Izvēlnes tika saglabātas, taču izpildlaiks neapstiprināja saīsnes atkārtotu ielādi.",
   "Could not start the pie menu preview.": "Nevarēja palaist pīrāgu izvēlnes priekšskatījumu.",

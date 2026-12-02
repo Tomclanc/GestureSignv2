@@ -46,7 +46,9 @@ $forbidden = @($files | Where-Object {
     $_.Name -match '(?i)^(GestureSign(?:V2)?\.(IntentDlc|IntentLearning)|Microsoft\.(ML\.OnnxRuntime|Windows\.AI\.MachineLearning)|onnxruntime|DirectML).*\.(exe|dll|zip)$' -or
     $_.Extension -in '.pdb', '.dmp', '.diag' -or
     $_.Name -match '(?i)^kando.*\.(exe|dll|zip)$' -or
-    ($_.Name -match '(?i)(diagnostic|diagnostics|trace|crashdump)' -and $_.Name -notmatch '^System\.Diagnostics\.[A-Za-z.]+\.dll$')
+    ($_.Name -match '(?i)(diagnostic|diagnostics|trace|crashdump)' -and
+        $_.Name -notmatch '^System\.Diagnostics\.[A-Za-z.]+\.dll$' -and
+        $_.Name -ne 'Microsoft.Extensions.Diagnostics.Abstractions.dll')
 })
 if ($forbidden.Count -gt 0) {
     $names = ($forbidden | ForEach-Object { $_.FullName.Substring($resolvedPackagePath.Length + 1) }) -join ', '

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -15,72 +14,11 @@ public sealed partial class MainWindow
     private UIElement BuildActionsPage()
     {
         var root = NewSection();
-        var overview = NewSection();
-        overview.Children.Add(BuildGestureBindingGuide());
-        overview.Children.Add(NewRecognitionCard());
-        root.Children.Add(overview);
+        root.Children.Add(NewRecognitionCard());
         foreach (var element in BuildActionsContent())
             root.Children.Add(element);
         return root;
     }
-
-    private FrameworkElement BuildGestureBindingGuide()
-    {
-        var panel = NewCardPanel(8);
-        panel.Children.Add(new TextBlock
-        {
-            Text = $"{GestureBindingScopes()}  →  {L("手势", "Gestures", "手勢", "제스처")}  →  {T("执行命令", "Command to execute")}",
-            TextWrapping = TextWrapping.Wrap,
-            Opacity = 0.72
-        });
-        var start = NewPillButton(L("新动作", "New Action", "新增動作", "새 동작"), false);
-        start.HorizontalAlignment = HorizontalAlignment.Left;
-        if (ThemeStyle("AccentButtonStyle") is { } accentStyle) start.Style = accentStyle;
-        start.Click += async (_, _) =>
-        {
-            start.IsEnabled = false;
-            try { await RunUiActionAsync(AddGuidedGestureBindingAsync); }
-            finally { start.IsEnabled = true; }
-        };
-        panel.Children.Add(start);
-        return NewCard(panel);
-    }
-
-    private async Task AddGuidedGestureBindingAsync()
-    {
-        var applications = _legacyData.Applications.Where(app => app.Type != "忽略").ToArray();
-        if (applications.Length == 0)
-        {
-            await AddActionAsync(null);
-            return;
-        }
-
-        var title = GestureBindingScopes();
-        var picker = new ComboBox
-        {
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            ItemsSource = applications.Select(app => app.Type == "全局"
-                ? MatchSummary(app)
-                : $"{ApplicationDisplayName(app)} · {MatchSummary(app)}").ToArray()
-        };
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(picker, title);
-        var next = new ContentDialog
-        {
-            XamlRoot = Root.XamlRoot,
-            Title = title,
-            Content = picker,
-            PrimaryButtonText = L("确定", "OK", "確定", "확인"),
-            CloseButtonText = L("取消", "Cancel", "取消", "취소"),
-            DefaultButton = ContentDialogButton.Primary,
-            IsPrimaryButtonEnabled = false
-        };
-        picker.SelectionChanged += (_, _) => next.IsPrimaryButtonEnabled = picker.SelectedIndex >= 0;
-        if (await ShowDialogAsync(next) == ContentDialogResult.Primary && picker.SelectedIndex >= 0)
-            await AddActionAsync(applications[picker.SelectedIndex]);
-    }
-
-    private string GestureBindingScopes() =>
-        $"{L("全局动作", "Global Actions", "全域動作", "전역 동작")} / {L("程序", "Applications", "程式", "프로그램")}";
 
     private MainWindowPageService CreatePageService()
     {
@@ -330,7 +268,7 @@ public sealed partial class MainWindow
         if (_selectedActionScope.StartsWith("group:", StringComparison.Ordinal))
             return FilterApplicationsByScope(userApps).FirstOrDefault();
 
-        return userApps.FirstOrDefault();
+        return userApps.FirstOrDefault(app => app.Type == "全局") ?? userApps.FirstOrDefault();
     }
 
     private LegacyApplication? FindMatchingApplication(LegacyApplication app)
@@ -356,7 +294,7 @@ public sealed partial class MainWindow
         var root = NewSection();
         var header = NewCardPanel(10);
         header.Children.Add(NewCardHeader(L("手势库", "Gesture Library", "手勢庫", "제스처 라이브러리"), L("支持大图标、绘制训练和详细信息视图。", "Supports large icons, drawing training, and detailed views.", "支援大圖示、繪製訓練與詳細資訊檢視。", "큰 아이콘, 그리기 훈련 및 상세 보기 지원."), L("新建手势", "New Gesture", "新增手勢", "새 제스처"), "新建手势"));
-        header.Children.Add(NewSmallCommandBar([(L("绘制手势", "Draw Gesture", "繪製手勢", "제스처 그리기"), "绘制手势"), (L("后台训练手势", "Background Training", "背景訓練手勢", "백그라운드 훈련"), "后台训练手势"), (L("导入手势文件", "Import Gesture File", "匯入手勢檔案", "제스처 파일 가져오기"), "导入手势文件"), (L("导出手势文件", "Export Gesture File", "匯出手勢檔案", "제스처 파일 내보내기"), "导出手势文件")]));
+        header.Children.Add(NewSmallCommandBar([(L("后台训练手势", "Background Training", "背景訓練手勢", "백그라운드 훈련"), "后台训练手势"), (L("导入手势文件", "Import Gesture File", "匯入手勢檔案", "제스처 파일 가져오기"), "导入手势文件"), (L("导出手势文件", "Export Gesture File", "匯出手勢檔案", "제스처 파일 내보내기"), "导出手势文件")]));
         root.Children.Add(NewCard(header));
 
         var viewMode = new ComboBox

@@ -840,6 +840,7 @@
   "Download not available yet": "Спампоўка пакуль недаступная",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Гэтай версіі кампанента пакуль няма на GitHub. Вы можаце ўсталяваць лакальны ZIP.",
   "Download unavailable": "Спампоўка недаступная",
+  "The previous pie menu did not exit. Close it and try again.": "Папярэдняе кругавое меню не закрылася. Закрыйце яго і паспрабуйце яшчэ раз.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Спампоўка GitHub недаступная. Паўтарыце спробу пазней або выберыце «Усталяваць з ZIP».",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Меню былі захаваны, але час выканання не пацвердзіў перазагрузку хуткага доступу.",
   "Could not start the pie menu preview.": "Не атрымалася запусціць папярэдні прагляд кругавога меню.",

@@ -840,6 +840,7 @@
   "Download not available yet": "Загрузка пока недоступна",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Этой версии компонента пока нет на GitHub. Вы можете установить локальный ZIP.",
   "Download unavailable": "Загрузка недоступна",
+  "The previous pie menu did not exit. Close it and try again.": "Предыдущее круговое меню не закрылось. Закройте его и повторите попытку.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Загрузка с GitHub недоступна. Повторите попытку позже или выберите «Установить из ZIP».",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Меню сохранились, но среда выполнения не подтвердила перезагрузку ярлыка.",
   "Could not start the pie menu preview.": "Не удалось запустить предварительный просмотр кругового меню.",

@@ -840,6 +840,7 @@
   "Download not available yet": "ההורדה עדיין לא זמינה",
   "This component version is not on GitHub yet. You can install the local ZIP.": "גרסת רכיב זו עדיין אינה ב-GitHub. אתה יכול להתקין את ה-ZIP המקומי.",
   "Download unavailable": "ההורדה אינה זמינה",
+  "The previous pie menu did not exit. Close it and try again.": "התפריט המעגלי הקודם לא נסגר. יש לסגור אותו ולנסות שוב.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "הורדת GitHub אינה זמינה. נסה שוב מאוחר יותר או בחר התקן מ-ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "התפריטים נשמרו, אך זמן הריצה לא אישרה את טעינת הקיצור מחדש.",
   "Could not start the pie menu preview.": "לא ניתן היה להפעיל את התצוגה המקדימה של תפריט העוגה.",

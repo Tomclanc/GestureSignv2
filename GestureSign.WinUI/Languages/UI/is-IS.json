@@ -840,6 +840,7 @@
   "Download not available yet": "Niðurhal ekki í boði ennþá",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Þessi íhlutaútgáfa er ekki enn á GitHub. Þú getur sett upp staðbundna ZIP.",
   "Download unavailable": "Niðurhal ekki tiltækt",
+  "The previous pie menu did not exit. Close it and try again.": "Fyrri hringvalmyndin lokaðist ekki. Lokaðu henni og reyndu aftur.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub niðurhalið er ekki tiltækt. Reyndu aftur síðar eða veldu Install from ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Valmyndir voru vistaðar en keyrslutíminn staðfesti ekki endurhleðslu flýtileiðar.",
   "Could not start the pie menu preview.": "Gat ekki ræst forskoðun bökuvalmyndarinnar.",

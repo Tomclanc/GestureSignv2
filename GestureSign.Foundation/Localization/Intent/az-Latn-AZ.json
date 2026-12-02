@@ -230,7 +230,7 @@
   "Template information unavailable": "Şablon məlumatı əlçatan deyil",
   "Candidate template unavailable": "Namizəd şablonu əlçatan deyil",
   "{0} fingers": "{0} barmaqları",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU daha kiçik yükləmə ilə öyrənmə və AI veto daxildir. NPU / GPU hardware sürətləndirilməsi əlavə edir. Hər ikisi uyğun arxitektura üçün .NET 10 Runtime tələb edir. Versiyaları dəyişmək üçün komponenti silin; nümunələri və maketləri qorunub saxlanılır.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU daha kiçik yükləmə ilə öyrənmə və AI veto daxildir. NPU / GPU hardware sürətləndirilməsi əlavə edir. Hər ikisi uyğun arxitektura üçün .NET 11 Runtime tələb edir. Versiyaları dəyişmək üçün komponenti silin; nümunələri və maketləri qorunub saxlanılır.",
   "Any": "İstənilən",
   "Commands run in list order. Insert a delay between commands if needed.": "Əmrlər siyahı ardıcıllığı ilə yerinə yetirilir. Aralarına gecikmə əlavə edə bilərsiniz.",
   "Set Command": "Əmr təyin et",

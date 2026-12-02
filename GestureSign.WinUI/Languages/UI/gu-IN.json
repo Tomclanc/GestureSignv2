@@ -840,6 +840,7 @@
   "Download not available yet": "ડાઉનલોડ હજી ઉપલબ્ધ નથી",
   "This component version is not on GitHub yet. You can install the local ZIP.": "આ ઘટક સંસ્કરણ હજી સુધી GitHub પર નથી. તમે સ્થાનિક ઝીપ ઇન્સ્ટોલ કરી શકો છો.",
   "Download unavailable": "ડાઉનલોડ અનુપલબ્ધ",
+  "The previous pie menu did not exit. Close it and try again.": "પહેલું ગોળ મેનુ બંધ થયું નથી. તેને બંધ કરીને ફરી પ્રયાસ કરો.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub ડાઉનલોડ અનુપલબ્ધ છે. પછીથી ફરી પ્રયાસ કરો અથવા ઝીપમાંથી ઇન્સ્ટોલ કરો પસંદ કરો.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "મેનૂ સાચવવામાં આવ્યા હતા, પરંતુ રનટાઇમ શૉર્ટકટ ફરીથી લોડ કરવાની પુષ્ટિ કરતું નથી.",
   "Could not start the pie menu preview.": "પાઇ મેનૂ પૂર્વાવલોકન શરૂ કરી શકાયું નથી.",

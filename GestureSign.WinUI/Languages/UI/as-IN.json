@@ -840,6 +840,7 @@
   "Download not available yet": "ডাউনলোড এতিয়াও উপলব্ধ নহয়",
   "This component version is not on GitHub yet. You can install the local ZIP.": "এই উপাদান সংস্কৰণ এতিয়াও GitHub ত নাই । আপুনি স্থানীয় ZIP সংস্থাপন কৰিব পাৰে।",
   "Download unavailable": "ডাউনলোড উপলব্ধ নহয়",
+  "The previous pie menu did not exit. Close it and try again.": "আগৰ বৃত্তাকাৰ মেনুখন বন্ধ হোৱা নাই। সেইখন বন্ধ কৰি পুনৰ চেষ্টা কৰক।",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub ডাউনলোড উপলব্ধ নহয়। পিছত পুনৰ চেষ্টা কৰক বা ZIP ৰ পৰা সংস্থাপন নিৰ্ব্বাচন কৰক ।",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "মেনুসমূহ সংৰক্ষণ কৰা হৈছিল, কিন্তু চলনসময়ে চৰ্টকাট পুনৰ লোড নিশ্চিত কৰা নাছিল।",
   "Could not start the pie menu preview.": "পাই মেনু পূৰ্বদৰ্শন আৰম্ভ কৰিব পৰা নগ'ল।",

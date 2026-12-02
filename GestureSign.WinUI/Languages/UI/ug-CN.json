@@ -840,6 +840,7 @@
   "Download not available yet": "چۈشۈرۈش تېخىچە يوق",
   "This component version is not on GitHub yet. You can install the local ZIP.": "بۇ زاپچاس نۇسخىسى تېخى GitHub دا يوق. يەرلىك ZIP نى قاچىلىسىڭىز بولىدۇ.",
   "Download unavailable": "چۈشۈرۈشكە بولمايدۇ",
+  "The previous pie menu did not exit. Close it and try again.": "ئالدىنقى چەمبەر تىزىملىك تاقالمىدى. ئۇنى تاقاپ قايتا سىناڭ.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub نى چۈشۈرۈشكە بولمايدۇ. كېيىن قايتا سىناڭ ياكى ZIP دىن قاچىلاشنى تاللاڭ.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "تىزىملىكلەر ساقلاندى ، ئەمما ئىجرا ۋاقتى تېزلەتمە يۈكنى قايتا دەلىللىمىدى.",
   "Could not start the pie menu preview.": "تورت تىزىملىكى ئالدىن كۆرۈشنى قوزغىتالمىدى.",

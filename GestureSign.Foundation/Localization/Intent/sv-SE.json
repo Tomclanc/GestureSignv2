@@ -230,7 +230,7 @@
   "Template information unavailable": "Mallinformation är inte tillgänglig",
   "Candidate template unavailable": "Kandidatmall är inte tillgänglig",
   "{0} fingers": "{0} fingrar",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU inkluderar inlärning och AI-veto med en mindre nedladdning. NPU / GPU lägger till hårdvaruacceleration. Båda kräver .NET 10 Runtime för den matchande arkitekturen. Avinstallera komponenten för att byta version; prover och modeller bevaras.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU inkluderar inlärning och AI-veto med en mindre nedladdning. NPU / GPU lägger till hårdvaruacceleration. Båda kräver .NET 11 Runtime för den matchande arkitekturen. Avinstallera komponenten för att byta version; prover och modeller bevaras.",
   "Any": "Valfri",
   "Commands run in list order. Insert a delay between commands if needed.": "Kommandon körs i listans ordning. Lägg till en väntetid mellan dem vid behov.",
   "Set Command": "Ställ in kommando",

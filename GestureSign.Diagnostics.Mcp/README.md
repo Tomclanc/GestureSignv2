@@ -1,6 +1,6 @@
 # GestureSign V2 MCP 诊断组件 0.1.0
 
-这是可选的本地只读诊断组件。需要 Windows x64 或 ARM64 和对应架构的 .NET 10 Runtime。更新主程序与 0.7.7 圆环组件后，在本机复现故障，再调用 `get_gesturesign_diagnostics`。这个程序通过标准输入输出和客户端通信，由客户端按需启动。GestureSign 本体不需要 AI 账号或 API 密钥。
+这是可选的本地只读诊断组件。需要 Windows x64 或 ARM64 和对应架构的 .NET 11 Runtime。更新主程序与 0.7.7 圆环组件后，在本机复现故障，再调用 `get_gesturesign_diagnostics`。这个程序通过标准输入输出和客户端通信，由客户端按需启动。GestureSign 本体不需要 AI 账号或 API 密钥。
 
 ## Codex
 

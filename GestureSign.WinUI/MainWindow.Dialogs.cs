@@ -19,6 +19,7 @@ public sealed partial class MainWindow
         try
         {
             dialog.XamlRoot = Root.XamlRoot;
+            SetDialogEntrance(dialog);
             var result = await dialog.ShowAsync();
             // Hide/ShowAsync completion and the closing animation can finish at
             // different times. Do not start the next editor until Closed has run
@@ -40,4 +41,6 @@ public sealed partial class MainWindow
             _dialogGate.Release();
         }
     }
+
+    partial void SetDialogEntrance(ContentDialog dialog);
 }

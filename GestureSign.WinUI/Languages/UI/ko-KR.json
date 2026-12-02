@@ -840,6 +840,7 @@
   "Download not available yet": "아직 다운로드할 수 없습니다.",
   "This component version is not on GitHub yet. You can install the local ZIP.": "이 구성 요소 버전은 아직 GitHub에 없습니다. 로컬 ZIP을 설치할 수 있습니다.",
   "Download unavailable": "다운로드 불가",
+  "The previous pie menu did not exit. Close it and try again.": "이전 원형 메뉴가 종료되지 않았습니다. 메뉴를 닫고 다시 시도하세요.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub 다운로드를 사용할 수 없습니다. 나중에 다시 시도하거나 ZIP에서 설치를 선택하세요.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "메뉴가 저장되었지만 런타임에서 바로가기 다시 로드를 확인하지 않았습니다.",
   "Could not start the pie menu preview.": "파이 메뉴 미리보기를 시작할 수 없습니다.",

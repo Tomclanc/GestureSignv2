@@ -840,6 +840,7 @@
   "Download not available yet": "Download non ancora disponibile",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Questa versione del componente non è ancora su GitHub. È possibile installare lo ZIP locale.",
   "Download unavailable": "Download non disponibile",
+  "The previous pie menu did not exit. Close it and try again.": "Il menu radiale precedente non si è chiuso. Chiudilo e riprova.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Il download di GitHub non è disponibile. Riprova più tardi o scegli Installa da ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "I menu sono stati salvati, ma il runtime non ha confermato il ricaricamento del collegamento.",
   "Could not start the pie menu preview.": "Impossibile avviare l'anteprima del menu a torta.",

@@ -840,6 +840,7 @@
   "Download not available yet": "ダウンロードはまだ利用できません",
   "This component version is not on GitHub yet. You can install the local ZIP.": "このコンポーネントのバージョンはまだ GitHub にありません。ローカル ZIP をインストールできます。",
   "Download unavailable": "ダウンロード不可",
+  "The previous pie menu did not exit. Close it and try again.": "以前の円形メニューが終了していません。閉じてからもう一度お試しください。",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub のダウンロードは利用できません。後でもう一度試すか、「ZIP からインストール」を選択します。",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "メニューは保存されましたが、ランタイムはショートカットのリロードを確認しませんでした。",
   "Could not start the pie menu preview.": "円グラフ メニューのプレビューを開始できませんでした。",

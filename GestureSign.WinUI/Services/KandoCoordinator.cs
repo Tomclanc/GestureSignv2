@@ -84,7 +84,17 @@ internal sealed class KandoCoordinator
                 string.Equals(KandoProcessPath.Read(process), path, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (running.Length == 0) return;
             using var request = Start(options, "--quit");
-            await Task.WhenAll(running.Select(process => process.WaitForExitAsync(timeout.Token)));
+            // HasExited uses a limited handle. An elevated component can deny the
+            // process handle used by WaitForExitAsync even after receiving --quit.
+            try
+            {
+                while (running.Any(process => !process.HasExited))
+                    await Task.Delay(100, timeout.Token);
+            }
+            catch (OperationCanceledException error) when (timeout.IsCancellationRequested)
+            {
+                throw new TimeoutException("The previous pie menu instance did not exit.", error);
+            }
         }
         finally
         {

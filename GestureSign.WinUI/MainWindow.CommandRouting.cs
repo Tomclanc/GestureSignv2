@@ -56,8 +56,6 @@ public sealed partial class MainWindow
                     await ExportGesturesAsync();
                     break;
                 case "新建手势":
-                    await AddGestureAsync();
-                    break;
                 case "绘制手势":
                     await DrawGestureAsync(null);
                     break;

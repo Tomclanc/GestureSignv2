@@ -31,6 +31,9 @@ public static class StepPresets
         new(SettingsZh, SettingsEn, "Windows 更新", "Windows Update", "ms-settings:windowsupdate"),
     };
 
+    public static StepPreset LockWorkstation { get; } =
+        new(ToolsZh, ToolsEn, "锁屏", "Lock the PC", "rundll32.exe", "user32.dll,LockWorkStation");
+
     private static readonly StepPreset[] Tools =
     {
         new(ToolsZh, ToolsEn, "任务管理器", "Task Manager", "taskmgr"),
@@ -43,7 +46,7 @@ public static class StepPresets
         new(ToolsZh, ToolsEn, "网络连接", "Network Connections", "ncpa.cpl"),
         new(ToolsZh, ToolsEn, "环境变量", "Environment Variables", "rundll32.exe", "sysdm.cpl,EditEnvironmentVariables"),
         new(ToolsZh, ToolsEn, "启动文件夹", "Startup folder", "shell:startup"),
-        new(ToolsZh, ToolsEn, "锁屏", "Lock the PC", "rundll32.exe", "user32.dll,LockWorkStation"),
+        LockWorkstation,
     };
 
     private static readonly StepPreset[] WithArguments =

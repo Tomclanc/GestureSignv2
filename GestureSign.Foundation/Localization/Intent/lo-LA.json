@@ -230,7 +230,7 @@
   "Template information unavailable": "ບໍ່ມີຂໍ້ມູນແມ່ແບບ",
   "Candidate template unavailable": "ແມ່ແບບຜູ້ສະໝັກບໍ່ສາມາດໃຊ້ໄດ້",
   "{0} fingers": "ນິ້ວມື {0}",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU ລວມມີການຮຽນຮູ້ ແລະ AI veto ດ້ວຍການດາວໂຫຼດໜ້ອຍລົງ. NPU / GPU ເພີ່ມການເລັ່ງຮາດແວ. ທັງສອງຕ້ອງການ .NET 10 Runtime ສໍາລັບສະຖາປັດຕະຍະກໍາທີ່ກົງກັນ. ຖອນການຕິດຕັ້ງອົງປະກອບເພື່ອສະຫຼັບສະບັບ; ຕົວຢ່າງ ແລະແບບຈໍາລອງຖືກຮັກສາໄວ້.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU ລວມມີການຮຽນຮູ້ ແລະ AI veto ດ້ວຍການດາວໂຫຼດໜ້ອຍລົງ. NPU / GPU ເພີ່ມການເລັ່ງຮາດແວ. ທັງສອງຕ້ອງການ .NET 11 Runtime ສໍາລັບສະຖາປັດຕະຍະກໍາທີ່ກົງກັນ. ຖອນການຕິດຕັ້ງອົງປະກອບເພື່ອສະຫຼັບສະບັບ; ຕົວຢ່າງ ແລະແບບຈໍາລອງຖືກຮັກສາໄວ້.",
   "Any": "ໃດກໍໄດ້",
   "Commands run in list order. Insert a delay between commands if needed.": "ຄຳສັ່ງເຮັດວຽກຕາມລຳດັບລາຍການ. ສາມາດເພີ່ມເວລາລໍຖ້າລະຫວ່າງຄຳສັ່ງໄດ້.",
   "Set Command": "ຄໍາສັ່ງຕັ້ງ",

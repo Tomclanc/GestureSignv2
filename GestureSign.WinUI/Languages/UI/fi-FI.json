@@ -840,6 +840,7 @@
   "Download not available yet": "Lataus ei ole vielä saatavilla",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Tämä komponenttiversio ei ole vielä GitHubissa. Voit asentaa paikallisen ZIP-tiedoston.",
   "Download unavailable": "Lataus ei ole saatavilla",
+  "The previous pie menu did not exit. Close it and try again.": "Edellinen ympyrävalikko ei sulkeutunut. Sulje se ja yritä uudelleen.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHubin lataus ei ole saatavilla. Yritä myöhemmin uudelleen tai valitse Asenna ZIP-tiedostosta.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Valikot tallennettiin, mutta suoritusaika ei vahvistanut pikakuvakkeen uudelleenlatausta.",
   "Could not start the pie menu preview.": "Piirakkavalikon esikatselua ei voitu käynnistää.",

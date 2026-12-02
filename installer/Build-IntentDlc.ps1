@@ -3,7 +3,7 @@ param(
     [ValidateSet('Cpu','Hardware')][string]$Backend = 'Cpu',
     [switch]$SelfContained,
     [switch]$ShareHostAssemblies,
-    [ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+$')][string]$ReleaseTag,
+    [ValidatePattern('^(intent-dlc-)?v[0-9]+\.[0-9]+\.[0-9]+$')][string]$ReleaseTag,
     [Parameter(Mandatory=$true)][string]$OutputDirectory
 )
 $ErrorActionPreference = 'Stop'
@@ -16,17 +16,18 @@ $output = [IO.Path]::GetFullPath($OutputDirectory)
 if ((Test-Path -LiteralPath $output) -and (Get-ChildItem -LiteralPath $output -Force | Select-Object -First 1)) {
     throw 'Choose an empty output directory; stale runtime files must never enter a new component.'
 }
-$version = '18.4.7'
+$project = Join-Path $repo 'GestureSign.IntentDlc/GestureSign.IntentDlc.csproj'
+$version = ([xml](Get-Content -LiteralPath $project -Raw)).SelectSingleNode('/Project/PropertyGroup/Version').InnerText.Trim()
 $runtimeSuffix = if ($SelfContained) { '-standalone' } else { '' }
 if (!$ReleaseTag) {
-    $ReleaseTag = "v$version"
+    $ReleaseTag = "intent-dlc-v$version"
     if ($ShareHostAssemblies) { $runtimeSuffix += '-shared-preview' }
 }
 $archive = Join-Path (Split-Path $output -Parent) "GestureSign-IntentDlc-$version-$($Backend.ToLowerInvariant())-win-$Architecture$runtimeSuffix.zip"
 if (Test-Path -LiteralPath $archive) { throw "Archive already exists; choose a fresh output directory: $archive" }
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 $platform = if ($Architecture -eq 'arm64') { 'ARM64' } else { 'x64' }
-& dotnet publish (Join-Path $repo 'GestureSign.IntentDlc\GestureSign.IntentDlc.csproj') -c Release -r "win-$Architecture" --self-contained ($SelfContained.IsPresent.ToString().ToLowerInvariant()) -o (Join-Path $output 'Runtime') -p:Platform=$platform -p:PlatformTarget=$platform -p:IntentBackend=$Backend
+& dotnet publish $project -c Release -r "win-$Architecture" --self-contained ($SelfContained.IsPresent.ToString().ToLowerInvariant()) -o (Join-Path $output 'Runtime') -p:Platform=$platform -p:PlatformTarget=$platform -p:IntentBackend=$Backend
 if ($LASTEXITCODE -ne 0) { throw 'Intent DLC publish failed.' }
 if ($ShareHostAssemblies) {
     . (Join-Path $PSScriptRoot 'Compress-HostAssemblies.ps1')

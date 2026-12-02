@@ -10,6 +10,8 @@
             <Thickness x:Key="CardPadding">20</Thickness>
             <CornerRadius x:Key="CardCornerRadius">12</CornerRadius>
             <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+            <!-- Let the action editor's two equal tabs span its full dialog width. -->
+            <x:Double x:Key="TabViewItemMaxWidth">320</x:Double>
 
             <Style TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
                 <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />

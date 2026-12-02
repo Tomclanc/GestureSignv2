@@ -840,6 +840,7 @@
   "Download not available yet": "Ներբեռնումը դեռ հասանելի չէ",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Այս բաղադրիչի տարբերակը դեռ GitHub-ում չէ: Դուք կարող եք տեղադրել տեղական ZIP-ը:",
   "Download unavailable": "Ներբեռնումն անհասանելի է",
+  "The previous pie menu did not exit. Close it and try again.": "Նախորդ շրջանաձև ընտրացանկը չի փակվել։ Փակեք այն և նորից փորձեք։",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub-ի ներբեռնումն անհասանելի է: Փորձեք ավելի ուշ կամ ընտրեք Տեղադրել ZIP-ից:",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Ցանկերը պահպանվեցին, բայց գործարկման ժամանակը չհաստատեց դյուրանցման վերաբեռնումը:",
   "Could not start the pie menu preview.": "Չհաջողվեց սկսել կարկանդակի ընտրացանկի նախադիտումը:",

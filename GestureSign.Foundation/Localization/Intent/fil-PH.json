@@ -230,7 +230,7 @@
   "Template information unavailable": "Hindi available ang impormasyon ng template",
   "Candidate template unavailable": "Hindi available ang template ng kandidato",
   "{0} fingers": "{0} mga daliri",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "Kasama sa CPU ang pag-aaral at AI veto na may mas maliit na pag-download. Nagdaragdag ang NPU / GPU ng hardware acceleration. Parehong nangangailangan ng .NET 10 Runtime para sa pagtutugma ng arkitektura. I-uninstall ang bahagi upang lumipat ng mga bersyon; ang mga sample at modelo ay pinapanatili.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "Kasama sa CPU ang pag-aaral at AI veto na may mas maliit na pag-download. Nagdaragdag ang NPU / GPU ng hardware acceleration. Parehong nangangailangan ng .NET 11 Runtime para sa pagtutugma ng arkitektura. I-uninstall ang bahagi upang lumipat ng mga bersyon; ang mga sample at modelo ay pinapanatili.",
   "Any": "Anuman",
   "Commands run in list order. Insert a delay between commands if needed.": "Tumatakbo ang mga utos ayon sa pagkakasunod sa listahan. Maaari kang magdagdag ng paghihintay sa pagitan.",
   "Set Command": "Itakda ang Utos",

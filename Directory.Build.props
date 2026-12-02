@@ -12,5 +12,11 @@
          represent a runtime portability issue. Keep the ARM64 gate warning
          free while retaining the x64 warning baseline. -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- Window and input snapshots intentionally return fresh objects on each read. -->
+    <NoWarn>$(NoWarn);WFO2000</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PublishAot)' != 'true' and '$(PublishTrimmed)' != 'true'">
+    <!-- These WinRT collection diagnostics apply to trimmed or Native AOT builds. -->
+    <NoWarn>$(NoWarn);CsWinRT1032</NoWarn>
   </PropertyGroup>
 </Project>

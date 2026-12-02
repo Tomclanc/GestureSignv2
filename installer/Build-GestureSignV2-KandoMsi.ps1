@@ -4,7 +4,7 @@ param(
     [ValidateSet("x64", "arm64")]
     [string]$Architecture = "x64",
     [string]$PackageName = "GestureSign V2",
-    [string]$PackageVersion = "18.4.16",
+    [string]$PackageVersion = "18.4.17",
     [string]$UpgradeCode = "6FBC49C5-1E7F-4C2E-9C68-02BA42C3B5E1",
     [string]$InstallFolderName = "GestureSign V2",
     [string]$CompressionLevel = "high",
@@ -104,7 +104,7 @@ if (Test-Path -LiteralPath $backendOutputPath) {
 }
 & dotnet publish $backendProject -c Release -r "win-$Architecture" --self-contained false -o $backendOutputPath /p:Platform=$platformTarget /p:PlatformTarget=$platformTarget /m:1 /nr:false /v:minimal
 if ($LASTEXITCODE -ne 0) {
-    throw ".NET 10 $Architecture backend publish failed with exit code $LASTEXITCODE"
+    throw ".NET 11 $Architecture backend publish failed with exit code $LASTEXITCODE"
 }
 
 if (!(Test-Path -LiteralPath (Join-Path $backendOutputPath "GestureSignV2Daemon.exe"))) {
@@ -117,7 +117,7 @@ if (Test-Path -LiteralPath $publishPath) {
 New-Item -ItemType Directory -Path $publishPath | Out-Null
 
 $winUiProject = Join-Path $repoRoot.ProviderPath "GestureSign.WinUI\GestureSign.WinUI.csproj"
-$winUiOutputPath = Join-Path $repoRoot.ProviderPath "GestureSign.WinUI\bin\$Architecture\Release\net10.0-windows10.0.26100.0\win-$Architecture\publish"
+$winUiOutputPath = Join-Path $repoRoot.ProviderPath "GestureSign.WinUI\bin\$Architecture\Release\net11.0-windows10.0.26100.0\win-$Architecture\publish"
 if (Test-Path -LiteralPath $winUiOutputPath) {
     Remove-Item -LiteralPath $winUiOutputPath -Recurse -Force
 }
@@ -156,7 +156,7 @@ if (!(Test-Path -LiteralPath $uninstallerProject)) {
 $uninstallerOutputPath = Join-Path $PSScriptRoot "Uninstaller\bin\publish\win-$Architecture"
 & dotnet publish $uninstallerProject -c Release -r "win-$Architecture" --self-contained false -o $uninstallerOutputPath /p:PlatformTarget=$platformTarget /p:PublishSingleFile=true /m:1 /nr:false /v:minimal
 if ($LASTEXITCODE -ne 0) {
-    throw ".NET 10 $Architecture uninstaller publish failed with exit code $LASTEXITCODE"
+    throw ".NET 11 $Architecture uninstaller publish failed with exit code $LASTEXITCODE"
 }
 
 $uninstallerExe = Join-Path $uninstallerOutputPath "GestureSignV2-Uninstall.exe"
@@ -169,11 +169,12 @@ $updaterProject = Join-Path $PSScriptRoot "Updater\GestureSign.Updater.csproj"
 if (!(Test-Path -LiteralPath $updaterProject)) {
     throw "Updater project is missing: $updaterProject"
 }
-$updaterExe = Join-Path $PSScriptRoot "Updater\bin\Release\GestureSignV2-Updater.exe"
-# Use the same .NET SDK restore/build path as regression CI for this legacy project.
-& dotnet build $updaterProject -c Release /p:Platform=x64 /v:minimal
+$updaterOutputPath = Join-Path $PSScriptRoot "Updater\bin\publish\win-$Architecture"
+$updaterExe = Join-Path $updaterOutputPath "GestureSignV2-Updater.exe"
+# The updater copies its executable to a temporary directory before running.
+& dotnet publish $updaterProject -c Release -r "win-$Architecture" --self-contained false -o $updaterOutputPath /p:PlatformTarget=$platformTarget /p:PublishSingleFile=true /m:1 /nr:false /v:minimal
 if ($LASTEXITCODE -ne 0) {
-    throw "Updater build failed with exit code $LASTEXITCODE; refusing to package stale embedded translations"
+    throw ".NET 11 $Architecture updater publish failed with exit code $LASTEXITCODE"
 }
 
 if (!(Test-Path -LiteralPath $updaterExe)) {

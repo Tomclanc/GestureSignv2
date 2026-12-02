@@ -840,6 +840,7 @@
   "Download not available yet": "Η λήψη δεν είναι διαθέσιμη ακόμα",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Αυτή η έκδοση του στοιχείου δεν είναι ακόμα στο GitHub. Μπορείτε να εγκαταστήσετε το τοπικό ZIP.",
   "Download unavailable": "Η λήψη δεν είναι διαθέσιμη",
+  "The previous pie menu did not exit. Close it and try again.": "Το προηγούμενο κυκλικό μενού δεν έκλεισε. Κλείστε το και δοκιμάστε ξανά.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Η λήψη του GitHub δεν είναι διαθέσιμη. Δοκιμάστε ξανά αργότερα ή επιλέξτε Εγκατάσταση από ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Τα μενού αποθηκεύτηκαν, αλλά ο χρόνος εκτέλεσης δεν επιβεβαίωσε την επαναφόρτωση της συντόμευσης.",
   "Could not start the pie menu preview.": "Δεν ήταν δυνατή η έναρξη της προεπισκόπησης του μενού πίτας.",

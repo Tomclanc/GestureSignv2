@@ -843,6 +843,7 @@
   "Download not available yet": "Download not available yet",
   "This component version is not on GitHub yet. You can install the local ZIP.": "This component version is not on GitHub yet. You can install the local ZIP.",
   "Download unavailable": "Download unavailable",
+  "The previous pie menu did not exit. Close it and try again.": "The previous pie menu did not exit. Close it and try again.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "The GitHub download is unavailable. Try again later or choose Install from ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Menus were saved, but the runtime did not confirm the shortcut reload.",
   "Could not start the pie menu preview.": "Could not start the pie menu preview.",

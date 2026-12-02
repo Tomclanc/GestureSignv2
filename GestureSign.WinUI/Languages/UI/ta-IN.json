@@ -840,6 +840,7 @@
   "Download not available yet": "பதிவிறக்கம் இன்னும் கிடைக்கவில்லை",
   "This component version is not on GitHub yet. You can install the local ZIP.": "இந்த கூறு பதிப்பு இன்னும் GitHub இல் இல்லை. நீங்கள் உள்ளூர் ZIP ஐ நிறுவலாம்.",
   "Download unavailable": "பதிவிறக்கம் இல்லை",
+  "The previous pie menu did not exit. Close it and try again.": "முந்தைய வட்ட மெனு மூடப்படவில்லை. அதை மூடிவிட்டு மீண்டும் முயலவும்.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub பதிவிறக்கம் கிடைக்கவில்லை. பிறகு முயற்சிக்கவும் அல்லது ZIP இலிருந்து நிறுவு என்பதைத் தேர்ந்தெடுக்கவும்.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "மெனுக்கள் சேமிக்கப்பட்டன, ஆனால் இயக்க நேரம் ஷார்ட்கட் மறுஏற்றத்தை உறுதிப்படுத்தவில்லை.",
   "Could not start the pie menu preview.": "பை மெனு மாதிரிக்காட்சியைத் தொடங்க முடியவில்லை.",

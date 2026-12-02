@@ -20,7 +20,7 @@ jobs:
           ref: 457c273353857568a745eb2f3673ff349fd734a2
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - name: Test pen activation and touchscreen release behavior
         shell: pwsh
         run: |

@@ -840,6 +840,7 @@
   "Download not available yet": "Descărcarea nu este încă disponibilă",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Această versiune de componentă nu este încă pe GitHub. Puteți instala codul ZIP local.",
   "Download unavailable": "Descărcarea indisponibilă",
+  "The previous pie menu did not exit. Close it and try again.": "Meniul radial anterior nu s-a închis. Închideți-l și încercați din nou.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Descărcarea GitHub nu este disponibilă. Încercați din nou mai târziu sau alegeți Instalare din ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Meniurile au fost salvate, dar timpul de execuție nu a confirmat reîncărcarea comenzii rapide.",
   "Could not start the pie menu preview.": "Nu s-a putut porni previzualizarea meniului plăcintă.",

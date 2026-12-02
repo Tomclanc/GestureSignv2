@@ -840,6 +840,7 @@
   "Download not available yet": "Niżżel għadu mhux disponibbli",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Din il-verżjoni tal-komponent għadha mhix fuq GitHub. Tista 'tinstalla l-Zip lokali.",
   "Download unavailable": "Niżżel mhux disponibbli",
+  "The previous pie menu did not exit. Close it and try again.": "Il-menu ċirkolari ta’ qabel ma ngħalaqx. Agħlqu u erġa’ pprova.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "It-tniżżil ta' GitHub mhuwiex disponibbli. Erġa' pprova aktar tard jew agħżel Installa minn ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Il-menus ġew salvati, iżda r-runtime ma kkonfermax it-tagħbija mill-ġdid tas-shortcut.",
   "Could not start the pie menu preview.": "Ma setgħetx tibda l-preview tal-menu tat-torta.",

@@ -840,6 +840,7 @@
   "Download not available yet": "Aflaai nog nie beskikbaar nie",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Hierdie komponent weergawe is nog nie op GitHub nie. U kan die plaaslike zip installeer.",
   "Download unavailable": "Aflaai nie beskikbaar nie",
+  "The previous pie menu did not exit. Close it and try again.": "Die vorige sirkelkieslys het nie gesluit nie. Maak dit toe en probeer weer.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Die GitHub-aflaai is nie beskikbaar nie. Probeer later weer of kies Installeer vanaf zip.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Spyskaarte is gestoor, maar die looptyd het nie die kortpad-herlaai bevestig nie.",
   "Could not start the pie menu preview.": "Kon nie die pastei-kieslysvoorskou begin nie.",

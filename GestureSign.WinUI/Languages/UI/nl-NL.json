@@ -840,6 +840,7 @@
   "Download not available yet": "Downloaden is nog niet beschikbaar",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Deze componentversie staat nog niet op GitHub. U kunt de lokale ZIP installeren.",
   "Download unavailable": "Downloaden niet beschikbaar",
+  "The previous pie menu did not exit. Close it and try again.": "Het vorige radiale menu is niet afgesloten. Sluit het en probeer het opnieuw.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "De GitHub-download is niet beschikbaar. Probeer het later opnieuw of kies Installeren vanuit ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Menu's zijn opgeslagen, maar de runtime heeft het opnieuw laden van de snelkoppeling niet bevestigd.",
   "Could not start the pie menu preview.": "Kan het voorbeeld van het taartmenu niet starten.",

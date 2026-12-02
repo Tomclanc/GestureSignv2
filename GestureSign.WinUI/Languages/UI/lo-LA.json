@@ -840,6 +840,7 @@
   "Download not available yet": "ການດາວໂຫຼດຍັງບໍ່ສາມາດໃຊ້ໄດ້ເທື່ອ",
   "This component version is not on GitHub yet. You can install the local ZIP.": "ເວີຊັນອົງປະກອບນີ້ບໍ່ໄດ້ຢູ່ໃນ GitHub ເທື່ອ. ທ່ານສາມາດຕິດຕັ້ງ ZIP ທ້ອງຖິ່ນ.",
   "Download unavailable": "ບໍ່ສາມາດດາວໂຫລດໄດ້",
+  "The previous pie menu did not exit. Close it and try again.": "ເມນູວົງມົນເກົ່າຍັງບໍ່ປິດ. ປິດມັນແລ້ວລອງໃໝ່.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "ການດາວໂຫຼດ GitHub ບໍ່ສາມາດໃຊ້ໄດ້. ລອງໃໝ່ໃນພາຍຫຼັງ ຫຼືເລືອກຕິດຕັ້ງຈາກ ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "ເມນູຖືກບັນທຶກໄວ້, ແຕ່ເວລາແລ່ນບໍ່ໄດ້ຢືນຢັນການໂຫຼດທາງລັດຄືນໃໝ່.",
   "Could not start the pie menu preview.": "ບໍ່ສາມາດເລີ່ມການສະແດງຕົວຢ່າງເມນູ pie ໄດ້.",

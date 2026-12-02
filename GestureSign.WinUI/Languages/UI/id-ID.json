@@ -840,6 +840,7 @@
   "Download not available yet": "Unduhan belum tersedia",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Versi komponen ini belum ada di GitHub. Anda dapat menginstal ZIP lokal.",
   "Download unavailable": "Unduhan tidak tersedia",
+  "The previous pie menu did not exit. Close it and try again.": "Menu radial sebelumnya belum tertutup. Tutup menu itu lalu coba lagi.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Unduhan GitHub tidak tersedia. Coba lagi nanti atau pilih Instal dari ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Menu telah disimpan, tetapi runtime tidak mengonfirmasi pemuatan ulang pintasan.",
   "Could not start the pie menu preview.": "Tidak dapat memulai pratinjau menu pai.",

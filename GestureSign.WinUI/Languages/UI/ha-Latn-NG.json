@@ -840,6 +840,7 @@
   "Download not available yet": "Zazzagewar ba ta samuwa tukuna",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Wannan sigar bangaren baya kan GitHub tukuna. Kuna iya shigar da ZIP na gida.",
   "Download unavailable": "Babu saukewa",
+  "The previous pie menu did not exit. Close it and try again.": "Ba a rufe menu na da’ira na baya ba. Rufe shi sannan ka sake gwadawa.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Babu zazzagewar GitHub. A sake gwadawa daga baya ko zaɓi Shigar daga ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "An ajiye menus, amma lokacin aiki bai tabbatar da sake shigar da gajeriyar hanyar ba.",
   "Could not start the pie menu preview.": "An kasa fara samfotin menu na kek.",

@@ -840,6 +840,7 @@
   "Download not available yet": "Shkarkimi nuk ofrohet ende",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Ky version i komponentit nuk është ende në GitHub. Mund të instaloni ZIP lokal.",
   "Download unavailable": "Shkarkimi nuk ofrohet",
+  "The previous pie menu did not exit. Close it and try again.": "Menyja radiale e mëparshme nuk u mbyll. Mbylleni dhe provoni përsëri.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Shkarkimi i GitHub nuk është i disponueshëm. Provo sërish më vonë ose zgjidh Instalo nga ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Menytë u ruajtën, por koha e ekzekutimit nuk konfirmoi ringarkimin e shkurtores.",
   "Could not start the pie menu preview.": "Nuk mund të fillonte pamjen paraprake të menysë së byrekut.",

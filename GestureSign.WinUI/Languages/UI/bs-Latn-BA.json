@@ -840,6 +840,7 @@
   "Download not available yet": "Preuzimanje još nije dostupno",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Ova verzija komponente još nije na GitHubu. Možete instalirati lokalni ZIP.",
   "Download unavailable": "Preuzimanje nije dostupno",
+  "The previous pie menu did not exit. Close it and try again.": "Prethodni kružni meni nije zatvoren. Zatvorite ga i pokušajte ponovo.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub preuzimanje nije dostupno. Pokušajte ponovo kasnije ili odaberite Instaliraj iz ZIP-a.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Meniji su sačuvani, ali vrijeme izvođenja nije potvrdilo ponovno učitavanje prečice.",
   "Could not start the pie menu preview.": "Nije moguće pokrenuti pregled menija kolača.",

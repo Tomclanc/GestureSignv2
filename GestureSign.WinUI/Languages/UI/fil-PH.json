@@ -840,6 +840,7 @@
   "Download not available yet": "Hindi pa available ang pag-download",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Wala pa sa GitHub ang component version na ito. Maaari mong i-install ang lokal na ZIP.",
   "Download unavailable": "Hindi available ang pag-download",
+  "The previous pie menu did not exit. Close it and try again.": "Hindi nagsara ang dating pabilog na menu. Isara ito at subukan ulit.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Hindi available ang pag-download ng GitHub. Subukang muli sa ibang pagkakataon o piliin ang I-install mula sa ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Na-save ang mga menu, ngunit hindi nakumpirma ng runtime ang shortcut reload.",
   "Could not start the pie menu preview.": "Hindi masimulan ang preview ng menu ng pie.",

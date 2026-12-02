@@ -71,7 +71,7 @@ public sealed partial class MainWindow
         componentBackend.SelectedIndex = 0;
         content.Children.Add(componentBackend);
         content.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = .7,
-            Text = IntentText("CPU 版包含完整学习和 AI 否决，占用更小；NPU / GPU 版另含硬件加速。两版均需要对应架构的 .NET 10 Runtime。切换版本请先卸载组件，样本和模型会保留。", "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.") });
+            Text = IntentText("CPU 版包含完整学习和 AI 否决，占用更小；NPU / GPU 版另含硬件加速。两版均需要对应架构的 .NET 11 Runtime。切换版本请先卸载组件，样本和模型会保留。", "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.") });
         var installLocation = new ComboBox { Header = IntentText("AI 组件安装位置", "AI component location"), HorizontalAlignment = HorizontalAlignment.Stretch };
         installLocation.Items.Add(IntentText("用户数据目录（推荐）", "User data folder (recommended)"));
         if (!IsPackagedInstallation()) installLocation.Items.Add(IntentText("程序目录（便携版 / MSI）", "Application folder (portable / MSI)"));
@@ -349,6 +349,7 @@ public sealed partial class MainWindow
         void InstalledState()
         {
             bool installed = _intentComponent.Installed;
+            bool updateAvailable = installed && _intentComponent.UpdateAvailable;
             componentBackend.IsEnabled = !installed && !transfer;
             if (installed) componentBackend.SelectedIndex = _intentComponent.HardwareInstalled ? 1 : 0;
             hardware.Visibility = _intentComponent.HardwareInstalled ? Visibility.Visible : Visibility.Collapsed;
@@ -356,9 +357,10 @@ public sealed partial class MainWindow
             installLocation.IsEnabled = !installed && !transfer;
             installPath.Text = IntentComponentService.InstallDirectory;
             settings.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
-            installActions.Visibility = installed && !transfer ? Visibility.Collapsed : Visibility.Visible;
-            download.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
-            import.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
+            installActions.Visibility = installed && !updateAvailable && !transfer ? Visibility.Collapsed : Visibility.Visible;
+            download.Visibility = import.Visibility = installed && !updateAvailable ? Visibility.Collapsed : Visibility.Visible;
+            download.Content = updateAvailable ? T("更新组件", "Update component") :
+                IntentText("下载学习组件", "Download learning component");
             remove.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
             download.IsEnabled = import.IsEnabled = remove.IsEnabled = !transfer;
             status.Text = installed ? IntentText("学习组件已安装 · 独立更新，默认关闭", "Learning component installed · updated separately, disabled by default") : IntentText("尚未安装，可选下载后启用。", "Not installed. Download only if you want to use learning.");

@@ -840,6 +840,7 @@
   "Download not available yet": "Pobieranie nie jest jeszcze dostępne",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Ta wersja komponentu nie jest jeszcze dostępna w serwisie GitHub. Możesz zainstalować lokalny plik ZIP.",
   "Download unavailable": "Pobieranie niedostępne",
+  "The previous pie menu did not exit. Close it and try again.": "Poprzednie menu kołowe nie zostało zamknięte. Zamknij je i spróbuj ponownie.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Pobieranie z GitHub jest niedostępne. Spróbuj ponownie później lub wybierz opcję Zainstaluj z ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Menu zostały zapisane, ale środowisko wykonawcze nie potwierdziło ponownego załadowania skrótu.",
   "Could not start the pie menu preview.": "Nie można uruchomić podglądu menu kołowego.",

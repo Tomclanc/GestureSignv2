@@ -230,7 +230,7 @@
   "Template information unavailable": "Informazzjoni dwar il-mudell mhux disponibbli",
   "Candidate template unavailable": "Il-mudell tal-kandidat mhux disponibbli",
   "{0} fingers": "{0} swaba",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "Is-CPU jinkludi t-tagħlim u l-veto tal-AI b'download iżgħar. NPU / GPU żżid aċċelerazzjoni tal-ħardwer. It-tnejn jeħtieġu .NET 10 Runtime għall-arkitettura ta' tqabbil. Iddiżinstalla l-komponent biex taqleb il-verżjonijiet; kampjuni u mudelli huma ppreservati.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "Is-CPU jinkludi t-tagħlim u l-veto tal-AI b'download iżgħar. NPU / GPU żżid aċċelerazzjoni tal-ħardwer. It-tnejn jeħtieġu .NET 11 Runtime għall-arkitettura ta' tqabbil. Iddiżinstalla l-komponent biex taqleb il-verżjonijiet; kampjuni u mudelli huma ppreservati.",
   "Any": "Kwalunkwe",
   "Commands run in list order. Insert a delay between commands if needed.": "Il-kmandi jitħaddmu fl-ordni tal-lista. Tista’ żżid dewmien bejniethom.",
   "Set Command": "Ixxerred il-Kmand",

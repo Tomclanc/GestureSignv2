@@ -840,6 +840,7 @@
   "Download not available yet": "Letöltés még nem érhető el",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Ez az összetevő verzió még nem található meg a GitHubon. Telepítheti a helyi ZIP-t.",
   "Download unavailable": "Letöltés nem érhető el",
+  "The previous pie menu did not exit. Close it and try again.": "Az előző körmenü nem zárult be. Zárja be, majd próbálkozzon újra.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "A GitHub letöltése nem érhető el. Próbálja újra később, vagy válassza a Telepítés ZIP-ből lehetőséget.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "A menük el lettek mentve, de a futási idő nem erősítette meg a parancsikon újratöltését.",
   "Could not start the pie menu preview.": "Nem sikerült elindítani a torta menü előnézetét.",

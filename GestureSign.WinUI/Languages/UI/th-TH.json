@@ -840,6 +840,7 @@
   "Download not available yet": "การดาวน์โหลดยังไม่พร้อมใช้งาน",
   "This component version is not on GitHub yet. You can install the local ZIP.": "เวอร์ชันส่วนประกอบนี้ยังไม่มีบน GitHub คุณสามารถติดตั้ง ZIP ในเครื่องได้",
   "Download unavailable": "ดาวน์โหลดไม่ได้",
+  "The previous pie menu did not exit. Close it and try again.": "เมนูวงกลมเดิมยังไม่ปิด ให้ปิดเมนูแล้วลองอีกครั้ง",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "การดาวน์โหลด GitHub ไม่พร้อมใช้งาน ลองอีกครั้งในภายหลังหรือเลือกติดตั้งจาก ZIP",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "บันทึกเมนูแล้ว แต่รันไทม์ไม่ได้ยืนยันการโหลดทางลัดซ้ำ",
   "Could not start the pie menu preview.": "ไม่สามารถเริ่มดูตัวอย่างเมนูพายได้",

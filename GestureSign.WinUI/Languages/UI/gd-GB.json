@@ -840,6 +840,7 @@
   "Download not available yet": "Chan eil an luchdachadh sìos ri fhaighinn fhathast",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Chan eil an dreach co-phàirteach seo air GitHub fhathast. Faodaidh tu am faidhle ZIP ionadail a stàladh.",
   "Download unavailable": "Luchdaich sìos nach eil ri fhaighinn",
+  "The previous pie menu did not exit. Close it and try again.": "Cha do dhùin an clàr-taice cruinn roimhe. Dùin e agus feuch ris a-rithist.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Chan eil an luchdachadh sìos GitHub ri fhaighinn. Feuch ris a-rithist nas fhaide air adhart no tagh Stàlaich bho ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Chaidh clàran-bìdh a shàbhaladh, ach cha do dhearbh an ùine ruith an ath-ghoirid ath-luchdachadh.",
   "Could not start the pie menu preview.": "Cha b' urrainn dhuinn ro-shealladh a' chlàr-taice pie a thòiseachadh.",

@@ -6,7 +6,6 @@ using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -38,7 +37,7 @@ namespace GestureSign.Updater
 
         private static void RelaunchFromTemp(string[] args)
         {
-            var source = Assembly.GetExecutingAssembly().Location;
+            var source = Environment.ProcessPath ?? throw new InvalidOperationException("Unable to locate the updater executable.");
             var target = Path.Combine(Path.GetTempPath(), $"GestureSignV2-Updater-{Guid.NewGuid():N}.exe");
             File.Copy(source, target, true);
             var forwarded = args.Concat(new[] { "--from-temp" }).Select(QuoteArgument);

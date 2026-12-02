@@ -33,9 +33,11 @@ var root = Path.Combine(Path.GetTempPath(), "GestureSign-multitouch-" + Guid.New
 Directory.CreateDirectory(root);
 var gestures = new JsonArray();
 var factory = typeof(LegacyDataStore).GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, null, [typeof(JsonArray), typeof(JsonArray), typeof(string)], null)!;
-var store = (LegacyDataStore)factory.Invoke([new JsonArray(), gestures, root]);
+var actionsRoot = new JsonArray();
+var store = (LegacyDataStore)factory.Invoke([actionsRoot, gestures, root]);
 void Set(string property, string value) => typeof(LegacyDataStore).GetProperty(property)!.SetValue(store, value);
 Set("RoamingPath", root); Set("LocalPath", root); Set("GesturesPath", Path.Combine(root, "Gestures.gest"));
+Set("ActionsPath", Path.Combine(root, "Actions.gsa"));
 store.AddGestureFromPointPatterns("Opposing fingers", captured);
 var serialized = JsonNode.Parse(File.ReadAllText(store.GesturesPath!))!.AsArray()[0]!["PointPatterns"]![0]!["Points"]!.AsArray();
 Check(serialized.Count == 2 && serialized[0]![0]!.GetValue<string>() == "200, 100" && serialized[1]![0]!.GetValue<string>() == "400, 100", "Saved configuration orders both real starts by position");
@@ -158,6 +160,38 @@ var mouseSource = File.ReadAllText(Path.Combine(repo, "GestureSign.CorePlugins/M
 Check(mouseSource.IndexOf("MoveCursor(referencePoint, _settings.MoveDurationMilliseconds)", StringComparison.Ordinal) < mouseSource.IndexOf("clickMethod.Invoke(simulator.Mouse, null)", StringComparison.Ordinal), "Move cursor occurs before sending the mouse button action");
 var windowSource = File.ReadAllText(Path.Combine(repo, "GestureSign.WinUI/MainWindow.xaml.cs"));
 var drawSource = windowSource[windowSource.IndexOf("private async Task DrawGestureAsync(")..windowSource.IndexOf("private FrameworkElement NewInlineGestureDrawingPanel")];
-Check(!drawSource.Contains("AddGestureFromPoints(") && drawSource.Contains("UpdateGesturePointPatterns("), "Standalone drawing saves actual point patterns, not replicated templates");
-Check(drawSource.Contains("recognitionDisabled == false") && drawSource.Contains("finally") && drawSource.Contains("if (restoreRecognition)"), "Drawing restores recognition only when it paused an enabled daemon");
+Check(!drawSource.Contains("AddGestureFromPoints(") && drawSource.Contains("SaveGestureDefinition(") &&
+      drawSource.Contains("SaveGestureStagesForAction("), "Standalone drawing saves captured stages, not replicated templates");
+var editorSource = File.ReadAllText(Path.Combine(repo, "GestureSign.WinUI/MainWindow.ClassicGestureEditor.cs"));
+Check(editorSource.Contains("ReferenceEquals(_pendingTrainingStatus, status)") && editorSource.Contains("await StopEditorTrainingAsync()"),
+    "Closing or switching pages stops the editor's own recognition session");
+Check(editorSource.Contains("drawingAborted: ResumeAfterLocalDrawing") && editorSource.Contains("localDrawing = false"),
+    "A canceled or empty local gesture lets raw capture resume");
+var classicApp = new JsonObject { ["Name"] = "Classic test", ["Actions"] = new JsonArray() };
+actionsRoot.Add(classicApp);
+store.AddAction(new LegacyApplication { Source = classicApp }, "New Action", "", initialCommandName: "No Command");
+var persistedDraft = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "Actions.gsa")))!;
+var draft = persistedDraft[0]!["Actions"]![0]!;
+Check(draft["GestureName"]!.GetValue<string>() == "" && draft["Commands"]!.AsArray().Count == 1 &&
+      draft["Commands"]![0]!["PluginClass"]!.GetValue<string>() == "",
+    "Classic add persists one unbound command with an empty gesture");
+store.AddGestureFromPointPatterns("Other gesture", captured);
+var other = new LegacyGesture { Name = "Other gesture", Source = gestures.Last()!.AsObject() };
+var bound = classicApp["Actions"]![0]!.AsObject();
+bound["GestureName"] = other.Name;
+actionsRoot.Add(new JsonObject { ["Type"] = "忽略", ["Name"] = other.Name, ["IgnoredGesture"] = other.Name });
+store.SaveGestureDefinition(gesture, null, other);
+Check(bound["GestureName"]!.GetValue<string>() == gesture.Name &&
+      actionsRoot[1]!["IgnoredGesture"]!.GetValue<string>() == gesture.Name &&
+      !gestures.Any(item => item!["Name"]!.GetValue<string>() == other.Name),
+    "Classic retraining transfers action and ignore references before removing the duplicate");
+Check(LegacyDataStore.ReadGestureStages(gesture).Single().Count == 2,
+    "Classic preview reads every finger path after a reference merge");
+var existingTrace = gesture.Source["PointPatterns"]!.ToJsonString();
+var addedName = store.AddGestureFromStages("  Opposing fingers  ", [captured]);
+var savedGestures = JsonNode.Parse(File.ReadAllText(store.GesturesPath!))!.AsArray();
+Check(addedName == "Opposing fingers 2" &&
+      savedGestures.Any(entry => entry!["Name"]!.GetValue<string>() == addedName) &&
+      gesture.Source["PointPatterns"]!.ToJsonString() == existingTrace,
+    "Naming a newly drawn gesture after an existing one saves a distinct library entry");
 Console.WriteLine($"PASS: {checks} multitouch drawing, persistence and first-finger right-click checks");

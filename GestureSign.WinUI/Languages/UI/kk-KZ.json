@@ -840,6 +840,7 @@
   "Download not available yet": "Жүктеп алу әлі қолжетімді емес",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Бұл компонент нұсқасы әлі GitHub жүйесінде жоқ. Жергілікті ZIP файлын орнатуға болады.",
   "Download unavailable": "Жүктеп алу мүмкін емес",
+  "The previous pie menu did not exit. Close it and try again.": "Алдыңғы дөңгелек мәзір жабылмады. Оны жауып, әрекетті қайталап көріңіз.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub жүктеп алу қолжетімсіз. Әрекетті кейінірек қайталаңыз немесе ZIP файлынан орнатуды таңдаңыз.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Мәзірлер сақталды, бірақ орындалу уақыты таңбашаны қайта жүктеуді растамады.",
   "Could not start the pie menu preview.": "Дөңгелек мәзірді алдын ала қарауды бастау мүмкін болмады.",

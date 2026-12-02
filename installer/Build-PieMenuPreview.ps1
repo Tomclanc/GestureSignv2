@@ -29,6 +29,11 @@ $artifacts = foreach($arch in @('x64','arm64')) {
     foreach($name in @('GestureSignV2.PieMenu.exe','GestureSignV2.PieMenu.dll','App.xbf','GestureSignV2.PieMenu.pri','WindowsInput.dll','KandoWeb/renderer.js','KandoWeb/catalog.json','KandoWeb/locales/en/translation.json','KandoWeb/windows-key-codes.json','KandoWeb/native-icons.zip','EditorAssets/PieMenu.ico','EditorAssets/PieMenu.png','EditorAssets/editor-strings.json')) {
         if (!(Test-Path -LiteralPath (Join-Path $payload $name))) { throw "$arch package missing $name" }
     }
+    $runtime = (Get-Content -LiteralPath (Join-Path $payload 'GestureSignV2.PieMenu.runtimeconfig.json') -Raw | ConvertFrom-Json).runtimeOptions
+    $coreRuntime = @($runtime.framework) + @($runtime.frameworks) | Where-Object name -eq 'Microsoft.NETCore.App'
+    if ($runtime.tfm -ne 'net11.0' -or !$coreRuntime -or ([version]$coreRuntime.version).Major -ne 11) {
+        throw "$arch Pie Menu must use the shared .NET 11 runtime."
+    }
     if ($ShareHostAssemblies) {
         # WinRT.Runtime is required by the module initializer before Main.
         Compress-ShareableAssemblies $payload 'GestureSignV2.PieMenu.deps.json' @(

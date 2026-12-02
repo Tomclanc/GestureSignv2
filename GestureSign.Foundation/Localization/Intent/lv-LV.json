@@ -230,7 +230,7 @@
   "Template information unavailable": "Informācija par veidni nav pieejama",
   "Candidate template unavailable": "Kandidāta veidne nav pieejama",
   "{0} fingers": "{0} pirksti",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU ietver mācīšanās un AI veto ar mazāku lejupielādi. NPU / GPU pievieno aparatūras paātrinājumu. Abiem ir nepieciešams .NET 10 Runtime atbilstības arhitektūrai. Atinstalējiet komponentu, lai pārslēgtu versijas; paraugi un modeļi tiek saglabāti.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU ietver mācīšanās un AI veto ar mazāku lejupielādi. NPU / GPU pievieno aparatūras paātrinājumu. Abiem ir nepieciešams .NET 11 Runtime atbilstības arhitektūrai. Atinstalējiet komponentu, lai pārslēgtu versijas; paraugi un modeļi tiek saglabāti.",
   "Any": "Jebkura",
   "Commands run in list order. Insert a delay between commands if needed.": "Komandas izpilda saraksta secībā. Starp tām var ievietot aizkavi.",
   "Set Command": "Iestatīt komandu",

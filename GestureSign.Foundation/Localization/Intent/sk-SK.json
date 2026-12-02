@@ -230,7 +230,7 @@
   "Template information unavailable": "Informácie o šablóne nie sú k dispozícii",
   "Candidate template unavailable": "Šablóna kandidáta nie je k dispozícii",
   "{0} fingers": "Prsty {0}",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU obsahuje učenie a AI veto s menším stiahnutím. NPU / GPU pridáva hardvérovú akceleráciu. Oba vyžadujú .NET 10 Runtime pre zodpovedajúcu architektúru. Ak chcete zmeniť verzie, odinštalujte komponent; vzorky a modely sú zachované.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU obsahuje učenie a AI veto s menším stiahnutím. NPU / GPU pridáva hardvérovú akceleráciu. Oba vyžadujú .NET 11 Runtime pre zodpovedajúcu architektúru. Ak chcete zmeniť verzie, odinštalujte komponent; vzorky a modely sú zachované.",
   "Any": "Ľubovoľné",
   "Commands run in list order. Insert a delay between commands if needed.": "Príkazy sa vykonávajú v poradí zoznamu. Medzi ne môžete vložiť oneskorenie.",
   "Set Command": "Nastaviť príkaz",

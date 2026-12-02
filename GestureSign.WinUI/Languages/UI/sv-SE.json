@@ -840,6 +840,7 @@
   "Download not available yet": "Nedladdning är inte tillgänglig ännu",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Denna komponentversion finns inte på GitHub ännu. Du kan installera den lokala ZIP.",
   "Download unavailable": "Nedladdning är inte tillgänglig",
+  "The previous pie menu did not exit. Close it and try again.": "Den tidigare cirkelmenyn stängdes inte. Stäng den och försök igen.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub-nedladdningen är inte tillgänglig. Försök igen senare eller välj Installera från ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Menyerna sparades, men körtiden bekräftade inte genvägsladdningen.",
   "Could not start the pie menu preview.": "Det gick inte att starta förhandsgranskningen av pajmenyn.",

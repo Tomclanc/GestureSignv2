@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -153,13 +154,18 @@ public sealed partial class MainWindow
         await Task.CompletedTask;
     }
 
-    private async Task StopEditorTrainingAsync()
+    private Task _editorTrainingStop = Task.CompletedTask;
+
+    private Task StopEditorTrainingAsync()
     {
-        if (!_trainingPipeServer.IsRunning) return;
-        _trainingPipeServer.Stop();
-        _pendingTrainingInput = null; _pendingTrainingStatus = null;
-        _pendingTrainingPreview = null; _pendingTrainingGestureName = null;
-        await NotifyDaemonAsync(DaemonCommand.StopTraining);
+        if (_trainingPipeServer.IsRunning)
+        {
+            _trainingPipeServer.Stop();
+            _pendingTrainingInput = null; _pendingTrainingStatus = null;
+            _pendingTrainingPreview = null; _pendingTrainingGestureName = null;
+            _editorTrainingStop = NotifyDaemonAsync(DaemonCommand.StopTraining);
+        }
+        return _editorTrainingStop;
     }
 
     private async Task AddActionAsync(LegacyApplication? app)
@@ -170,485 +176,148 @@ public sealed partial class MainWindow
             return;
         }
 
-        var name = new TextBox { PlaceholderText = T("动作名称", "Action name"), Text = T("新动作", "New Action") + " " + DateTime.Now.ToString("HHmmssfff") };
-        var gesture = new TextBox { PlaceholderText = T("手势名称，例如 3Right", "Gesture name, for example 3Right"), Margin = new Thickness(0, 8, 0, 0) };
-        var continuousGestureJson = new TextBox();
-        var deviceSelector = NewActionDeviceSelector(0);
-        var mouseGestureButton = NewActionMouseGestureButton(0);
-        BindActionMouseGestureDevice(mouseGestureButton, deviceSelector);
-        var mouseHotkey = NewMouseCombinationPicker(0);
-        mouseHotkey.SelectionChanged += (_, _) => { if (mouseHotkey.SelectedIndex > 0) deviceSelector.Mouse.IsChecked = true; };
-        var inputSummary = new TextBlock { Text = T("绘制时自动识别输入；可在高级选项修改。", "Input is detected while drawing; adjust it in Advanced options."), TextWrapping = TextWrapping.Wrap };
-        void ApplyDetectedInput(int device, int button)
-        {
-            if (device == 0) return;
-            if ((device & 4) == 0) button = 0;
-            deviceSelector.TouchScreen.IsChecked = (device & 1) != 0;
-            deviceSelector.TouchPad.IsChecked = (device & 2) != 0;
-            deviceSelector.Mouse.IsChecked = (device & 4) != 0;
-            deviceSelector.Pen.IsChecked = (device & 8) != 0;
-            mouseGestureButton.SelectedIndex = button switch { 1048576 => 1, 4194304 => 2, 2097152 => 3, _ => 0 };
-            inputSummary.Text = device switch {
-                1 => T("已识别：触摸屏", "Detected: touchscreen"),
-                2 => T("已识别：触控板", "Detected: touchpad"),
-                8 => T("已识别：手写笔", "Detected: pen"),
-                4 => T("已识别：鼠标", "Detected: mouse"),
-                _ => T("鼠标或触控板指针：如需准确识别触控板，请使用录制按钮。", "Mouse or touchpad pointer: use Record for precise touchpad detection.")
-            };
-            if (button != 0) inputSummary.Text += " · " + ActionMouseGestureButtonText(button) + " · " + T("保存时启用此鼠标按键识别", "Enable this mouse button for recognition when saved");
-        }
-        var drawnPointPatterns = new List<List<(double X, double Y)>>();
-        GestureTrainingRecording? recording = null;
-        var drawPanel = NewInlineGestureDrawingPanel(drawnPointPatterns, out var showRecordedGesture, out var clearGestureButton, inputDetected: (device, button) =>
-        {
-            recording = null;
-            ApplyDetectedInput(device, button);
-        });
-        var stagePicker = NewGestureStagePicker();
-        var trainingStatus = new TextBlock { Text = T("可以直接绘制单指或多指图案，也可以用触控板录制真实轨迹。", "Draw a single- or multi-finger pattern, or record real strokes using the touchpad."), Opacity = 0.68, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
-        var trainByTouchpad = NewPillButton(T("用触控板或触控录制", "Record with touchpad or touchscreen"), false);
-        clearGestureButton.Click += async (_, _) =>
-        {
-            recording = null;
-            if (!_trainingPipeServer.IsRunning) return;
-            await StopEditorTrainingAsync();
-            trainingStatus.Text = T("已取消录制。", "Recording canceled.");
-        };
-        trainByTouchpad.Click += async (_, _) =>
-        {
-            if (_trainingPipeServer.IsRunning) return;
-            var gestureName = ResolveGestureName(gesture, name.Text);
-            SetGestureText(gesture, gestureName);
-            _pendingTrainingInput = ApplyDetectedInput;
-            await StartGestureTrainingForNameAsync(gestureName, stagePicker.SelectedIndex + 1, trainingStatus, result =>
-            {
-                recording = result;
-                showRecordedGesture(result.Stages[0]);
-                drawnPointPatterns.Clear();
-            });
-        };
-        var suggestedCommandKey = "Send Hotkey";
-        var suggestedCommandLabel = DisplayName(suggestedCommandKey);
-        var commandName = new TextBox { PlaceholderText = T("命令名称", "Command name"), Text = suggestedCommandLabel, Margin = new Thickness(0, 8, 0, 0) };
-        var commandPlugin = new ComboBox { Margin = new Thickness(0, 8, 0, 0), SelectedIndex = 0 };
-        AddPluginItems(commandPlugin);
-        var commandPluginDescription = NewPluginDescriptionTextBlock();
-        var commandPluginClass = new TextBox { PlaceholderText = T("自定义插件类名", "Custom plugin class name"), Text = PluginClassFromIndex(0), Margin = new Thickness(0, 8, 0, 0) };
-        var commandSettings = new TextBox { PlaceholderText = T("命令设置 JSON，可留空", "Command settings JSON (optional)"), Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
-        var commandHotkey = NewHotKeyCommandEditor(commandSettings, "");
-        var commandAppPicker = NewCommandAppPicker(commandPlugin, commandPluginClass, commandSettings);
-        var commandTypedSettings = NewTypedCommandSettingsEditor(commandPluginClass, commandSettings);
-        var commandPreview = NewCardPanel(6);
-        void RefreshCommandPreview()
-        {
-            commandPreview.Children.Clear();
-            var pluginClassValue = commandPluginClass.Text.Trim();
-            var commandTitle = string.IsNullOrWhiteSpace(commandName.Text)
-                ? PluginName(pluginClassValue)
-                : DisplayName(commandName.Text);
-            var commandSubtitle = CommandPreviewText(pluginClassValue, commandSettings.Text);
-            commandPreview.Children.Add(NewListRow(commandTitle, commandSubtitle, null));
-        }
-        void UpdateCommandEditor()
-        {
-            var pluginClassValue = PluginClassFromIndex(commandPlugin.SelectedIndex);
-            commandPluginClass.Text = pluginClassValue;
-            if (!pluginClassValue.Contains("HotKey", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(commandSettings.Text))
-                commandSettings.Text = PluginSettingsTemplate(pluginClassValue);
-            UpdateCommandEditorVisibility(pluginClassValue, commandPluginClass, commandHotkey, commandSettings, commandAppPicker);
-            UpdatePluginDescription(commandPluginDescription, pluginClassValue);
-            UpdateTypedCommandSettingsEditor(commandTypedSettings, pluginClassValue, commandSettings.Text);
-            RefreshCommandPreview();
-        }
-        commandPlugin.SelectionChanged += (_, _) =>
-        {
-            var pluginClassValue = PluginClassFromIndex(commandPlugin.SelectedIndex);
-            commandPluginClass.Text = pluginClassValue;
-            commandSettings.Text = pluginClassValue.Contains("HotKey", StringComparison.OrdinalIgnoreCase) ? "" : PluginSettingsTemplate(pluginClassValue);
-            UpdateDefaultCommandName(commandName, pluginClassValue);
-            UpdateCommandEditorVisibility(pluginClassValue, commandPluginClass, commandHotkey, commandSettings, commandAppPicker);
-            UpdatePluginDescription(commandPluginDescription, pluginClassValue);
-            UpdateTypedCommandSettingsEditor(commandTypedSettings, pluginClassValue, commandSettings.Text);
-            RefreshCommandPreview();
-        };
-        commandName.TextChanged += (_, _) => RefreshCommandPreview();
-        commandPluginClass.TextChanged += (_, _) =>
-        {
-            UpdateCommandEditorVisibility(commandPluginClass.Text, commandPluginClass, commandHotkey, commandSettings, commandAppPicker);
-            UpdatePluginDescription(commandPluginDescription, commandPluginClass.Text);
-            UpdateTypedCommandSettingsEditor(commandTypedSettings, commandPluginClass.Text, commandSettings.Text);
-            RefreshCommandPreview();
-        };
-        commandSettings.TextChanged += (_, _) => RefreshCommandPreview();
-        var panel = NewCardPanel(8);
-        // Fixed width: expanding "Advanced options" must not resize the dialog.
-        panel.Width = ActionDialogContentWidth;
-        var advanced = NewCardPanel(8);
-        advanced.Children.Add(name);
-        advanced.Children.Add(gesture);
-        advanced.Children.Add(NewGesturePickerRow(
-            gesture,
-            selectedGesture =>
-            {
-                recording = null;
-                showRecordedGesture(selectedGesture.PointPatterns);
-                drawnPointPatterns.Clear();
-            },
-            () =>
-            {
-                recording = null;
-                showRecordedGesture(Array.Empty<IReadOnlyList<(double X, double Y)>>());
-                drawnPointPatterns.Clear();
-            }));
-        panel.Children.Add(new TextBlock { Text = T("1. 手势：直接在下面画", "1. Gesture: draw below"), Opacity = 0.68, Margin = new Thickness(0, 12, 0, 6) });
-        panel.Children.Add(drawPanel);
-        panel.Children.Add(inputSummary);
-        panel.Children.Add(NewContinuousGestureEditor(continuousGestureJson));
-        panel.Children.Add(stagePicker);
-        panel.Children.Add(NewGestureControlRow(clearGestureButton, trainByTouchpad));
-        panel.Children.Add(trainingStatus);
-        advanced.Children.Add(deviceSelector.Content);
-        advanced.Children.Add(NewMouseCombinationField(mouseHotkey, mouseGestureButton));
-        advanced.Children.Add(NewDialogField(IntentText("绘制手势使用的鼠标按键", "Mouse button for drawing gestures"), IntentText("按住所选按键并绘制手势后执行；任意表示不限制启动按键。", "Hold the selected button and draw a gesture to execute. Any allows every enabled start button."), mouseGestureButton));
-        panel.Children.Add(new TextBlock { Text = T("2. 命令：选择要执行的操作", "2. Command: choose an action"), Opacity = 0.68, Margin = new Thickness(0, 16, 0, 0) });
-        advanced.Children.Add(commandName);
-        var presets = new ComboBox { Header = T("常用命令", "Common commands"), HorizontalAlignment = HorizontalAlignment.Stretch };
-        var presetKeys = new[] { "Custom command", "Go Back", "Close Tab", "Copy", "Paste" };
-        presets.Items.Add(T("自定义命令", presetKeys[0]));
-        foreach (var key in presetKeys.Skip(1)) presets.Items.Add(DisplayName(key));
-        presets.SelectedIndex = 0;
-        presets.SelectionChanged += (_, _) =>
-        {
-            var keys = presets.SelectedIndex switch { 1 => new[] { 18, 37 }, 2 => new[] { 17, 87 }, 3 => new[] { 17, 67 }, 4 => new[] { 17, 86 }, _ => Array.Empty<int>() };
-            if (keys.Length == 0) return;
-            commandPlugin.SelectedIndex = 0;
-            suggestedCommandKey = presetKeys[presets.SelectedIndex];
-            suggestedCommandLabel = DisplayName(suggestedCommandKey);
-            commandName.Text = suggestedCommandLabel;
-            commandSettings.Text = System.Text.Json.JsonSerializer.Serialize(new { ModifierKeyCodes = new[] { keys[0] }, KeyCode = new[] { keys[1] }, Alt = keys[0] == 18, Control = keys[0] == 17 });
-        };
-        panel.Children.Add(presets);
-        panel.Children.Add(commandPlugin);
-        panel.Children.Add(commandPluginDescription);
-        advanced.Children.Add(commandPluginClass);
-        panel.Children.Add(commandHotkey);
-        panel.Children.Add(commandAppPicker);
-        panel.Children.Add(commandTypedSettings);
-        advanced.Children.Add(commandSettings);
-        panel.Children.Add(commandPreview);
-        UpdateCommandEditor();
-        panel.Children.Add(new Expander { Header = T("高级选项", "Advanced options"), Content = advanced, IsExpanded = false, HorizontalAlignment = HorizontalAlignment.Stretch });
-        var scrollOffsetsBeforeDialog = CaptureActionsPageScrollOffsets(PageHost);
-        var mainScrollOffsetBeforeDialog = MainContentScrollViewer.VerticalOffset;
-        bool accepted;
-        var validation = new TextBlock { TextWrapping = TextWrapping.Wrap };
-        panel.Children.Add(validation);
-        bool ValidateNewAction()
-        {
-            if (_trainingPipeServer.IsRunning)
-            { validation.Text = T("请先完成或清除当前录制。", "Finish or clear the recording first."); return false; }
-            CommitSelectedAppCommandChoice(commandAppPicker, commandPlugin, commandPluginClass, commandSettings);
-            if (!drawnPointPatterns.Any(stroke => stroke.Count >= 2) && string.IsNullOrWhiteSpace(ResolveGestureName(gesture, "")) && mouseHotkey.SelectedIndex <= 0 && string.IsNullOrWhiteSpace(continuousGestureJson.Text))
-            { validation.Text = T("请先画一个手势。", "Draw a gesture first."); return false; }
-            if (!ShouldCreateCommand(commandPluginClass.Text, commandSettings.Text))
-            { validation.Text = T("请选择命令，或录入快捷键。", "Choose a command or record a shortcut."); return false; }
-            if (GetIgnoredActionDevices(deviceSelector) == ActionDeviceAll)
-            { validation.Text = T("请至少选择一种输入设备。", "Select at least one input device."); return false; }
-            return true;
-        }
-        try { accepted = await ConfirmDialogAsync(F("给 {0} 添加动作", "Add an action to {0}", ApplicationDisplayName(app)), panel, T("添加", "Add"), ValidateNewAction); }
-        finally { await StopEditorTrainingAsync(); }
-        if (!accepted) return;
-        if (deviceSelector.Mouse.IsChecked == true && ActionMouseGestureButtonValue(mouseGestureButton) != 0)
-        {
-            _legacyData.UpdateOption("DrawingButton", (_legacyData.Options.DrawingButton | ActionMouseGestureButtonValue(mouseGestureButton)).ToString(CultureInfo.InvariantCulture));
-            await NotifyDaemonAsync(DaemonCommand.LoadConfiguration);
-        }
-
-        CommitSelectedAppCommandChoice(commandAppPicker, commandPlugin, commandPluginClass, commandSettings);
-
-        var validDrawnPointPatterns = drawnPointPatterns
-            .Where(pattern => pattern.Count > 0)
-            .Cast<IReadOnlyList<(double X, double Y)>>()
-            .ToList();
-        if (recording is not null || validDrawnPointPatterns.Any(pattern => pattern.Count >= 2))
-        {
-            var gestureName = ResolveGestureName(gesture, name.Text);
-            gestureName = _legacyData.SaveGestureStagesForAction(gestureName, null, recording?.Stages ?? [validDrawnPointPatterns]);
-            SetGestureText(gesture, gestureName);
-            _legacyData = LegacyDataStore.Load();
-        }
-
-        var finalGestureName = ResolveGestureName(gesture, "");
-        if (string.IsNullOrWhiteSpace(finalGestureName) && mouseHotkey.SelectedIndex <= 0 && string.IsNullOrWhiteSpace(continuousGestureJson.Text))
-        {
-            await ShowInfoDialog(T("缺少手势", "No gesture selected"), T("请先选择、输入或绘制一个手势。", "Select, enter or draw a gesture first."));
-            return;
-        }
-        SetGestureText(gesture, finalGestureName);
-
-        var ignoredDevices = GetIgnoredActionDevices(deviceSelector);
-        if (ignoredDevices == ActionDeviceAll)
-        {
-            await ShowInfoDialog(T("请选择触发设备", "Select an input device"), T("至少选择一种可以触发这个动作的输入设备。", "Select at least one input device to trigger this action."));
-            return;
-        }
-
-        var targetApp = FindMatchingApplication(app);
-        if (targetApp is null)
-        {
-            await ShowInfoDialog(T("程序分组已变化", "Application group changed"), T("刚才录制手势后配置已刷新，请重新打开该分组再添加动作。", "The configuration refreshed after recording. Reopen this group before adding the action."));
-            ReloadData();
-            return;
-        }
-
-        var actionName = name.Text;
-        var gestureNameValue = finalGestureName;
-        var commandPluginClassValue = commandPluginClass.Text.Trim();
-        var commandSettingsValue = commandSettings.Text;
-        var addInitialCommand = ShouldCreateCommand(commandPluginClassValue, commandSettingsValue);
-        _legacyData.AddAction(targetApp, name.Text, finalGestureName, ignoredDevices, ActionMouseGestureButtonValue(mouseGestureButton), MouseActionValue(mouseHotkey.SelectedIndex), continuousGestureJson.Text);
-        if (addInitialCommand)
-        {
-            _legacyData = LegacyDataStore.Load();
-            targetApp = FindMatchingApplication(app);
-            var createdAction = targetApp?.Actions.LastOrDefault(candidate =>
-                string.Equals(candidate.Name, actionName, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(candidate.GestureName, gestureNameValue, StringComparison.OrdinalIgnoreCase));
-            if (createdAction is not null)
-                _legacyData.AddCommand(createdAction,
-                    commandName.Text == suggestedCommandLabel ? suggestedCommandKey : commandName.Text,
-                    commandPluginClassValue, commandSettingsValue);
-        }
-        _ = NotifyDaemonAsync(DaemonCommand.LoadApplications);
-        if (validDrawnPointPatterns.Any(pattern => pattern.Count >= 2))
-            _ = NotifyDaemonAsync(DaemonCommand.LoadGestures);
-        ReloadActionDataOnly(scrollOffsetsBeforeDialog, mainScrollOffsetBeforeDialog);
+        _legacyData.AddAction(app, "New Action", "", initialCommandName: "No Command");
+        ReloadActionDataOnly();
     }
 
-    // ContentDialog's default maximum width (548) minus its 24 px side padding.
     private const double ActionDialogContentWidth = 500;
 
     private async Task EditActionAsync(LegacyAction action)
     {
-        var originalApp = FindApplicationForAction(action);
-        var originalActionIndex = originalApp?.Actions.ToList().FindIndex(candidate => ReferenceEquals(candidate.Source, action.Source)) ?? -1;
         var displayName = DisplayName(action.Name);
         var name = new TextBox { PlaceholderText = T("动作名称", "Action name"), Text = displayName };
-        var gesture = new TextBox { PlaceholderText = T("手势名称", "Gesture name"), Margin = new Thickness(0, 8, 0, 0) };
-        SetGestureText(gesture, action.GestureName);
-        var condition = new TextBox { PlaceholderText = T("触发条件，可留空", "Trigger condition (optional)"), Text = action.Condition, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
-        var enabled = new CheckBox { Content = T("启用", "Enable"), IsChecked = action.IsEnabled };
-        var activateWindow = new CheckBox { Content = T("执行前激活目标窗口", "Activate the target window before execution"), IsChecked = action.ActivateWindow };
+        var originalGesture = _legacyData.Gestures.FirstOrDefault(item =>
+            string.Equals(item.Name, action.GestureName, StringComparison.OrdinalIgnoreCase));
+        var condition = NewActionTriggerConditionEditor(action.Condition, out var readCondition);
+        var activateWindow = new ToggleSwitch { IsOn = action.ActivateWindow, HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 0 };
         var mouseHotkey = NewMouseCombinationPicker(action.MouseHotkey);
         var deviceSelector = NewActionDeviceSelector(action.IgnoredDevices);
         var mouseGestureButton = NewActionMouseGestureButton(action.MouseGestureButton);
         BindActionMouseGestureDevice(mouseGestureButton, deviceSelector);
         mouseHotkey.SelectionChanged += (_, _) => { if (mouseHotkey.SelectedIndex > 0) deviceSelector.Mouse.IsChecked = true; };
         var hotkeyJson = new TextBox { Text = action.HotkeyJson };
-        var hotkeyRecorder = NewHotKeyRecorderWithClear(hotkeyJson, action.HotkeyJson, usesArrayKeyCode: false);
-        var continuousGestureJson = new TextBox { PlaceholderText = T("连续手势 JSON，可留空", "Continuous gesture JSON (optional)"), Text = action.ContinuousGestureJson, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, MinHeight = 64 };
-        var inputSummary = new TextBlock { Text = T("绘制时自动识别输入；可在高级选项修改。", "Input is detected while drawing; adjust it in Advanced options."), TextWrapping = TextWrapping.Wrap };
-        void ApplyDetectedInput(int device, int button)
-        {
-            if (device == 0) return;
-            if ((device & 4) == 0) button = 0;
-            deviceSelector.TouchScreen.IsChecked = (device & 1) != 0;
-            deviceSelector.TouchPad.IsChecked = (device & 2) != 0;
-            deviceSelector.Mouse.IsChecked = (device & 4) != 0;
-            deviceSelector.Pen.IsChecked = (device & 8) != 0;
-            mouseGestureButton.SelectedIndex = button switch { 1048576 => 1, 4194304 => 2, 2097152 => 3, _ => 0 };
-            inputSummary.Text = device switch {
-                1 => T("已识别：触摸屏", "Detected: touchscreen"),
-                2 => T("已识别：触控板", "Detected: touchpad"),
-                8 => T("已识别：手写笔", "Detected: pen"),
-                4 => T("已识别：鼠标", "Detected: mouse"),
-                _ => T("鼠标或触控板指针：如需准确识别触控板，请使用录制按钮。", "Mouse or touchpad pointer: use Record for precise touchpad detection.")
-            };
-            if (button != 0) inputSummary.Text += " · " + ActionMouseGestureButtonText(button) + " · " + T("保存时启用此鼠标按键识别", "Enable this mouse button for recognition when saved");
-        }
-        var drawnPointPatterns = new List<List<(double X, double Y)>>();
-        GestureTrainingRecording? recording = null;
-        var drawPanel = NewInlineGestureDrawingPanel(drawnPointPatterns, out var showRecordedGesture, out var clearGestureButton, inputDetected: (device, button) =>
-        {
-            recording = null;
-            ApplyDetectedInput(device, button);
-        });
-        var stagePicker = NewGestureStagePicker();
-        var trainingStatus = new TextBlock { Text = T("触控板或触控录制会使用后台识别服务捕捉真实多指轨迹。", "Touchpad and touchscreen recording use the background recognition service to capture real multi-finger strokes."), Opacity = 0.68, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
-        var trainByTouchpad = NewPillButton(T("用触控板或触控录制", "Record with touchpad or touchscreen"), false);
-        clearGestureButton.Click += async (_, _) =>
-        {
-            recording = null;
-            if (!_trainingPipeServer.IsRunning) return;
-            await StopEditorTrainingAsync();
-            trainingStatus.Text = T("已取消录制。", "Recording canceled.");
-        };
-        trainByTouchpad.Click += async (_, _) =>
-        {
-            if (_trainingPipeServer.IsRunning) return;
-            var gestureName = ResolveGestureName(gesture, name.Text);
-            SetGestureText(gesture, gestureName);
-            _pendingTrainingInput = ApplyDetectedInput;
-            await StartGestureTrainingForNameAsync(gestureName, stagePicker.SelectedIndex + 1, trainingStatus, result =>
-            {
-                recording = result;
-                showRecordedGesture(result.Stages[0]);
-                drawnPointPatterns.Clear();
-            });
-        };
-        var panel = NewCardPanel(8);
-        // Fixed width: expanding "Advanced options" must not resize the dialog.
-        panel.Width = ActionDialogContentWidth;
+        var continuousGestureJson = new TextBox { Text = action.ContinuousGestureJson };
         var advanced = NewCardPanel(8);
-        advanced.Children.Add(name);
-        advanced.Children.Add(gesture);
-        advanced.Children.Add(NewGesturePickerRow(
-            gesture,
-            selectedGesture =>
-            {
-                recording = null;
-                showRecordedGesture(selectedGesture.PointPatterns);
-                drawnPointPatterns.Clear();
-            },
-            () =>
-            {
-                recording = null;
-                showRecordedGesture(Array.Empty<IReadOnlyList<(double X, double Y)>>());
-                drawnPointPatterns.Clear();
-            }));
-        panel.Children.Add(new TextBlock { Text = T("1. 手势：直接在下面画", "1. Gesture: draw below"), Opacity = 0.68, Margin = new Thickness(0, 12, 0, 6) });
-        panel.Children.Add(drawPanel);
-        panel.Children.Add(inputSummary);
-        panel.Children.Add(stagePicker);
-        panel.Children.Add(NewGestureControlRow(clearGestureButton, trainByTouchpad));
-        panel.Children.Add(trainingStatus);
-        advanced.Children.Add(NewTwoColumnRow(enabled, activateWindow));
-        advanced.Children.Add(NewMouseCombinationField(mouseHotkey, mouseGestureButton));
-        advanced.Children.Add(NewDialogField(IntentText("绘制手势使用的鼠标按键", "Mouse button for drawing gestures"), IntentText("按住所选按键并绘制手势后执行；任意表示不限制启动按键。", "Hold the selected button and draw a gesture to execute. Any allows every enabled start button."), mouseGestureButton));
-        advanced.Children.Add(deviceSelector.Content);
-        advanced.Children.Add(hotkeyRecorder);
-        panel.Children.Add(NewContinuousGestureEditor(continuousGestureJson));
+        advanced.Children.Add(new TextBlock { Text = T("动作", "Actions"), Style = BodyStrongTextBlockStyle });
+        advanced.Children.Add(NewActionSettingsCard(
+            NewActionSettingRow(T("动作名称", "Action name"), name),
+            condition,
+            NewActionSettingRow(T("执行前激活目标窗口", "Activate the target window before execution"), activateWindow)));
+        advanced.Children.Add(new TextBlock { Text = T("鼠标", "Mouse"), Style = BodyStrongTextBlockStyle, Margin = new Thickness(0, 4, 0, 0) });
+        advanced.Children.Add(NewActionSettingsCard(
+            NewMouseCombinationField(mouseHotkey, mouseGestureButton),
+            NewActionSettingRow(IntentText("绘制手势使用的鼠标按键", "Mouse button for drawing gestures"), mouseGestureButton,
+                IntentText("按住所选按键并绘制手势后执行；任意表示不限制启动按键。", "Hold the selected button and draw a gesture to execute. Any allows every enabled start button."))));
+        var actionHotkey = NewHotKeyRecorderWithClear(hotkeyJson, action.HotkeyJson, usesArrayKeyCode: false);
+        actionHotkey.Margin = new Thickness(0);
+        advanced.Children.Add(NewActionSettingsCard(deviceSelector.Content, NewActionSettingRow(T("快捷键", "Hotkey"), actionHotkey)));
 
-        // The command (when the action has at most one): same choices as for a
-        // new action, including "Library action". Several commands are edited
-        // on the action card instead.
-        var editsCommand = action.Commands.Count <= 1;
-        var existingCommand = action.Commands.FirstOrDefault();
-        var commandPlugin = new ComboBox { Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch };
-        AddPluginItems(commandPlugin);
-        commandPlugin.SelectedIndex = existingCommand is null ? 0 : PluginIndex(existingCommand.PluginClass);
-        var commandPluginDescription = NewPluginDescriptionTextBlock();
-        var commandPluginClass = new TextBox { PlaceholderText = T("自定义插件类名", "Custom plugin class name"), Text = existingCommand?.PluginClass ?? PluginClassFromIndex(0), Margin = new Thickness(0, 8, 0, 0) };
-        var commandSettings = new TextBox { PlaceholderText = T("命令设置 JSON，可留空", "Command settings JSON (optional)"), Text = existingCommand?.Settings ?? "", Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
-        var commandHotkey = NewHotKeyCommandEditor(commandSettings, existingCommand?.Settings ?? "");
-        var commandAppPicker = NewCommandAppPicker(commandPlugin, commandPluginClass, commandSettings);
-        var commandTypedSettings = NewTypedCommandSettingsEditor(commandPluginClass, commandSettings);
-        commandPlugin.SelectionChanged += (_, _) =>
+        string? ValidateSettings()
         {
-            var knownClass = PluginClassFromIndex(commandPlugin.SelectedIndex);
-            if (!string.IsNullOrWhiteSpace(knownClass))
-                commandPluginClass.Text = knownClass;
-            commandSettings.Text = commandPluginClass.Text.Contains("HotKey", StringComparison.OrdinalIgnoreCase) ? "" : PluginSettingsTemplate(commandPluginClass.Text);
-            UpdateCommandEditorVisibility(commandPluginClass.Text, commandPluginClass, commandHotkey, commandSettings, commandAppPicker);
-            UpdatePluginDescription(commandPluginDescription, commandPluginClass.Text);
-            UpdateTypedCommandSettingsEditor(commandTypedSettings, commandPluginClass.Text, commandSettings.Text);
-        };
-        if (editsCommand)
-        {
-            panel.Children.Add(new TextBlock { Text = T("2. 命令：选择要执行的操作", "2. Command: choose an action"), Opacity = 0.68, Margin = new Thickness(0, 16, 0, 0) });
-            panel.Children.Add(commandPlugin);
-            panel.Children.Add(commandPluginDescription);
-            panel.Children.Add(commandHotkey);
-            panel.Children.Add(commandAppPicker);
-            panel.Children.Add(commandTypedSettings);
-            advanced.Children.Add(commandPluginClass);
-            advanced.Children.Add(commandSettings);
-            UpdateCommandEditorVisibility(commandPluginClass.Text, commandPluginClass, commandHotkey, commandSettings, commandAppPicker);
-            UpdatePluginDescription(commandPluginDescription, commandPluginClass.Text);
-            UpdateTypedCommandSettingsEditor(commandTypedSettings, commandPluginClass.Text, commandSettings.Text);
-        }
-
-        panel.Children.Add(new Expander { Header = T("高级选项", "Advanced options"), Content = advanced, IsExpanded = false, HorizontalAlignment = HorizontalAlignment.Stretch });
-        var scrollOffsetsBeforeDialog = CaptureActionsPageScrollOffsets(PageHost);
-        var mainScrollOffsetBeforeDialog = MainContentScrollViewer.VerticalOffset;
-        bool accepted;
-        try
-        {
-            accepted = await ConfirmDialogAsync(F("编辑动作 {0}", "Edit action {0}", DisplayName(action.Name)), panel, T("保存", "Save"), () =>
+            if (GetIgnoredActionDevices(deviceSelector) == ActionDeviceAll)
+                return T("请至少选择一种输入设备。", "Select at least one input device.");
+            var expressionText = readCondition();
+            if (string.IsNullOrWhiteSpace(expressionText)) return null;
+            try
             {
-                if (!_trainingPipeServer.IsRunning) return true;
-                trainingStatus.Text = T("请先完成或清除当前录制。", "Finish or clear the recording first.");
-                return false;
-            });
-        }
-        finally { await StopEditorTrainingAsync(); }
-        if (!accepted) return;
-        if (deviceSelector.Mouse.IsChecked == true && ActionMouseGestureButtonValue(mouseGestureButton) != 0)
-        {
-            _legacyData.UpdateOption("DrawingButton", (_legacyData.Options.DrawingButton | ActionMouseGestureButtonValue(mouseGestureButton)).ToString(CultureInfo.InvariantCulture));
-            await NotifyDaemonAsync(DaemonCommand.LoadConfiguration);
-        }
-
-        var validDrawnPointPatterns = drawnPointPatterns
-            .Where(pattern => pattern.Count > 0)
-            .Cast<IReadOnlyList<(double X, double Y)>>()
-            .ToList();
-        if (recording is not null || validDrawnPointPatterns.Any(pattern => pattern.Count >= 2))
-        {
-            var gestureName = ResolveGestureName(gesture, name.Text);
-            gestureName = _legacyData.SaveGestureStagesForAction(gestureName, action, recording?.Stages ?? [validDrawnPointPatterns]);
-            SetGestureText(gesture, gestureName);
-            _legacyData = LegacyDataStore.Load();
-            if (originalApp is not null)
+                var expression = System.Text.RegularExpressions.Regex.Replace(expressionText, @"finger_[0-9]+_((start|end)_[XY]%?|ID)", "10");
+                using var table = new System.Data.DataTable();
+                table.Compute(expression, null);
+                return null;
+            }
+            catch (System.Data.InvalidExpressionException error)
             {
-                var currentApp = FindMatchingApplication(originalApp);
-                var currentAction = originalActionIndex >= 0
-                    ? currentApp?.Actions.ElementAtOrDefault(originalActionIndex)
-                    : null;
-                if (currentAction is null)
-                {
-                    await ShowInfoDialog(T("动作已变化", "Action changed"), T("保存手势图案后动作列表已刷新，但没有找到正在编辑的动作。请重新打开这个动作再保存。", "The action list refreshed after saving the pattern, but this action could not be found. Reopen it before saving."));
-                    ReloadActionDataOnly(scrollOffsetsBeforeDialog, mainScrollOffsetBeforeDialog);
-                    return;
-                }
-
-                action = currentAction;
+                return UiExceptionMessage(error);
             }
         }
 
-        var ignoredDevices = GetIgnoredActionDevices(deviceSelector);
-        if (ignoredDevices == ActionDeviceAll)
-        {
-            await ShowInfoDialog(T("请选择触发设备", "Select an input device"), T("至少选择一种可以触发这个动作的输入设备。", "Select at least one input device to trigger this action."));
-            return;
-        }
+        var offsets = CaptureActionsPageScrollOffsets(PageHost);
+        var verticalOffset = MainContentScrollViewer.VerticalOffset;
+        var result = await ShowClassicGestureEditorAsync(
+            F("编辑动作 {0}", "Edit action {0}", displayName), originalGesture, action.GestureName,
+            NewContinuousGestureEditor(continuousGestureJson), advanced, ValidateSettings, allowEmpty: true);
+        if (result is null) return;
 
-        var savedName = name.Text == displayName ? action.Name : name.Text;
-        _legacyData.UpdateAction(action, savedName, ResolveGestureName(gesture, mouseHotkey.SelectedIndex > 0 ? "" : savedName), condition.Text, enabled.IsChecked ?? true, activateWindow.IsChecked ?? true, MouseActionValue(mouseHotkey.SelectedIndex), ignoredDevices, hotkeyJson.Text, continuousGestureJson.Text, ActionMouseGestureButtonValue(mouseGestureButton));
-        if (editsCommand)
-        {
-            CommitSelectedAppCommandChoice(commandAppPicker, commandPlugin, commandPluginClass, commandSettings);
-            var newClass = commandPluginClass.Text.Trim();
-            var newSettings = commandSettings.Text;
-            // action may have been reloaded above (after saving the pattern); use its current command.
-            var current = action.Commands.FirstOrDefault();
-            if (current is not null)
-            {
-                if (!string.Equals(current.PluginClass, newClass, StringComparison.Ordinal) || !string.Equals(current.Settings, newSettings, StringComparison.Ordinal))
-                {
-                    var commandLabel = string.Equals(current.PluginClass, newClass, StringComparison.Ordinal) ? current.Name : CommandDisplayName(newClass, newSettings);
-                    _legacyData.UpdateCommand(current, commandLabel, newClass, newSettings, current.IsEnabled);
-                }
-            }
-            else if (ShouldCreateCommand(newClass, newSettings))
-            {
-                _legacyData.AddCommand(action, CommandDisplayName(newClass, newSettings), newClass, newSettings);
-            }
-        }
+        var gestureName = result.Name;
+        if (result.Stages is { } stages && result.Similar is null)
+            gestureName = _legacyData.AddGestureFromStages(
+                string.IsNullOrWhiteSpace(gestureName) ? NewClassicGestureName() : gestureName, stages);
+        var savedName = name.Text == displayName ? action.Name : name.Text.Trim();
+        _legacyData.UpdateAction(action, savedName, gestureName, readCondition(), action.IsEnabled,
+            activateWindow.IsOn, MouseActionValue(mouseHotkey.SelectedIndex),
+            GetIgnoredActionDevices(deviceSelector), hotkeyJson.Text, continuousGestureJson.Text,
+            ActionMouseGestureButtonValue(mouseGestureButton));
         _ = NotifyDaemonAsync(DaemonCommand.LoadGestures);
-        _ = NotifyDaemonAsync(DaemonCommand.LoadApplications);
-        ReloadActionDataOnly(scrollOffsetsBeforeDialog, mainScrollOffsetBeforeDialog);
+        ReloadActionDataOnly(offsets, verticalOffset);
+    }
+
+    private Border NewActionSettingsCard(params UIElement[] rows)
+    {
+        var panel = NewCardPanel(8);
+        foreach (var row in rows)
+            panel.Children.Add(row);
+        return NewCard(panel, new Thickness(12));
+    }
+
+    private Grid NewActionSettingRow(string title, FrameworkElement control, string? description = null)
+    {
+        var row = new Grid { ColumnSpacing = 12 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var text = NewCardPanel(2);
+        text.VerticalAlignment = VerticalAlignment.Center;
+        var label = new TextBlock { Text = title, Style = BodyStrongTextBlockStyle, TextWrapping = TextWrapping.Wrap };
+        text.Children.Add(label);
+        if (!string.IsNullOrEmpty(description))
+            text.Children.Add(new TextBlock { Text = description, FontSize = 12, Opacity = 0.72, TextWrapping = TextWrapping.Wrap });
+        row.Children.Add(text);
+        control.VerticalAlignment = VerticalAlignment.Center;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetLabeledBy(control, label);
+        Grid.SetColumn(control, 1);
+        row.Children.Add(control);
+        return row;
+    }
+
+    private FrameworkElement NewActionTriggerConditionEditor(string? existing, out Func<string> readCondition)
+    {
+        const int minimumDistance = 100;
+        (string Label, string Expression)[] presets =
+        [
+            (T("未设置", "Not set"), ""),
+            (T("右滑", "Swipe Right"), $"finger_1_end_X - finger_1_start_X >= {minimumDistance}"),
+            (T("左滑", "Swipe Left"), $"finger_1_start_X - finger_1_end_X >= {minimumDistance}"),
+            (T("上滑", "Swipe Up"), $"finger_1_start_Y - finger_1_end_Y >= {minimumDistance}"),
+            (T("下滑", "Swipe Down"), $"finger_1_end_Y - finger_1_start_Y >= {minimumDistance}")
+        ];
+        var picker = new ComboBox
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        picker.Items.Add(presets[0].Label);
+        foreach (var preset in presets.Skip(1))
+            picker.Items.Add($"{preset.Label} ≥ {minimumDistance} px");
+        int customIndex = picker.Items.Count;
+        picker.Items.Add($"{T("编辑", "Edit")}…");
+
+        var expression = new TextBox
+        {
+            PlaceholderText = T("触发条件，可留空", "Trigger condition (optional)"),
+            Text = existing ?? "",
+            TextWrapping = TextWrapping.Wrap
+        };
+        var selectedPreset = Array.FindIndex(presets, preset => preset.Expression == existing?.Trim());
+        picker.SelectedIndex = string.IsNullOrWhiteSpace(existing) ? 0 : selectedPreset >= 0 ? selectedPreset : customIndex;
+        expression.Visibility = picker.SelectedIndex == customIndex ? Visibility.Visible : Visibility.Collapsed;
+        picker.SelectionChanged += (_, _) =>
+            expression.Visibility = picker.SelectedIndex == customIndex ? Visibility.Visible : Visibility.Collapsed;
+        readCondition = () => picker.SelectedIndex == customIndex
+            ? expression.Text
+            : presets[Math.Max(0, picker.SelectedIndex)].Expression;
+
+        var panel = new StackPanel { Spacing = 4 };
+        panel.Children.Add(NewActionSettingRow(T("触发条件", "Trigger conditions"), picker));
+        panel.Children.Add(expression);
+        return panel;
     }
 
     private static void BindActionMouseGestureDevice(ComboBox picker, ActionDeviceSelector devices)
@@ -683,7 +352,8 @@ public sealed partial class MainWindow
         row.Children.Add(prefix);
         Grid.SetColumn(secondButton, 1);
         row.Children.Add(secondButton);
-        return NewDialogField(IntentText("鼠标组合快捷键", "Mouse button combinations"), IntentText("按住手势启动键后，再点击所选按钮或滚动滚轮；无需绘制轨迹。", "Hold a gesture start button, then click the selected button or scroll the wheel. No drawing is needed."), row);
+        return NewActionSettingRow(IntentText("鼠标组合快捷键", "Mouse button combinations"), row,
+            IntentText("按住手势启动键后，再点击所选按钮或滚动滚轮；无需绘制轨迹。", "Hold a gesture start button, then click the selected button or scroll the wheel. No drawing is needed."));
     }
 
     private string MouseCombinationStartText(int selected)
@@ -718,63 +388,53 @@ public sealed partial class MainWindow
     private string ActionMouseGestureButtonText(int button) => button switch
     { 1048576 => T("左键", "Left button"), 4194304 => T("中键", "Middle button"), 2097152 => T("右键", "Right button"), _ => IntentText("任意", "Any") };
 
-    private FrameworkElement NewGesturePickerRow(
-        TextBox gesture,
-        Action<LegacyGesture>? onRecordedGestureSelected = null,
-        Action? onBuiltInGestureSelected = null)
+    private FrameworkElement NewActionGestureLibrary(
+        string initialName,
+        Action<string, LegacyGesture?> onGestureSelected,
+        out Action<string> refreshSelection)
     {
-        ComboBox? recordedPicker = null;
-        ComboBox? tipTapPicker = null;
-        var builtInPicker = NewBuiltInGesturePicker(gesture, () =>
+        var picker = new ComboBox
         {
-            if (recordedPicker is not null && recordedPicker.SelectedIndex > 0)
-                recordedPicker.SelectedIndex = 0;
-            if (tipTapPicker is not null)
-            {
-                var index = BuiltInGestureIndex(ResolveGestureName(gesture, gesture.Text));
-                tipTapPicker.SelectedIndex = index >= 25 && index <= 36 ? index - 24 : 0;
-            }
-            onBuiltInGestureSelected?.Invoke();
-        });
-        recordedPicker = NewRecordedGesturePicker(gesture, selectedGesture =>
-        {
-            if (builtInPicker.SelectedIndex > 0)
-                builtInPicker.SelectedIndex = 0;
-            if (tipTapPicker is not null)
-                tipTapPicker.SelectedIndex = 0;
-            onRecordedGestureSelected?.Invoke(selectedGesture);
-        });
-
-        builtInPicker.Margin = new Thickness(0);
-        recordedPicker.Margin = new Thickness(0);
-        builtInPicker.HorizontalAlignment = HorizontalAlignment.Stretch;
-        recordedPicker.HorizontalAlignment = HorizontalAlignment.Stretch;
-        tipTapPicker = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
-        tipTapPicker.Items.Add(L("选择 TipTap 触发方式", "Choose a TipTap trigger", "選擇 TipTap 觸發方式", "TipTap 트리거 선택"));
-        for (var index = 25; index <= 36; index++)
-            tipTapPicker.Items.Add(BuiltInGestureDisplayNameFromIndex(index));
-        var selectedIndex = BuiltInGestureIndex(ResolveGestureName(gesture, gesture.Text));
-        tipTapPicker.SelectedIndex = selectedIndex >= 25 && selectedIndex <= 36 ? selectedIndex - 24 : 0;
-        tipTapPicker.SelectionChanged += (_, _) =>
-        {
-            if (tipTapPicker.SelectedIndex <= 0) return;
-            // Reuse the built-in selection path for stored gesture IDs and
-            // clearing recorded patterns, including when editing an existing action.
-            builtInPicker.SelectedIndex = tipTapPicker.SelectedIndex + 24;
+            PlaceholderText = T("选择", "Select"),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            MaxDropDownHeight = 360
         };
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(NewGestureControlRow(builtInPicker, recordedPicker));
-        panel.Children.Add(tipTapPicker);
-        var tipTapPreview = new Border { HorizontalAlignment = HorizontalAlignment.Center };
-        void RefreshTipTapPreview()
+
+        void AddGroup(string caption) =>
+            picker.Items.Add(new ComboBoxItem { Content = caption, IsEnabled = false });
+
+        void AddBuiltInGestures(int first, int last)
         {
-            tipTapPreview.Child = NewTipTapGesturePreview(ResolveGestureName(gesture, gesture.Text), 240, 122);
-            tipTapPreview.Visibility = tipTapPreview.Child is null ? Visibility.Collapsed : Visibility.Visible;
+            for (var index = first; index <= last; index++)
+            {
+                picker.Items.Add(new ComboBoxItem
+                {
+                    Content = BuiltInGestureDisplayNameFromIndex(index),
+                    Tag = BuiltInGestureNameFromIndex(index)
+                });
+            }
         }
-        gesture.TextChanged += (_, _) => RefreshTipTapPreview();
-        RefreshTipTapPreview();
-        panel.Children.Add(tipTapPreview);
-        panel.Children.Add(new TextBlock
+
+        AddGroup(L("选择已录制手势", "Choose recorded gesture", "選擇已錄製手勢", "녹화된 제스처 선택"));
+        foreach (var item in _legacyData.Gestures.OrderBy(item => item.FingerCount)
+                     .ThenBy(GestureDisplayName, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var option = new ComboBoxItem
+            {
+                Content = $"{GestureDisplayName(item)} · {CountText(item.FingerCount, L("指", "finger(s)", "指", "손가락"))}",
+                Tag = item
+            };
+            ToolTipService.SetToolTip(option, item.Name);
+            picker.Items.Add(option);
+        }
+
+        AddGroup(BuiltInGestureDisplayNameFromIndex(0));
+        AddBuiltInGestures(1, 24);
+        AddGroup(L("选择 TipTap 触发方式", "Choose a TipTap trigger", "選擇 TipTap 觸發方式", "TipTap 트리거 선택"));
+        AddBuiltInGestures(25, 36);
+
+        var tipTapPreview = new Border { HorizontalAlignment = HorizontalAlignment.Center };
+        var tipTapHelp = new TextBlock
         {
             Text = L("TipTap：在触控板上按住 1～3 指，用另一指在手指组左、右、上或下方轻点，无需录制图案。",
                 "TipTap: hold 1–3 fingers on the touchpad and tap with another finger to the left, right, above or below the held group. No drawing is needed.",
@@ -782,7 +442,38 @@ public sealed partial class MainWindow
                 "TipTap: 터치패드에 손가락 1~3개를 댄 채 다른 손가락으로 그룹의 왼쪽, 오른쪽, 위 또는 아래를 탭하세요. 패턴을 그릴 필요가 없습니다."),
             TextWrapping = TextWrapping.Wrap,
             Opacity = 0.7
-        });
+        };
+
+        static string? GestureName(ComboBoxItem option) =>
+            option.Tag is LegacyGesture recorded ? recorded.Name : option.Tag as string;
+
+        bool updatingSelection = false;
+        void RefreshSelection(string name)
+        {
+            updatingSelection = true;
+            picker.SelectedItem = picker.Items.OfType<ComboBoxItem>().FirstOrDefault(item =>
+                string.Equals(GestureName(item), name, StringComparison.OrdinalIgnoreCase));
+            updatingSelection = false;
+
+            tipTapPreview.Child = NewTipTapGesturePreview(name, 240, 122);
+            tipTapPreview.Visibility = tipTapHelp.Visibility =
+                tipTapPreview.Child is null ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        refreshSelection = RefreshSelection;
+        RefreshSelection(initialName);
+        picker.SelectionChanged += (_, _) =>
+        {
+            if (updatingSelection || picker.SelectedItem is not ComboBoxItem item || GestureName(item) is not { } name)
+                return;
+
+            onGestureSelected(name, item.Tag as LegacyGesture);
+        };
+
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(NewActionSettingRow(L("手势库", "Gesture Library", "手勢庫", "제스처 라이브러리"), picker));
+        panel.Children.Add(tipTapPreview);
+        panel.Children.Add(tipTapHelp);
         return panel;
     }
 
@@ -809,9 +500,18 @@ public sealed partial class MainWindow
             IsChecked = (ignoredDevices & ActionDevicePen) == 0
         };
 
-        var choices = NewCardPanel(0);
-        choices.Children.Add(NewTwoColumnRow(touchScreen, touchPad, 360));
-        choices.Children.Add(NewTwoColumnRow(mouse, pen, 360));
+        var choices = new Grid { ColumnSpacing = 8 };
+        foreach (var device in new[] { touchScreen, touchPad, mouse, pen })
+        {
+            var label = (string)device.Content;
+            device.MinWidth = 0;
+            device.VerticalAlignment = VerticalAlignment.Top;
+            device.Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(device, label);
+            Grid.SetColumn(device, choices.ColumnDefinitions.Count);
+            choices.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            choices.Children.Add(device);
+        }
         var content = NewDialogField(
             L("触发设备", "Trigger devices", "觸發裝置", "트리거 장치"),
             L("选择可以执行这个动作的输入设备。", "Select the input devices that can run this action.", "選擇可以執行這個動作的輸入裝置。", "이 동작을 실행할 입력 장치를 선택합니다."),
@@ -827,87 +527,6 @@ public sealed partial class MainWindow
             | (selector.Mouse.IsChecked == true ? ActionDeviceMouse : 0)
             | (selector.Pen.IsChecked == true ? ActionDevicePen : 0);
         return ActionDeviceAll & ~allowedDevices;
-    }
-
-    private ComboBox NewRecordedGesturePicker(TextBox gesture, Action<LegacyGesture>? onGestureSelected = null)
-    {
-        var gestures = _legacyData.Gestures
-            .OrderBy(item => item.FingerCount)
-            .ThenBy(GestureDisplayName, StringComparer.CurrentCultureIgnoreCase)
-            .ToArray();
-        var combo = new ComboBox { Margin = new Thickness(0, 8, 0, 0) };
-        combo.Items.Add(L("选择已录制手势", "Choose recorded gesture", "選擇已錄製手勢", "녹화된 제스처 선택"));
-        foreach (var item in gestures)
-        {
-            var option = new ComboBoxItem
-            {
-                Content = $"{GestureDisplayName(item)} · {CountText(item.FingerCount, L("指", "finger(s)", "指", "손가락"))}"
-            };
-            ToolTipService.SetToolTip(option, item.Name);
-            combo.Items.Add(option);
-        }
-
-        var currentGestureName = ResolveGestureName(gesture, gesture.Text);
-        var selectedGestureIndex = Array.FindIndex(gestures, item =>
-            string.Equals(item.Name, currentGestureName, StringComparison.OrdinalIgnoreCase));
-        combo.SelectedIndex = selectedGestureIndex >= 0 ? selectedGestureIndex + 1 : 0;
-        combo.SelectionChanged += (_, _) =>
-        {
-            var index = combo.SelectedIndex - 1;
-            if (index < 0 || index >= gestures.Length)
-                return;
-
-            var selectedGesture = gestures[index];
-            SetGestureText(gesture, selectedGesture.Name);
-            onGestureSelected?.Invoke(selectedGesture);
-        };
-        return combo;
-    }
-
-    private ComboBox NewBuiltInGesturePicker(TextBox gesture, Action? onGestureSelected = null)
-    {
-        var combo = new ComboBox { Margin = new Thickness(0, 8, 0, 0), SelectedIndex = BuiltInGestureIndex(ResolveGestureName(gesture, gesture.Text)) };
-        for (var index = 0; index <= 36; index++)
-            combo.Items.Add(BuiltInGestureDisplayNameFromIndex(index));
-        combo.SelectedIndex = BuiltInGestureIndex(ResolveGestureName(gesture, gesture.Text));
-
-        combo.SelectionChanged += (_, _) =>
-        {
-            var gestureName = BuiltInGestureNameFromIndex(combo.SelectedIndex);
-            if (!string.IsNullOrWhiteSpace(gestureName))
-            {
-                SetGestureText(gesture, gestureName);
-                onGestureSelected?.Invoke();
-            }
-        };
-        return combo;
-    }
-
-    private string ResolveGestureName(TextBox gesture, string fallback)
-    {
-        var text = (gesture.Text ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(text))
-            return fallback;
-
-        if (gesture.Tag is string tag &&
-            (string.Equals(text, tag, StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(text, BuiltInGestureDisplayName(tag), StringComparison.OrdinalIgnoreCase)))
-            return tag;
-
-        for (var index = 1; index <= 36; index++)
-        {
-            var gestureName = BuiltInGestureNameFromIndex(index);
-            if (string.Equals(text, BuiltInGestureDisplayName(gestureName), StringComparison.OrdinalIgnoreCase))
-                return gestureName;
-        }
-
-        return text;
-    }
-
-    private void SetGestureText(TextBox gesture, string gestureName)
-    {
-        gesture.Text = BuiltInGestureDisplayName(gestureName);
-        gesture.Tag = gestureName;
     }
 
     private string BuiltInGestureDisplayName(string gestureName)
@@ -1060,36 +679,66 @@ public sealed partial class MainWindow
         ReloadData();
     }
 
+    private string LockCommandLabel()
+    {
+        var preset = GestureSign.Foundation.Steps.StepPresets.LockWorkstation;
+        return $"{T(preset.NameZh, preset.NameEn)} (Win + L)";
+    }
+
+    private string SecureAttentionWarning() =>
+        L("Ctrl+Alt+Delete 是 Windows 安全快捷键，无法用手势发送。", "Ctrl+Alt+Delete is reserved by Windows and cannot be sent by a gesture.",
+            "Ctrl+Alt+Delete 是 Windows 安全快速鍵，無法用手勢傳送。", "Ctrl+Alt+Delete는 Windows 보안 단축키로 제스처에서 보낼 수 없습니다.");
+
+    private string SystemShortcutLabel(string label) => $"[{T("系统", "System")}] {label}";
+
+    private int AddActionCommandItems(ComboBox plugin)
+    {
+        AddPluginItems(plugin);
+        var lockIndex = plugin.Items.Count;
+        plugin.Items.Add(SystemShortcutLabel(LockCommandLabel()));
+        plugin.Items.Add(new ComboBoxItem
+        {
+            Content = SystemShortcutLabel(SecureAttentionWarning()),
+            IsEnabled = false
+        });
+        return lockIndex;
+    }
+
+    private static string LockCommandSettings() =>
+        HotKeySettingsJson(windows: true, control: false, shift: false, alt: false, keyCode: 0x4C);
+
     private async Task AddCommandAsync(LegacyAction action)
     {
-        var name = new TextBox { PlaceholderText = IntentText("名称", "Name"), Text = PluginName("GestureSign.CorePlugins.HotKey.HotKeyPlugin") };
-        var plugin = new ComboBox { Margin = new Thickness(0, 8, 0, 0), SelectedIndex = 0 };
-        AddPluginItems(plugin);
+        var defaultName = PluginName(PluginClassFromIndex(0));
+        var name = new TextBox { PlaceholderText = IntentText("名称", "Name"), Text = defaultName };
+        var plugin = new ComboBox { Margin = new Thickness(0, 8, 0, 0) };
+        var lockIndex = AddActionCommandItems(plugin);
+        plugin.SelectedIndex = 0;
         var pluginDescription = NewPluginDescriptionTextBlock();
         var pluginClass = new TextBox { PlaceholderText = IntentText("自定义插件", "Custom Plugin"), Text = PluginClassFromIndex(0), Margin = new Thickness(0, 8, 0, 0) };
         var settings = new TextBox { PlaceholderText = "JSON", Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
-        var hotkey = NewHotKeyCommandEditor(settings, "");
+        var hotkey = NewHotKeyCommandEditor(settings, "", showModifierButtons: false);
         var appPicker = NewCommandAppPicker(plugin, pluginClass, settings);
         var typedSettings = NewTypedCommandSettingsEditor(pluginClass, settings);
-        void UpdateEditor()
+        void RefreshEditor()
         {
-            var pluginClassValue = PluginClassFromIndex(plugin.SelectedIndex);
-            pluginClass.Text = pluginClassValue;
-            if (!pluginClassValue.Contains("HotKey", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(settings.Text))
-                settings.Text = PluginSettingsTemplate(pluginClassValue);
-            UpdateCommandEditorVisibility(pluginClassValue, pluginClass, hotkey, settings, appPicker);
-            UpdatePluginDescription(pluginDescription, pluginClassValue);
-            UpdateTypedCommandSettingsEditor(typedSettings, pluginClassValue, settings.Text);
+            UpdateCommandEditorVisibility(pluginClass.Text, pluginClass, hotkey, settings, appPicker);
+            UpdatePluginDescription(pluginDescription, pluginClass.Text);
+            UpdateTypedCommandSettingsEditor(typedSettings, pluginClass.Text, settings.Text);
+            if (plugin.SelectedIndex == lockIndex)
+                hotkey.Visibility = pluginDescription.Visibility = Visibility.Collapsed;
         }
         plugin.SelectionChanged += (_, _) =>
         {
-            var pluginClassValue = PluginClassFromIndex(plugin.SelectedIndex);
-            pluginClass.Text = pluginClassValue;
-            settings.Text = pluginClassValue.Contains("HotKey", StringComparison.OrdinalIgnoreCase) ? "" : PluginSettingsTemplate(pluginClass.Text);
-            UpdateDefaultCommandName(name, pluginClassValue);
-            UpdateCommandEditorVisibility(pluginClassValue, pluginClass, hotkey, settings, appPicker);
-            UpdatePluginDescription(pluginDescription, pluginClassValue);
-            UpdateTypedCommandSettingsEditor(typedSettings, pluginClassValue, settings.Text);
+            var isLock = plugin.SelectedIndex == lockIndex;
+            pluginClass.Text = PluginClassFromIndex(isLock ? 0 : plugin.SelectedIndex);
+            settings.Text = isLock ? LockCommandSettings()
+                : pluginClass.Text.Contains("HotKey", StringComparison.OrdinalIgnoreCase) ? "" : PluginSettingsTemplate(pluginClass.Text);
+            var lockLabel = LockCommandLabel();
+            if (isLock && name.Text == defaultName) name.Text = lockLabel;
+            if (!isLock && name.Text == lockLabel) name.Text = defaultName;
+            UpdateDefaultCommandName(name, pluginClass.Text);
+            RefreshEditor();
         };
         var panel = NewCardPanel(0);
         panel.MinWidth = ActionDialogContentWidth; // ContentDialog content is at most 548 - 2 x 24 wide
@@ -1101,7 +750,7 @@ public sealed partial class MainWindow
         panel.Children.Add(appPicker);
         panel.Children.Add(typedSettings);
         panel.Children.Add(settings);
-        UpdateEditor();
+        RefreshEditor();
         if (!await ConfirmDialogAsync(IntentText("添加命令", "Add command") + " · " + action.Name, panel, IntentText("添加命令", "Add command")))
             return;
 
@@ -1113,45 +762,43 @@ public sealed partial class MainWindow
 
     private async Task SetCommandAsync(LegacyAction action)
     {
-        await ManageCommandsAsync(action);
-    }
-
-    /// <summary>Name for a command: the library action's name for a library command, otherwise the operation name.</summary>
-    private string CommandDisplayName(string pluginClass, string settings)
-    {
-        if (string.Equals(pluginClass, LibraryActionPluginClass, StringComparison.Ordinal))
-        {
-            EnsureRadialConfig();
-            var id = JsonStringValue(settings, "ActionId", "");
-            var libraryAction = _radialConfig!.FindAction(id);
-            if (!string.IsNullOrWhiteSpace(libraryAction?.Name))
-                return libraryAction!.Name;
-        }
-        return PluginName(pluginClass);
+        if (action.Commands.Count == 1)
+            await EditCommandAsync(action.Commands[0]);
+        else
+            await ManageCommandsAsync(action);
     }
 
     private async Task EditCommandAsync(LegacyCommand command)
     {
         var displayName = DisplayName(command.Name);
         var name = new TextBox { PlaceholderText = IntentText("名称", "Name"), Text = displayName };
-        var plugin = new ComboBox { Margin = new Thickness(0, 8, 0, 0), SelectedIndex = PluginIndex(command.PluginClass) };
-        AddPluginItems(plugin);
-        plugin.SelectedIndex = PluginIndex(command.PluginClass);
+        var plugin = new ComboBox { Margin = new Thickness(0, 8, 0, 0) };
+        var lockIndex = AddActionCommandItems(plugin);
+        var pluginIndex = string.IsNullOrWhiteSpace(command.PluginClass) ? -1 : PluginIndex(command.PluginClass);
+        plugin.SelectedIndex = pluginIndex == 0 && IsWindowsShortcut(command.Settings, GestureSign.Shortcuts.ShortcutKeys.IsLockShortcut)
+            ? lockIndex : pluginIndex;
         var pluginDescription = NewPluginDescriptionTextBlock();
         var pluginClass = new TextBox { PlaceholderText = IntentText("自定义插件", "Custom Plugin"), Text = command.PluginClass, Margin = new Thickness(0, 8, 0, 0) };
         var settings = new TextBox { PlaceholderText = "JSON", Text = command.Settings, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
-        var hotkey = NewHotKeyCommandEditor(settings, command.Settings);
+        var hotkey = NewHotKeyCommandEditor(settings, command.Settings, showModifierButtons: false);
         var appPicker = NewCommandAppPicker(plugin, pluginClass, settings);
         var typedSettings = NewTypedCommandSettingsEditor(pluginClass, settings);
-        plugin.SelectionChanged += (_, _) =>
+        void RefreshEditor()
         {
-            var knownClass = PluginClassFromIndex(plugin.SelectedIndex);
-            if (!string.IsNullOrWhiteSpace(knownClass))
-                pluginClass.Text = knownClass;
-            settings.Text = PluginSettingsTemplate(pluginClass.Text);
             UpdateCommandEditorVisibility(pluginClass.Text, pluginClass, hotkey, settings, appPicker);
             UpdatePluginDescription(pluginDescription, pluginClass.Text);
             UpdateTypedCommandSettingsEditor(typedSettings, pluginClass.Text, settings.Text);
+            if (plugin.SelectedIndex == lockIndex)
+                hotkey.Visibility = pluginDescription.Visibility = Visibility.Collapsed;
+        }
+        plugin.SelectionChanged += (_, _) =>
+        {
+            var isLock = plugin.SelectedIndex == lockIndex;
+            var knownClass = PluginClassFromIndex(isLock ? 0 : plugin.SelectedIndex);
+            if (!string.IsNullOrWhiteSpace(knownClass) || pluginClass.Text == PluginClassFromIndex(0))
+                pluginClass.Text = knownClass;
+            settings.Text = isLock ? LockCommandSettings() : PluginSettingsTemplate(pluginClass.Text);
+            RefreshEditor();
         };
         var enabled = new CheckBox { Content = IntentText("启用", "Enabled"), IsChecked = command.IsEnabled, Margin = new Thickness(0, 8, 0, 0) };
         var panel = NewCardPanel(0);
@@ -1165,14 +812,15 @@ public sealed partial class MainWindow
         panel.Children.Add(typedSettings);
         panel.Children.Add(settings);
         panel.Children.Add(enabled);
-        UpdateCommandEditorVisibility(command.PluginClass, pluginClass, hotkey, settings, appPicker);
-        UpdatePluginDescription(pluginDescription, command.PluginClass);
-        UpdateTypedCommandSettingsEditor(typedSettings, command.PluginClass, settings.Text);
+        RefreshEditor();
         if (!await ConfirmDialogAsync(IntentText("编辑", "Edit") + " · " + displayName, panel, IntentText("保存", "Save")))
             return;
 
         CommitSelectedAppCommandChoice(appPicker, plugin, pluginClass, settings);
-        _legacyData.UpdateCommand(command, name.Text == displayName ? command.Name : name.Text, pluginClass.Text, settings.Text, enabled.IsChecked ?? true);
+        var savedName = name.Text == displayName && command.Name == "No Command" && !string.IsNullOrWhiteSpace(pluginClass.Text)
+            ? PluginName(pluginClass.Text)
+            : name.Text == displayName ? command.Name : name.Text;
+        _legacyData.UpdateCommand(command, savedName, pluginClass.Text, settings.Text, enabled.IsChecked ?? true);
         _ = NotifyDaemonAsync(DaemonCommand.LoadApplications);
         ReloadActionDataOnly();
     }
@@ -1192,7 +840,8 @@ public sealed partial class MainWindow
         ReloadActionDataOnly();
     }
 
-    private FrameworkElement NewHotKeyCommandEditor(TextBox settings, string existingSettings, bool includeClear = false)
+    private FrameworkElement NewHotKeyCommandEditor(TextBox settings, string existingSettings, bool includeClear = false,
+        bool showModifierButtons = true)
     {
         var panel = new StackPanel { Spacing = 8 };
         var recorder = NewHotKeyRecorder(settings, existingSettings);
@@ -1201,30 +850,63 @@ public sealed partial class MainWindow
         {
             IsClosable = false,
             Severity = InfoBarSeverity.Warning,
-            Message = L("Ctrl+Alt+Delete 是 Windows 安全快捷键，无法用手势发送。", "Ctrl+Alt+Delete is reserved by Windows and cannot be sent by a gesture.", "Ctrl+Alt+Delete 是 Windows 安全快速鍵，無法用手勢傳送。", "Ctrl+Alt+Delete는 Windows 보안 단축키로 제스처에서 보낼 수 없습니다."),
+            Message = SecureAttentionWarning(),
             IsOpen = IsSecureAttentionCommand(existingSettings)
         };
         panel.Children.Add(windowsReserved);
-        var keys = new Grid { ColumnSpacing = 8 };
-        var codes = new[] {162, 163, 91, 92};
-        for (int index = 0; index < codes.Length; index++)
+        void RecordWithModifier(int code)
         {
-            int code = codes[index];
-            keys.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            string label = KeyDisplayName(code) + " + …";
-            var button = new Button { Content = label, HorizontalAlignment = HorizontalAlignment.Stretch };
-            string accessibleName = T("发送快捷键", "Send Hotkey") + " · " + label;
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, accessibleName);
-            ToolTipService.SetToolTip(button, accessibleName);
-            button.Click += (_, _) =>
-            {
-                recorder.Focus(FocusState.Programmatic);
-                StartHotKeyRecording(recorder, settings, true, presetModifiers: new[] { code });
-            };
-            Grid.SetColumn(button, index);
-            keys.Children.Add(button);
+            recorder.Focus(FocusState.Programmatic);
+            StartHotKeyRecording(recorder, settings, true, presetModifiers: new[] { code });
         }
-        panel.Children.Add(keys);
+
+        int[] codes = [162, 163, 91, 92];
+        if (showModifierButtons)
+        {
+            var keys = new Grid { ColumnSpacing = 8 };
+            for (int index = 0; index < codes.Length; index++)
+            {
+                int code = codes[index];
+                keys.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                string label = KeyDisplayName(code) + " + …";
+                var button = new Button { Content = label, HorizontalAlignment = HorizontalAlignment.Stretch };
+                string accessibleName = T("发送快捷键", "Send Hotkey") + " · " + label;
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, accessibleName);
+                ToolTipService.SetToolTip(button, accessibleName);
+                button.Click += (_, _) => RecordWithModifier(code);
+                Grid.SetColumn(button, index);
+                keys.Children.Add(button);
+            }
+            panel.Children.Add(keys);
+        }
+        else
+        {
+            var hint = new MenuFlyout();
+            hint.Items.Add(new MenuFlyoutItem
+            {
+                Text = $"{T("设置命令", "Set Command")} → {SystemShortcutLabel(LockCommandLabel())}",
+                IsEnabled = false
+            });
+            hint.Items.Add(new MenuFlyoutItem { Text = SystemShortcutLabel(SecureAttentionWarning()), IsEnabled = false });
+            recorder.ContextFlyout = hint;
+
+            var menuHint = $"{T("右键单击", "Right click")} → {SystemShortcutLabel(T("快捷键", "Hotkey"))}";
+            panel.Children.Add(new TextBlock
+            {
+                Text = menuHint,
+                FontSize = 12,
+                Opacity = 0.85,
+                TextWrapping = TextWrapping.Wrap
+            });
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(recorder, menuHint);
+
+            // A completed recording leaves focus in the box. Clicking it again starts another recording.
+            recorder.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, args) =>
+            {
+                if (args.GetCurrentPoint(recorder).Properties.IsLeftButtonPressed)
+                    StartHotKeyRecording(recorder, settings, true);
+            }), handledEventsToo: true);
+        }
         if (includeClear)
         {
             var clear = new Button { Content = T("清除", "Clear") };
@@ -1239,7 +921,10 @@ public sealed partial class MainWindow
         return panel;
     }
 
-    private static bool IsSecureAttentionCommand(string settings)
+    private static bool IsSecureAttentionCommand(string settings) =>
+        IsWindowsShortcut(settings, GestureSign.Shortcuts.ShortcutKeys.IsSecureAttentionShortcut);
+
+    private static bool IsWindowsShortcut(string settings, Func<int, IEnumerable<int>, IEnumerable<int>, bool> matches)
     {
         if (string.IsNullOrWhiteSpace(settings)) return false;
         try
@@ -1250,8 +935,7 @@ public sealed partial class MainWindow
                 ? array.Select(value => value?.GetValue<int>() ?? 0).ToArray()
                 : node is JsonValue scalar && scalar.TryGetValue<int>(out var code) ? new[] { code } : Array.Empty<int>();
             int mask = Mask("Alt", 1) | Mask("Control", 2) | Mask("Shift", 4) | Mask("Windows", 8);
-            return GestureSign.Shortcuts.ShortcutKeys.IsSecureAttentionShortcut(mask,
-                ReadCodes(root["ModifierKeyCodes"]), ReadCodes(root["KeyCode"]));
+            return matches(mask, ReadCodes(root["ModifierKeyCodes"]), ReadCodes(root["KeyCode"]));
         }
         catch (System.Text.Json.JsonException) { return false; }
         catch (InvalidOperationException) { return false; }

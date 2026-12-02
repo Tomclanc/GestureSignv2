@@ -840,6 +840,7 @@
   "Download not available yet": "Deskarga oraindik ez dago erabilgarri",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Osagaien bertsio hau oraindik ez dago GitHub-en. Tokiko ZIP instalatu dezakezu.",
   "Download unavailable": "Deskarga ez dago erabilgarri",
+  "The previous pie menu did not exit. Close it and try again.": "Aurreko menu erradiala ez da itxi. Itxi eta saiatu berriro.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub deskarga ez dago erabilgarri. Saiatu berriro geroago edo aukeratu Instalatu ZIPtik.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Menuak gorde dira, baina exekuzio-denborak ez du berretsi lasterbideen birkarga.",
   "Could not start the pie menu preview.": "Ezin izan da tarta menuaren aurrebista hasi.",

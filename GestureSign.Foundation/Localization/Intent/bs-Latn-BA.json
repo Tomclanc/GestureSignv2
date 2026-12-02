@@ -230,7 +230,7 @@
   "Template information unavailable": "Informacije o predlošku nisu dostupne",
   "Candidate template unavailable": "Predložak kandidata nije dostupan",
   "{0} fingers": "{0} prsti",
-  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 10 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU uključuje učenje i AI veto uz manje preuzimanje. NPU/GPU dodaje hardversko ubrzanje. Oba zahtijevaju .NET 10 Runtime za odgovarajuću arhitekturu. Deinstalirajte komponentu da biste promijenili verzije; uzorci i modeli su sačuvani.",
+  "CPU includes learning and AI veto with a smaller download. NPU / GPU adds hardware acceleration. Both require .NET 11 Runtime for the matching architecture. Uninstall the component to switch versions; samples and models are preserved.": "CPU uključuje učenje i AI veto uz manje preuzimanje. NPU/GPU dodaje hardversko ubrzanje. Oba zahtijevaju .NET 11 Runtime za odgovarajuću arhitekturu. Deinstalirajte komponentu da biste promijenili verzije; uzorci i modeli su sačuvani.",
   "Any": "Bilo koje",
   "Commands run in list order. Insert a delay between commands if needed.": "Naredbe se izvršavaju redom s liste. Između njih možete dodati pauzu.",
   "Set Command": "Postavi naredbu",

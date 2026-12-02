@@ -840,6 +840,7 @@
   "Download not available yet": "Nid yw llwytho i lawr ar gael eto",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Nid yw'r fersiwn gydran hon ar GitHub eto. Gallwch chi osod y ZIP lleol.",
   "Download unavailable": "Nid yw llwytho i lawr ar gael",
+  "The previous pie menu did not exit. Close it and try again.": "Ni chaeodd y ddewislen gylchol flaenorol. Caewch hi a rhowch gynnig arall arni.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Nid yw'r lawrlwythiad GitHub ar gael. Ceisiwch eto yn nes ymlaen neu dewiswch Gosod o ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Cadwyd dewislenni, ond ni chadarnhaodd yr amser rhedeg ail-lwytho'r llwybr byr.",
   "Could not start the pie menu preview.": "Methu cychwyn y rhagolwg dewislen pastai.",

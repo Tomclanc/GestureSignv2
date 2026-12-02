@@ -840,6 +840,7 @@
   "Download not available yet": "Yükləmə hələ mövcud deyil",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Bu komponent versiyası hələ GitHub-da deyil. Siz yerli ZIP quraşdıra bilərsiniz.",
   "Download unavailable": "Endirmək mümkün deyil",
+  "The previous pie menu did not exit. Close it and try again.": "Əvvəlki dairəvi menyu bağlanmadı. Onu bağlayıb yenidən cəhd edin.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub endirilməsi mümkün deyil. Daha sonra yenidən cəhd edin və ya ZIP-dən Quraşdır seçin.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Menyular saxlanıldı, lakin icra müddəti qısayolların yenidən yüklənməsini təsdiq etmədi.",
   "Could not start the pie menu preview.": "Pasta menyusunun önizləməsini başlatmaq mümkün olmadı.",

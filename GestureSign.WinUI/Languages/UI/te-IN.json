@@ -840,6 +840,7 @@
   "Download not available yet": "డౌన్‌లోడ్ ఇంకా అందుబాటులో లేదు",
   "This component version is not on GitHub yet. You can install the local ZIP.": "ఈ కాంపోనెంట్ వెర్షన్ ఇంకా GitHubలో లేదు. మీరు స్థానిక జిప్‌ను ఇన్‌స్టాల్ చేయవచ్చు.",
   "Download unavailable": "డౌన్‌లోడ్ అందుబాటులో లేదు",
+  "The previous pie menu did not exit. Close it and try again.": "మునుపటి వృత్తాకార మెను మూసివేయబడలేదు. దాన్ని మూసివేసి మళ్లీ ప్రయత్నించండి.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub డౌన్‌లోడ్ అందుబాటులో లేదు. తర్వాత మళ్లీ ప్రయత్నించండి లేదా జిప్ నుండి ఇన్‌స్టాల్ చేయి ఎంచుకోండి.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "మెనులు సేవ్ చేయబడ్డాయి, కానీ రన్‌టైమ్ షార్ట్‌కట్ రీలోడ్‌ను నిర్ధారించలేదు.",
   "Could not start the pie menu preview.": "పై మెను ప్రివ్యూను ప్రారంభించడం సాధ్యపడలేదు.",

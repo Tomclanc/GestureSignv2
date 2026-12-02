@@ -4,7 +4,7 @@
     <AssemblyName>GestureSignV2.WinUI</AssemblyName>
     <AssemblyTitle>GestureSignV2.WinUI</AssemblyTitle>
     <Description>GestureSignV2.WinUI</Description>
-    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>GestureSign.WinUI</RootNamespace>
     <!-- Keep the PerMonitorV2 manifest in both unpackaged and MSIX builds.
@@ -34,9 +34,9 @@
     <PublishSingleFile>false</PublishSingleFile>
     <ApplicationIcon>Assets\logo.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
-    <Version>18.4.16.0</Version>
-    <AssemblyVersion>18.4.16.0</AssemblyVersion>
-    <FileVersion>18.4.16.0</FileVersion>
+    <Version>18.4.17.0</Version>
+    <AssemblyVersion>18.4.17.0</AssemblyVersion>
+    <FileVersion>18.4.17.0</FileVersion>
     <BackendSourceDir Condition="'$(BackendSourceDir)' == ''">$(MSBuildProjectDirectory)\..\bin\Release</BackendSourceDir>
     <IncludeLegacyKandoMigrationPayload Condition="'$(IncludeLegacyKandoMigrationPayload)' == ''">false</IncludeLegacyKandoMigrationPayload>
   </PropertyGroup>
@@ -54,6 +54,7 @@
   <ItemGroup>
     <ProjectReference Include="..\GestureSign.Foundation\GestureSign.Foundation.csproj" />
     <ProjectReference Include="..\WindowsInput\WindowsInput.csproj" />
+    <ProjectReference Include="..\GestureSign.PointPatterns\GestureSign.PointPatterns.csproj" />
     <!-- Request the Desktop Runtime rather than only the base .NET runtime.
          The background process uses WinForms, so installing this one runtime
          satisfies both the WinUI front end and GestureSign.exe. -->
@@ -70,6 +71,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Assets\logo.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Assets\Navigation\*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\GestureSign.PieMenu\EditorAssets\editor-strings.json" Link="EditorAssets\editor-strings.json"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\GestureSign.PieMenu\EditorAssets\theme-labels.json" Link="EditorAssets\theme-labels.json"

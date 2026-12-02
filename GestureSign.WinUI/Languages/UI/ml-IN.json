@@ -840,6 +840,7 @@
   "Download not available yet": "ഡൗൺലോഡ് ഇതുവരെ ലഭ്യമല്ല",
   "This component version is not on GitHub yet. You can install the local ZIP.": "ഈ ഘടക പതിപ്പ് ഇതുവരെ GitHub-ൽ ഇല്ല. നിങ്ങൾക്ക് പ്രാദേശിക ZIP ഇൻസ്റ്റാൾ ചെയ്യാം.",
   "Download unavailable": "ഡൗൺലോഡ് ലഭ്യമല്ല",
+  "The previous pie menu did not exit. Close it and try again.": "മുമ്പത്തെ വൃത്താകൃതിയിലുള്ള മെനു അടഞ്ഞിട്ടില്ല. അത് അടച്ച് വീണ്ടും ശ്രമിക്കുക.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub ഡൗൺലോഡ് ലഭ്യമല്ല. പിന്നീട് വീണ്ടും ശ്രമിക്കുക അല്ലെങ്കിൽ ZIP-ൽ നിന്ന് ഇൻസ്റ്റാൾ ചെയ്യുക തിരഞ്ഞെടുക്കുക.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "മെനുകൾ സംരക്ഷിച്ചു, എന്നാൽ റൺടൈം കുറുക്കുവഴി റീലോഡ് സ്ഥിരീകരിച്ചില്ല.",
   "Could not start the pie menu preview.": "പൈ മെനു പ്രിവ്യൂ ആരംഭിക്കാൻ കഴിഞ്ഞില്ല.",

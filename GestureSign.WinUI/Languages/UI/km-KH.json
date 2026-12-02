@@ -840,6 +840,7 @@
   "Download not available yet": "ការទាញយកមិនទាន់មាននៅឡើយទេ",
   "This component version is not on GitHub yet. You can install the local ZIP.": "កំណែសមាសភាគនេះមិនទាន់មាននៅលើ GitHub នៅឡើយទេ។ អ្នកអាចដំឡើង ZIP មូលដ្ឋាន។",
   "Download unavailable": "មិនអាចទាញយកបានទេ។",
+  "The previous pie menu did not exit. Close it and try again.": "ម៉ឺនុយរាងរង្វង់មុនមិនទាន់បានបិទទេ។ សូមបិទវា ហើយព្យាយាមម្តងទៀត។",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "ការទាញយក GitHub គឺមិនមានទេ។ ព្យាយាមម្តងទៀតនៅពេលក្រោយ ឬជ្រើសរើសដំឡើងពី ZIP ។",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "ម៉ឺនុយ​ត្រូវ​បាន​រក្សា​ទុក ប៉ុន្តែ​ពេល​រត់​មិន​បាន​បញ្ជាក់​ពី​ការ​ផ្ទុក​ផ្លូវកាត់​ឡើង​វិញ​ទេ។",
   "Could not start the pie menu preview.": "មិន​អាច​ចាប់​ផ្តើ​ម​ការ​មើល​ម៉ឺនុយ​នំ​ជា​មុន​។",

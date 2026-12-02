@@ -840,6 +840,7 @@
   "Download not available yet": "Stahování zatím není k dispozici",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Tato verze komponenty zatím není na GitHubu. Můžete nainstalovat místní ZIP.",
   "Download unavailable": "Stahování není k dispozici",
+  "The previous pie menu did not exit. Close it and try again.": "Předchozí kruhová nabídka se nezavřela. Zavřete ji a zkuste to znovu.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Stažení GitHubu není k dispozici. Zkuste to znovu později nebo zvolte Instalovat ze ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Nabídky byly uloženy, ale běhové prostředí nepotvrdilo opětovné načtení zástupce.",
   "Could not start the pie menu preview.": "Náhled nabídky koláče nelze spustit.",

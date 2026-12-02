@@ -840,6 +840,7 @@
   "Download not available yet": "Nedlasting er ikke tilgjengelig ennå",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Denne komponentversjonen er ikke på GitHub ennå. Du kan installere den lokale ZIP.",
   "Download unavailable": "Nedlasting utilgjengelig",
+  "The previous pie menu did not exit. Close it and try again.": "Den forrige sirkelmenyen ble ikke lukket. Lukk den og prøv på nytt.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub-nedlastingen er utilgjengelig. Prøv igjen senere eller velg Installer fra ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Menyer ble lagret, men kjøretiden bekreftet ikke innlastingen av snarveien.",
   "Could not start the pie menu preview.": "Kunne ikke starte forhåndsvisningen av kakemenyen.",

@@ -840,6 +840,7 @@
   "Download not available yet": "A descarga aínda non está dispoñible",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Esta versión do compoñente aínda non está en GitHub. Podes instalar o ZIP local.",
   "Download unavailable": "Descarga non dispoñible",
+  "The previous pie menu did not exit. Close it and try again.": "O menú radial anterior non se pechou. Péchao e téntao de novo.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "A descarga de GitHub non está dispoñible. Téntao de novo máis tarde ou escolle Instalar desde ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Gardáronse os menús, pero o tempo de execución non confirmou a recarga do atallo.",
   "Could not start the pie menu preview.": "Non se puido iniciar a vista previa do menú circular.",

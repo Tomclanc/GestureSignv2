@@ -840,6 +840,7 @@
   "Download not available yet": "Muat turun belum tersedia lagi",
   "This component version is not on GitHub yet. You can install the local ZIP.": "Versi komponen ini belum ada pada GitHub lagi. Anda boleh memasang ZIP tempatan.",
   "Download unavailable": "Muat turun tidak tersedia",
+  "The previous pie menu did not exit. Close it and try again.": "Menu jejari sebelumnya belum ditutup. Tutup menu itu dan cuba lagi.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "Muat turun GitHub tidak tersedia. Cuba lagi kemudian atau pilih Pasang daripada ZIP.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "Menu telah disimpan, tetapi masa jalan tidak mengesahkan muat semula pintasan.",
   "Could not start the pie menu preview.": "Tidak dapat memulakan pratonton menu pai.",

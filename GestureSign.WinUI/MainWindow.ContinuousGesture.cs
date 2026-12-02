@@ -10,7 +10,12 @@ public sealed partial class MainWindow
     private FrameworkElement NewContinuousGestureEditor(TextBox json)
     {
         var panel = NewCardPanel(8);
-        var enabled = new CheckBox { Content = T("连续滑动（无需松手，重复执行动作）", "Continuous sliding (repeat without lifting)"), IsChecked = !string.IsNullOrWhiteSpace(json.Text) };
+        var enabled = new ToggleSwitch
+        {
+            IsOn = !string.IsNullOrWhiteSpace(json.Text),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            MinWidth = 0
+        };
         var fingers = new ComboBox { Header = T("手指数", "Finger count"), HorizontalAlignment = HorizontalAlignment.Stretch };
         for (var count = 1; count <= 10; count++) fingers.Items.Add(count);
         fingers.SelectedIndex = 1;
@@ -32,15 +37,16 @@ public sealed partial class MainWindow
         options.Children.Add(new TextBlock { Text = T("按所选指数量和方向滑动，每移动一段距离就执行一次当前动作的命令，无需绘制图案。", "Slide with the selected finger count and direction. Each movement step runs this action's commands again; no drawn pattern is required."), TextWrapping = TextWrapping.Wrap });
         void Update()
         {
-            options.Visibility = enabled.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-            json.Text = enabled.IsChecked == true
+            options.Visibility = enabled.IsOn ? Visibility.Visible : Visibility.Collapsed;
+            json.Text = enabled.IsOn
                 ? new JsonObject { ["ContactCount"] = fingers.SelectedIndex + 1, ["Gesture"] = 1 << direction.SelectedIndex }.ToJsonString()
                 : "";
         }
-        enabled.Checked += (_, _) => Update(); enabled.Unchecked += (_, _) => Update();
+        enabled.Toggled += (_, _) => Update();
         fingers.SelectionChanged += (_, _) => Update(); direction.SelectionChanged += (_, _) => Update();
-        options.Visibility = enabled.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        panel.Children.Add(enabled); panel.Children.Add(options);
+        options.Visibility = enabled.IsOn ? Visibility.Visible : Visibility.Collapsed;
+        panel.Children.Add(NewActionSettingRow(T("连续滑动（无需松手，重复执行动作）", "Continuous sliding (repeat without lifting)"), enabled));
+        panel.Children.Add(options);
         return panel;
     }
 }

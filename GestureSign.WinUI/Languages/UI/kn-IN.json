@@ -840,6 +840,7 @@
   "Download not available yet": "ಡೌನ್‌ಲೋಡ್ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ",
   "This component version is not on GitHub yet. You can install the local ZIP.": "ಈ ಘಟಕ ಆವೃತ್ತಿಯು ಇನ್ನೂ GitHub ನಲ್ಲಿಲ್ಲ. ನೀವು ಸ್ಥಳೀಯ ZIP ಅನ್ನು ಸ್ಥಾಪಿಸಬಹುದು.",
   "Download unavailable": "ಡೌನ್‌ಲೋಡ್ ಲಭ್ಯವಿಲ್ಲ",
+  "The previous pie menu did not exit. Close it and try again.": "ಹಿಂದಿನ ವೃತ್ತಾಕಾರದ ಮೆನು ಮುಚ್ಚಿಲ್ಲ. ಅದನ್ನು ಮುಚ್ಚಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "GitHub ಡೌನ್‌ಲೋಡ್ ಲಭ್ಯವಿಲ್ಲ. ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ZIP ನಿಂದ ಸ್ಥಾಪಿಸಿ ಆಯ್ಕೆಮಾಡಿ.",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "ಮೆನುಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ, ಆದರೆ ರನ್‌ಟೈಮ್ ಶಾರ್ಟ್‌ಕಟ್ ಮರುಲೋಡ್ ಅನ್ನು ದೃಢೀಕರಿಸಲಿಲ್ಲ.",
   "Could not start the pie menu preview.": "ಪೈ ಮೆನು ಪೂರ್ವವೀಕ್ಷಣೆಯನ್ನು ಪ್ರಾರಂಭಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",

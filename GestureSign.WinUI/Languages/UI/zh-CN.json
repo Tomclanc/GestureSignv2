@@ -843,6 +843,7 @@
   "Download not available yet": "下载尚未开放",
   "This component version is not on GitHub yet. You can install the local ZIP.": "GitHub 上还没有这个版本的组件。可以先用「从 ZIP 安装」。",
   "Download unavailable": "暂时无法下载",
+  "The previous pie menu did not exit. Close it and try again.": "旧版交互环未退出。请先关闭正在运行的交互环，再重试。",
   "The GitHub download is unavailable. Try again later or choose Install from ZIP.": "无法从 GitHub 下载。可稍后重试，或选「从 ZIP 安装」。",
   "Menus were saved, but the runtime did not confirm the shortcut reload.": "菜单已保存，后台未确认重新绑定快捷键。",
   "Could not start the pie menu preview.": "无法启动环形菜单预览。",

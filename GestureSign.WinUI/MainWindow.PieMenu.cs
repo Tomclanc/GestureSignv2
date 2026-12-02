@@ -56,14 +56,16 @@ public sealed partial class MainWindow
             };
         }
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var download = NewPillButton(installed ? T("更新组件", "Update component") :
-            T("下载组件", "Download component"), true);
+        var current = installed && PieMenuComponentService.IsCurrent(options.KandoExecutablePath);
+        var download = NewPillButton(current ? T("检查更新", "Check for updates") :
+            installed ? T("更新组件", "Update component") : T("下载组件", "Download component"), true);
         var import = NewPillButton(T("从 ZIP 安装", "Install from ZIP"), false);
         download.Click += async (_, _) => await RunUiActionAsync(() => InstallPieComponentAsync(download, import, true));
         import.Click += async (_, _) => await RunUiActionAsync(() => InstallPieComponentAsync(download, import, false));
-        if (installed && PieMenuComponentService.IsCurrent(options.KandoExecutablePath))
+        if (current)
         {
             buttons.Children.Add(enabled);
+            buttons.Children.Add(download);
             buttons.Children.Add(import);
             if (remove is not null) buttons.Children.Add(remove);
             return buttons;
@@ -134,6 +136,13 @@ public sealed partial class MainWindow
             string? executable;
             if (fromGitHub)
             {
+                if (PieMenuComponentService.IsCurrent(LegacyDataStore.Load().Options.KandoExecutablePath))
+                {
+                    await ShowInfoDialog(T("环形菜单组件更新", "Pie menu component update"),
+                        T("已是最新版", "You're up to date"));
+                    return;
+                }
+
                 var progress = new Progress<double>(value => download.Content = T("下载中", "Downloading") + $" {value:0}%");
                 executable = await PieMenuComponentService.DownloadAsync(progress, timeout.Token);
                 if (executable is null)
@@ -162,6 +171,13 @@ public sealed partial class MainWindow
 
             await UsePieMenuComponentAsync(executable, restart: !fromGitHub);
             ShowSelectedPage();
+        }
+        catch (TimeoutException error)
+        {
+            LogException(error);
+            await ShowInfoDialog(T("更新失败", "Update failed"),
+                T("旧版交互环未退出。请先关闭正在运行的交互环，再重试。",
+                    "The previous pie menu did not exit. Close it and try again."));
         }
         catch (Exception error) when (fromGitHub && error is HttpRequestException or OperationCanceledException)
         {
