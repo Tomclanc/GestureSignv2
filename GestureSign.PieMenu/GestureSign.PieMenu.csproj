@@ -48,8 +48,6 @@
     <Content Include="EditorAssets\**\*" Exclude="EditorAssets\Locales\*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="KandoWeb\**\*" Exclude="KandoWeb\native-icons.json;KandoWeb\locales\nb-NO\translation.json;KandoWeb\locales\pt-BR\translation.json"
       CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Compile Remove="MenuEditor*.cs;MenuEditSession.cs" />
-    <Compile Include="MenuEditor.WindowsApplicationIcons.cs" />
     <Content Include="EditorAssets\Locales\*.json" Link="KandoWeb\locales\%(Filename)\translation.json"
       CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\GestureSign.WinUI\Languages\UI\*.json" Link="Languages\UI\%(Filename)%(Extension)"

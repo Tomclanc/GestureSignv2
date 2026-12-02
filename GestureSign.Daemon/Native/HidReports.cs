@@ -1,4 +1,4 @@
-﻿/*
+/*
    HidLibrary.Net   http://sourceforge.net/projects/hidlibrary/
  
    Copyright (C)    Roman Reichel 2006
@@ -99,30 +99,6 @@ namespace GestureSign.Daemon.Native
         public new HidReportType Type
         {
             get { return HidReportType.Input; }
-        }
-    }
-
-    internal class HidOutReport : HidReport
-    {
-        public HidOutReport(byte[] buffer)
-            : base(buffer)
-        { }
-
-        public new HidReportType Type
-        {
-            get { return HidReportType.Output; }
-        }
-    }
-
-    internal class HidFeatureReport : HidReport
-    {
-        public HidFeatureReport(byte[] buffer)
-            : base(buffer)
-        { }
-
-        public new HidReportType Type
-        {
-            get { return HidReportType.Feature; }
         }
     }
 
