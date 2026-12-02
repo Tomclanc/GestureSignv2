@@ -85,14 +85,6 @@ GestureSign V2 达到 **50 Stars** 了！感谢每一位点亮 Star、试用软�
 
 ![环形菜单组件与快捷操作页面](docs/assets/screenshots/quick-actions.png)
 
-### 环形菜单交互演示（旧版）
-
-通过「快捷操作」按需下载环形菜单组件，并用独立快捷键唤起。下图是旧版交互演示。
-
-![旧版环形菜单交互演示](docs/assets/kando-preview.gif)
-
-静态截图来自 18.4.17 的 WinUI 界面。动图展示旧版环形菜单交互。
-
 ## 项目简介
 
 GestureSign V2 是基于经典开源项目 [TransposonY/GestureSign](https://github.com/TransposonY/GestureSign) 的 Windows 11 适配重构版。
@@ -272,9 +264,9 @@ winget install --id Tomclanc.GestureSignV2 --source winget
 
 GestureSign V2 has reached **50 stars**! Thank you to everyone who has starred the project, tried the app, reported issues, or contributed. Your support keeps me motivated to fix problems and improve the gesture experience. Thank you for being part of this project!
 
-### Screenshots and demo
+### Screenshots
 
-The [gallery above](#软件展示) shows the 18.4.17 WinUI interface in light and dark mode, the app window with an Xbox full-screen signal simulated, and Japanese and right-to-left Arabic layouts. It also shows the gesture library, TipTap, input devices, accessibility and Quick Actions. The animated image shows the earlier radial-menu interaction.
+The [gallery above](#软件展示) shows the 18.4.17 WinUI interface in light and dark mode, the app window with an Xbox full-screen signal simulated, and Japanese and right-to-left Arabic layouts. It also shows the gesture library, TipTap, input devices, accessibility and Quick Actions.
 
 GestureSign V2 is a Windows 11 focused rebuild of the classic open-source project [TransposonY/GestureSign](https://github.com/TransposonY/GestureSign).
 
@@ -456,9 +448,9 @@ Companies can sponsor open-source maintenance or provide test hardware to help m
 
 GestureSign V2 が **50 Stars** に到達しました！Star を付けてくださった皆さん、アプリを試してくださった皆さん、不具合の報告や開発に協力してくださった皆さん、ありがとうございます。皆さんの応援が、不具合の修正やジェスチャー操作の改善を続ける励みになっています。これからもよろしくお願いします！
 
-### 画面とデモ
+### 画面
 
-[上のギャラリー](#软件展示)では、18.4.17 の WinUI 画面を紹介しています。ライト・ダークモード、Xbox 全画面の検知を模擬したウィンドウ、日本語と右から左へ表示するアラビア語に加え、ジェスチャーや設定画面も掲載しています。アニメーションは旧版のラジアルメニューです。
+[上のギャラリー](#软件展示)では、18.4.17 の WinUI 画面を紹介しています。ライト・ダークモード、Xbox 全画面の検知を模擬したウィンドウ、日本語と右から左へ表示するアラビア語に加え、ジェスチャーや設定画面も掲載しています。
 
 GestureSign V2 は、クラシックなオープンソースプロジェクト [TransposonY/GestureSign](https://github.com/TransposonY/GestureSign) を Windows 11 向けに再構築したバージョンです。
 
