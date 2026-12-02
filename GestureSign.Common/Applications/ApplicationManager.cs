@@ -646,6 +646,51 @@ namespace GestureSign.Common.Applications
         }
 
         /// <summary>
+        /// True when the point is over the taskbar of any monitor. Hit testing
+        /// uses the top-level window so taskbar children (tray, task buttons,
+        /// Start menu area) all resolve to the shell window class.
+        /// </summary>
+        public bool IsTaskbarPoint(Point point)
+        {
+            try
+            {
+                // FromPointEx resolves to the top-level window, so taskbar
+                // children map to Shell_TrayWnd / Shell_SecondaryTrayWnd.
+                var window = GetWindowFromPoint(point);
+                if (window == null || window.HWnd == IntPtr.Zero)
+                    return false;
+                return IsTaskbarClass(window.ClassName);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool IsTaskbarClass(string className)
+            => string.Equals(className, "Shell_TrayWnd", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(className, "Shell_SecondaryTrayWnd", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Action lookup for taskbar wheel gestures. Deliberately mirrors
+        /// <see cref="PrepareDesktopEdgeWheel"/> so the two features stay
+        /// independent but share the same ignored-app / fullscreen filters.
+        /// </summary>
+        public List<IAction> PrepareTaskbarWheel(string gestureName)
+        {
+            var target = SystemWindow.ForegroundWindow;
+            if (target == null || target.HWnd == IntPtr.Zero) return new List<IAction>();
+            var apps = GetApplicationFromWindow(target);
+            if (apps.Any(a => a is IgnoredApp && a.IsEnabled) ||
+                ((AppConfig.IgnoreFullScreen || AppConfig.IgnoreFullScreenVideo) && IsFullScreenWindow(target)))
+                return new List<IAction>();
+            var actions = GetDefinedActionForInput(gestureName, apps, true, Devices.Mouse, ManagedWinapi.Hooks.MouseActions.None)
+                .Where(a => (a.IgnoredDevices & Devices.Mouse) == 0).ToList();
+            if (actions.Count > 0) { CaptureWindow = target; _recognizedApplication = apps; }
+            return actions;
+        }
+
+        /// <summary>
         /// Resolves the middle-button radial menu for the window under the pointer.
         /// Each slot is looked up independently: an application group action wins,
         /// otherwise the global action of that slot is used. Returns an empty map

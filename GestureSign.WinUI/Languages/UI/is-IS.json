@@ -856,5 +856,9 @@
   "Recording timed out": "Bendingaupptaka rann út á tíma",
   "Recording timed out. Start recording again.": "Bendingaupptaka rann út á tíma. Teiknaðu látbragðið aftur.",
   "Start recording again.": "Byrjaðu að teikna bendinguna aftur.",
-  "The application executable was not found: {0}": "Forritið sem keyrt fannst ekki: {0}"
+  "The application executable was not found: {0}": "Forritið sem keyrt fannst ekki: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

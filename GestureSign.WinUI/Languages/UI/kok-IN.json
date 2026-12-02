@@ -856,5 +856,9 @@
   "Recording timed out": "हावभाव रेकॉर्डिंग वेळ सोंपलो",
   "Recording timed out. Start recording again.": "हावभाव रेकॉर्डिंग वेळ सोंपलो. परतून हावभाव काडचो.",
   "Start recording again.": "परतून हावभाव काडपाक सुरवात करची.",
-  "The application executable was not found: {0}": "ऍप्लिकेशन कार्यान्वयन करपाक येवपी मेळूंक ना: {0}"
+  "The application executable was not found: {0}": "ऍप्लिकेशन कार्यान्वयन करपाक येवपी मेळूंक ना: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

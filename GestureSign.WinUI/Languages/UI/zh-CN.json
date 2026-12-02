@@ -856,5 +856,9 @@
   "Recording stages": "手势阶段数",
   "Recording timed out": "手势录制超时",
   "Recording timed out. Start recording again.": "手势录制超时。再次绘制手势。",
-  "Start recording again.": "再次开始绘制手势。"
+  "Start recording again.": "再次开始绘制手势。",
+  "Taskbar mouse wheel": "任务栏鼠标滚轮",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "指针停在任务栏（主屏或副屏）时滚动。仅在对应方向已设置动作时才会拦截滚动，未设置时保留 Windows 原有行为。与显示器外侧边缘滚轮分开配置。",
+  "Taskbar: virtual desktops": "任务栏：切换虚拟桌面",
+  "Taskbar: volume": "任务栏：调音量"
 }

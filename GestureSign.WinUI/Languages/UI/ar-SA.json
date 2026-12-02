@@ -856,5 +856,9 @@
   "Recording timed out": "انتهت مهلة تسجيل الإيماءات",
   "Recording timed out. Start recording again.": "انتهت مهلة تسجيل الإيماءات. ارسم الإيماءة مرة أخرى.",
   "Start recording again.": "ابدأ في رسم الإيماءة مرة أخرى.",
-  "The application executable was not found: {0}": "لم يتم العثور على التطبيق القابل للتنفيذ: {0}"
+  "The application executable was not found: {0}": "لم يتم العثور على التطبيق القابل للتنفيذ: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

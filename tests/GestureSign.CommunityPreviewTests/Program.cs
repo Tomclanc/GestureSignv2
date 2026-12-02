@@ -30,6 +30,23 @@ Check(fired == count, "rejected events never dispatch");
 Check(Wheel(199,50), "outer secondary monitor edge");
 System.Windows.Forms.Screen.AllScreens = [new(new Rectangle(-100,0,100,100))];
 Check(Wheel(-100,50), "negative monitor coordinates");
+
+// Taskbar wheel: a separate trigger with its own action names. The point must
+// hit the taskbar; interior points must be left to the desktop-edge trigger.
+var taskbarTrigger = new TaskbarWheelTrigger(); int taskbarFired = 0;
+taskbarTrigger.TriggerFired += (_, e) => { Check(e.SourceDevice == Devices.Mouse, "taskbar explicit mouse source"); taskbarFired++; };
+ApplicationManager.Instance.TaskbarHit = p => p.Y >= 90 && p.Y <= 100;
+Check(Wheel(-50,95) && ApplicationManager.Instance.Last == "Taskbar.WheelUp", "taskbar wheel up");
+Check(Wheel(-50,95,-120) && ApplicationManager.Instance.Last == "Taskbar.WheelDown", "taskbar wheel down");
+var taskbarCount = taskbarFired;
+ApplicationManager.Instance.TaskbarHit = _ => false;
+Check(!Wheel(-50,95), "non-taskbar point ignored by taskbar trigger");
+Check(!Wheel(-50,50), "interior point ignored by both triggers");
+Check(Wheel(-100,50) && ApplicationManager.Instance.Last == "DesktopEdge.Left.WheelUp", "outer edge still owned by desktop-edge trigger");
+ApplicationManager.Instance.TaskbarHit = p => p.Y >= 90 && p.Y <= 100;
+ApplicationManager.Instance.Allow = false; Check(!Wheel(-50,95), "unassigned taskbar wheel preserves native scroll"); ApplicationManager.Instance.Allow = true;
+Check(taskbarFired == taskbarCount, "rejected taskbar events never dispatch");
+ApplicationManager.Instance.TaskbarHit = _ => false;
 bool physical = false, escape = false;
 DragLock.KeyIsDown = key => key == 1 ? physical : escape;
 DragLock.Release(); Check(WindowsInput.InputSimulator.Up == 0, "idle release cannot release physical button");
@@ -41,4 +58,4 @@ DragLock.Toggle(); escape = true;
 Check(SpinWait.SpinUntil(() => WindowsInput.InputSimulator.Up == 2, 2000), "Esc releases through guard timer");
 escape = false; DragLock.Toggle(); WindowsInput.InputSimulator.FailUp = true; DragLock.Release();
 WindowsInput.InputSimulator.FailUp = false; DragLock.Release(); Check(WindowsInput.InputSimulator.Up == 3, "failed release retains ownership for retry");
-Console.WriteLine($"PASS: {checks} desktop-edge dispatch and drag-lock lifecycle checks (simulated input; no real clicks).");
+Console.WriteLine($"PASS: {checks} desktop-edge/taskbar dispatch and drag-lock lifecycle checks (simulated input; no real clicks).");

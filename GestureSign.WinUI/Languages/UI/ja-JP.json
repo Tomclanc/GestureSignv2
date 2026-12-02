@@ -856,5 +856,9 @@
   "Recording timed out": "ジェスチャーの記録がタイムアウトしました",
   "Recording timed out. Start recording again.": "ジェスチャーの記録がタイムアウトしました。ジェスチャを再度描画します。",
   "Start recording again.": "ジェスチャの描画を再度開始します。",
-  "The application executable was not found: {0}": "アプリケーションの実行可能ファイルが見つかりませんでした: {0}"
+  "The application executable was not found: {0}": "アプリケーションの実行可能ファイルが見つかりませんでした: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

@@ -856,5 +856,9 @@
   "Recording timed out": "Nag-time out ang pag-record ng galaw",
   "Recording timed out. Start recording again.": "Nag-time out ang pag-record ng galaw. Iguhit muli ang kilos.",
   "Start recording again.": "Simulan muli ang pagguhit ng kilos.",
-  "The application executable was not found: {0}": "Ang application executable ay hindi natagpuan: {0}"
+  "The application executable was not found: {0}": "Ang application executable ay hindi natagpuan: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

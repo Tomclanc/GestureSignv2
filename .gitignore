@@ -187,3 +187,6 @@ installer/GestureSign-Setup.exe
 
 # Local agent scratch data (work logs, temporary build checks)
 .workbuddy/
+
+# Local one-click build helper (personal, not part of the repo)
+/build.sh

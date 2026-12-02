@@ -856,5 +856,9 @@
   "Recording timed out": "Времето за изчакване на записа на жестове изтече",
   "Recording timed out. Start recording again.": "Времето за изчакване на записа на жестове изтече. Начертайте жеста отново.",
   "Start recording again.": "Започнете да рисувате жеста отново.",
-  "The application executable was not found: {0}": "Изпълнимият файл на приложението не е намерен: {0}"
+  "The application executable was not found: {0}": "Изпълнимият файл на приложението не е намерен: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

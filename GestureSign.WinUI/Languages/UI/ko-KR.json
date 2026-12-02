@@ -856,5 +856,9 @@
   "Recording timed out": "동작 녹음 시간이 초과되었습니다.",
   "Recording timed out. Start recording again.": "동작 녹음 시간이 초과되었습니다. 제스처를 다시 그립니다.",
   "Start recording again.": "제스처 그리기를 다시 시작하세요.",
-  "The application executable was not found: {0}": "애플리케이션 실행 파일을 찾을 수 없습니다: {0}"
+  "The application executable was not found: {0}": "애플리케이션 실행 파일을 찾을 수 없습니다: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

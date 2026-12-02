@@ -856,5 +856,9 @@
   "Recording timed out": "Kua pau te wa o te tuhi tohu",
   "Recording timed out. Start recording again.": "Kua pau te wa o te tuhi tohu. Tuhia ano te tohu.",
   "Start recording again.": "Tīmatahia te tātuhi anō i te tohu.",
-  "The application executable was not found: {0}": "Kaore i kitea te tono kawe: {0}"
+  "The application executable was not found: {0}": "Kaore i kitea te tono kawe: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

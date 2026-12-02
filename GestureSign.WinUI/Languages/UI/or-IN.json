@@ -856,5 +856,9 @@
   "Recording timed out": "ଅଙ୍ଗଭଙ୍ଗୀ ରେକର୍ଡିଂ ସମୟ ସମାପ୍ତ ହୋଇଛି |",
   "Recording timed out. Start recording again.": "ଅଙ୍ଗଭଙ୍ଗୀ ରେକର୍ଡିଂ ସମୟ ସମାପ୍ତ ହୋଇଛି | ପୁନର୍ବାର ଅଙ୍ଗଭଙ୍ଗୀ ଅଙ୍କନ କର |",
   "Start recording again.": "ପୁନର୍ବାର ଅଙ୍ଗଭଙ୍ଗୀ ଆଙ୍କିବା ଆରମ୍ଭ କର |",
-  "The application executable was not found: {0}": "ପ୍ରୟୋଗ ଏକଜେକ୍ୟୁଟେବଲ୍ ମିଳିଲା ନାହିଁ: {0}"
+  "The application executable was not found: {0}": "ପ୍ରୟୋଗ ଏକଜେକ୍ୟୁଟେବଲ୍ ମିଳିଲା ନାହିଁ: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

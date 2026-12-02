@@ -856,5 +856,9 @@
   "Recording timed out": "ការថតកាយវិការបានអស់ពេល",
   "Recording timed out. Start recording again.": "ការថតកាយវិការបានអស់ពេល។ គូរកាយវិការម្តងទៀត។",
   "Start recording again.": "ចាប់ផ្តើមគូរកាយវិការម្តងទៀត។",
-  "The application executable was not found: {0}": "រកមិនឃើញកម្មវិធីដែលអាចប្រតិបត្តិបាន៖ {0}"
+  "The application executable was not found: {0}": "រកមិនឃើញកម្មវិធីដែលអាចប្រតិបត្តិបាន៖ {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

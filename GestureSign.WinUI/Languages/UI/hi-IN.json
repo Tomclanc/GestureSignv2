@@ -856,5 +856,9 @@
   "Recording timed out": "जेस्चर रिकॉर्डिंग का समय समाप्त हो गया",
   "Recording timed out. Start recording again.": "जेस्चर रिकॉर्डिंग का समय समाप्त हो गया. फिर से इशारा बनाएं.",
   "Start recording again.": "इशारा फिर से बनाना शुरू करें.",
-  "The application executable was not found: {0}": "एप्लिकेशन निष्पादन योग्य नहीं मिला: {0}"
+  "The application executable was not found: {0}": "एप्लिकेशन निष्पादन योग्य नहीं मिला: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

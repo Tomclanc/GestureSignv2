@@ -856,5 +856,9 @@
   "Recording timed out": "Înregistrarea gesturilor a expirat",
   "Recording timed out. Start recording again.": "Înregistrarea gesturilor a expirat. Desenați din nou gestul.",
   "Start recording again.": "Începeți să desenați din nou gestul.",
-  "The application executable was not found: {0}": "Aplicația executabilă nu a fost găsită: {0}"
+  "The application executable was not found: {0}": "Aplicația executabilă nu a fost găsită: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

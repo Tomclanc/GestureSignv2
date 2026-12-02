@@ -856,5 +856,9 @@
   "Recording timed out": "ആംഗ്യ റെക്കോർഡിംഗ് കാലഹരണപ്പെട്ടു",
   "Recording timed out. Start recording again.": "ആംഗ്യ റെക്കോർഡിംഗ് കാലഹരണപ്പെട്ടു. ആംഗ്യം വീണ്ടും വരയ്ക്കുക.",
   "Start recording again.": "ആംഗ്യം വീണ്ടും വരയ്ക്കാൻ ആരംഭിക്കുക.",
-  "The application executable was not found: {0}": "എക്സിക്യൂട്ടബിൾ ആപ്ലിക്കേഷൻ കണ്ടെത്തിയില്ല: {0}"
+  "The application executable was not found: {0}": "എക്സിക്യൂട്ടബിൾ ആപ്ലിക്കേഷൻ കണ്ടെത്തിയില്ല: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

@@ -32,6 +32,9 @@ public sealed partial class MainWindow
         // The desktop edge card keeps its richer table, diagram and presets; the
         // search anchor stays the same so global search still lands on it.
         root.Children.Add(MarkSearchTarget(NewDesktopEdgeWheelCard(), "desktop-wheel-map"));
+        // Taskbar wheel is a separate feature from outer display edges, with its
+        // own action names (Taskbar.WheelUp/Down) and its own search anchor.
+        root.Children.Add(MarkSearchTarget(NewTaskbarWheelCard(), "taskbar-wheel-map"));
         return root;
     }
 

@@ -856,5 +856,9 @@
   "Recording timed out": "Tidsgräns för inspelning av gester",
   "Recording timed out. Start recording again.": "Tidsgräns för inspelning av gester. Rita gesten igen.",
   "Start recording again.": "Börja rita gesten igen.",
-  "The application executable was not found: {0}": "Programmets körbara fil hittades inte: {0}"
+  "The application executable was not found: {0}": "Programmets körbara fil hittades inte: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

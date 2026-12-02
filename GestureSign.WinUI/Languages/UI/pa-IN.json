@@ -856,5 +856,9 @@
   "Recording timed out": "ਸੰਕੇਤ ਰਿਕਾਰਡਿੰਗ ਦਾ ਸਮਾਂ ਸਮਾਪਤ ਹੋਇਆ",
   "Recording timed out. Start recording again.": "ਸੰਕੇਤ ਰਿਕਾਰਡਿੰਗ ਦਾ ਸਮਾਂ ਸਮਾਪਤ ਹੋਇਆ। ਸੰਕੇਤ ਨੂੰ ਦੁਬਾਰਾ ਖਿੱਚੋ।",
   "Start recording again.": "ਸੰਕੇਤ ਨੂੰ ਦੁਬਾਰਾ ਖਿੱਚਣਾ ਸ਼ੁਰੂ ਕਰੋ।",
-  "The application executable was not found: {0}": "ਐਗਜ਼ੀਕਿਊਟੇਬਲ ਐਪਲੀਕੇਸ਼ਨ ਨਹੀਂ ਮਿਲੀ: {0}"
+  "The application executable was not found: {0}": "ਐਗਜ਼ੀਕਿਊਟੇਬਲ ਐਪਲੀਕੇਸ਼ਨ ਨਹੀਂ ਮਿਲੀ: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

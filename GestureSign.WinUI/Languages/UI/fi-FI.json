@@ -856,5 +856,9 @@
   "Recording timed out": "Eleiden tallennus aikakatkaistiin",
   "Recording timed out. Start recording again.": "Eleiden tallennus aikakatkaistiin. Piirrä ele uudelleen.",
   "Start recording again.": "Aloita eleen piirtäminen uudelleen.",
-  "The application executable was not found: {0}": "Sovelluksen suoritettavaa tiedostoa ei löytynyt: {0}"
+  "The application executable was not found: {0}": "Sovelluksen suoritettavaa tiedostoa ei löytynyt: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

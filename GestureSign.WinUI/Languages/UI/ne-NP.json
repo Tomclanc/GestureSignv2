@@ -856,5 +856,9 @@
   "Recording timed out": "इशारा रेकर्डिङको समय सकियो",
   "Recording timed out. Start recording again.": "इशारा रेकर्डिङको समय सकियो। इशारा फेरि कोर्नुहोस्।",
   "Start recording again.": "इशारा फेरि कोर्न सुरु गर्नुहोस्।",
-  "The application executable was not found: {0}": "कार्यान्वयन योग्य अनुप्रयोग फेला परेन: {0}"
+  "The application executable was not found: {0}": "कार्यान्वयन योग्य अनुप्रयोग फेला परेन: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

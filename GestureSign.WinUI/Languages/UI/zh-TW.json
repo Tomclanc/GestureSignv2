@@ -856,5 +856,9 @@
   "Recording timed out": "手勢錄製超時",
   "Recording timed out. Start recording again.": "手勢錄製超時。再次繪製手勢。",
   "Start recording again.": "再次開始繪製手勢。",
-  "The application executable was not found: {0}": "找不到應用程式可執行檔：{0}"
+  "The application executable was not found: {0}": "找不到應用程式可執行檔：{0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

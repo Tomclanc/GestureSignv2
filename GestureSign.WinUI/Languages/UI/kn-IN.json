@@ -856,5 +856,9 @@
   "Recording timed out": "ಗೆಸ್ಚರ್ ರೆಕಾರ್ಡಿಂಗ್ ಸಮಯ ಮೀರಿದೆ",
   "Recording timed out. Start recording again.": "ಗೆಸ್ಚರ್ ರೆಕಾರ್ಡಿಂಗ್ ಸಮಯ ಮೀರಿದೆ. ಗೆಸ್ಚರ್ ಅನ್ನು ಮತ್ತೆ ಎಳೆಯಿರಿ.",
   "Start recording again.": "ಗೆಸ್ಚರ್ ಅನ್ನು ಮತ್ತೆ ಚಿತ್ರಿಸಲು ಪ್ರಾರಂಭಿಸಿ.",
-  "The application executable was not found: {0}": "ಕಾರ್ಯಗತಗೊಳಿಸಬಹುದಾದ ಅಪ್ಲಿಕೇಶನ್ ಕಂಡುಬಂದಿಲ್ಲ: {0}"
+  "The application executable was not found: {0}": "ಕಾರ್ಯಗತಗೊಳಿಸಬಹುದಾದ ಅಪ್ಲಿಕೇಶನ್ ಕಂಡುಬಂದಿಲ್ಲ: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

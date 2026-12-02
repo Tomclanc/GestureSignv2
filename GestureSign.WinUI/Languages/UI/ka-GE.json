@@ -856,5 +856,9 @@
   "Recording timed out": "ჟესტებით ჩაწერის დრო ამოიწურა",
   "Recording timed out. Start recording again.": "ჟესტებით ჩაწერის დრო ამოიწურა. ისევ დახაზეთ ჟესტი.",
   "Start recording again.": "კვლავ დაიწყეთ ჟესტის დახატვა.",
-  "The application executable was not found: {0}": "განაცხადის შესრულებადი ვერ მოიძებნა: {0}"
+  "The application executable was not found: {0}": "განაცხადის შესრულებადი ვერ მოიძებნა: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

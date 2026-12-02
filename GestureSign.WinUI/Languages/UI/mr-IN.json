@@ -856,5 +856,9 @@
   "Recording timed out": "जेश्चर रेकॉर्डिंग कालबाह्य झाले",
   "Recording timed out. Start recording again.": "जेश्चर रेकॉर्डिंग कालबाह्य झाले. हावभाव पुन्हा काढा.",
   "Start recording again.": "पुन्हा जेश्चर काढणे सुरू करा.",
-  "The application executable was not found: {0}": "एक्झिक्युटेबल ऍप्लिकेशन आढळले नाही: {0}"
+  "The application executable was not found: {0}": "एक्झिक्युटेबल ऍप्लिकेशन आढळले नाही: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

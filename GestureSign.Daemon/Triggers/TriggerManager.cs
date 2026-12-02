@@ -41,6 +41,7 @@ namespace GestureSign.Daemon.Triggers
             AddTrigger(new HotKeyManager());
             AddTrigger(new MouseTrigger());
             AddTrigger(new DesktopEdgeWheelTrigger());
+            AddTrigger(new TaskbarWheelTrigger());
             AddTrigger(new GestureSign.Daemon.RadialMenu.RadialMenuTrigger());
             AddTrigger(new ContinuousGestureTrigger());
             AddTrigger(new TouchPadEdgeTrigger());

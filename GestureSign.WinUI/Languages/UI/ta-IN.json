@@ -856,5 +856,9 @@
   "Recording timed out": "சைகை பதிவு நேரம் முடிந்தது",
   "Recording timed out. Start recording again.": "சைகை பதிவு நேரம் முடிந்தது. சைகையை மீண்டும் வரையவும்.",
   "Start recording again.": "சைகையை மீண்டும் வரையத் தொடங்குங்கள்.",
-  "The application executable was not found: {0}": "செயல்படுத்தக்கூடிய பயன்பாடு காணப்படவில்லை: {0}"
+  "The application executable was not found: {0}": "செயல்படுத்தக்கூடிய பயன்பாடு காணப்படவில்லை: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

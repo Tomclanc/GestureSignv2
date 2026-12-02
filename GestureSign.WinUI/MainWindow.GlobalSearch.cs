@@ -286,6 +286,7 @@ public sealed partial class MainWindow
         yield return ("touchpad", L("触控板边缘", "Touchpad Edges", "觸控板邊緣", "터치패드 가장자리"), "触控板 边缘 上滑 下滑 touchpad edge", "touchpad-map");
         yield return ("touchpad", L("触摸屏边缘", "Touchscreen Edges", "觸控螢幕邊緣", "터치스크린 가장자리"), "触摸屏 边缘 触控屏 touchscreen edge", "touchscreen-map");
         yield return ("touchpad", T("桌面边缘鼠标滚轮", "Desktop edge mouse wheel"), "桌面 鼠标 滚轮 滑鼠 mouse wheel desktop scroll", "desktop-wheel-map");
+        yield return ("touchpad", T("任务栏鼠标滚轮", "Taskbar mouse wheel"), "任务栏 滚轮 虚拟桌面 taskbar wheel scroll desktop", "taskbar-wheel-map");
         yield return ("touchpad", "TipTap", "触控板 轻点 tap", "tiptap");
         yield return ("quickActions", T("环形菜单", "Pie menu"), "环形 圆环 快捷键 悬停 锚定 主题 配色 radial menu shortcut hover anchored theme", "quick-actions-component");
         yield return ("about", T("导出诊断包", "Export diagnostics"), "日志 诊断 导出 触控 触摸 输入 键盘 diagnostic log report", "export-diagnostics");

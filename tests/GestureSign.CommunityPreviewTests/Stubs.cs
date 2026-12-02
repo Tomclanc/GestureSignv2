@@ -6,7 +6,7 @@ namespace ManagedWinapi.Hooks {
  public class MouseHook { public event WheelHandler MouseWheel; public bool Send(LowLevelMouseMessage e, bool handled) { MouseWheel?.Invoke(e, ref handled); return handled; } }
 }
 namespace GestureSign.Daemon.Input { public class PointCapture { public static PointCapture Instance = new(); public ManagedWinapi.Hooks.MouseHook MouseHook = new(); public GestureSign.Common.Input.CaptureMode Mode; public GestureSign.Common.Input.CaptureState State; } }
-namespace GestureSign.Common.Applications { public class ApplicationManager { public static ApplicationManager Instance = new(); public string Last; public bool Allow = true; public List<object> PrepareDesktopEdgeWheel(string name) { Last = name; return Allow ? [new()] : []; } } }
+namespace GestureSign.Common.Applications { public class ApplicationManager { public static ApplicationManager Instance = new(); public string Last; public bool Allow = true; public Func<System.Drawing.Point, bool> TaskbarHit = _ => false; public List<object> PrepareDesktopEdgeWheel(string name) { Last = name; return Allow ? [new()] : []; } public bool IsTaskbarPoint(System.Drawing.Point p) => TaskbarHit(p); public List<object> PrepareTaskbarWheel(string name) { Last = name; return Allow ? [new()] : []; } } }
 namespace GestureSign.Daemon.Triggers {
  public class Trigger { public event EventHandler<TriggerFiredEventArgs> TriggerFired; protected void OnTriggerFired(TriggerFiredEventArgs e) => TriggerFired?.Invoke(this,e); }
  public class TriggerFiredEventArgs : EventArgs { public TriggerFiredEventArgs(List<object> actions, Point point) {} public GestureSign.Common.Input.Devices? SourceDevice; }

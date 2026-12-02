@@ -856,5 +856,9 @@
   "Recording timed out": "Gesteopnam huet Timeout",
   "Recording timed out. Start recording again.": "Gesteopnam huet Timeout. Zeechnen de Geste nach eng Kéier.",
   "Start recording again.": "Fänkt un de Geste erëm ze zéien.",
-  "The application executable was not found: {0}": "D'Ausféierbar Applikatioun gouf net fonnt: {0}"
+  "The application executable was not found: {0}": "D'Ausféierbar Applikatioun gouf net fonnt: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }

@@ -856,5 +856,9 @@
   "Recording timed out": "Λήξη χρόνου εγγραφής χειρονομίας",
   "Recording timed out. Start recording again.": "Λήξη χρόνου εγγραφής χειρονομίας. Σχεδιάστε ξανά τη χειρονομία.",
   "Start recording again.": "Αρχίστε να σχεδιάζετε ξανά τη χειρονομία.",
-  "The application executable was not found: {0}": "Δεν βρέθηκε η εκτελέσιμη εφαρμογή: {0}"
+  "The application executable was not found: {0}": "Δεν βρέθηκε η εκτελέσιμη εφαρμογή: {0}",
+  "Taskbar mouse wheel": "Taskbar mouse wheel",
+  "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.": "Scroll while the pointer is over a taskbar (primary or secondary monitor). Scrolling is intercepted only when the direction has an assigned action; otherwise Windows keeps its native behaviour. Configured separately from outer display edge scrolling.",
+  "Taskbar: virtual desktops": "Taskbar: virtual desktops",
+  "Taskbar: volume": "Taskbar: volume"
 }
