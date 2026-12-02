@@ -37,7 +37,23 @@ GestureSign V2 达到 **50 Stars** 了！感谢每一位点亮 Star、试用软�
 
 按应用管理手势与命令，查看轨迹缩略图，并导入、导出或备份配置。
 
-![GestureSign V2 动作管理：应用分组、手势预览与命令配置](docs/assets/screenshots/actions.png)
+| 浅色模式 / Light | 深色模式 / Dark |
+| --- | --- |
+| ![浅色模式的动作管理界面](docs/assets/screenshots/actions.png) | ![深色模式的动作管理界面](docs/assets/screenshots/actions-dark.png) |
+
+### Xbox 大屏模式 / Xbox full-screen experience / Xbox 全画面
+
+进入大屏模式后，应用会隐藏系统标题栏和窗口边框。下图为在 Windows 上模拟大屏信号后拍摄的实际应用窗口。
+
+![模拟 Xbox 大屏信号时的 GestureSign V2 界面](docs/assets/screenshots/xbox-big-screen.png)
+
+### 多语言 / Languages / 多言語
+
+日语界面展示本地化导航与手势库。阿拉伯语界面采用从右到左的布局。
+
+| 日本語 | العربية · RTL |
+| --- | --- |
+| ![日语界面的手势库](docs/assets/screenshots/gestures-ja.png) | ![阿拉伯语界面的从右到左布局](docs/assets/screenshots/actions-ar.png) |
 
 ### 手势库 / Gesture library / ジェスチャーライブラリ
 
@@ -75,7 +91,7 @@ GestureSign V2 达到 **50 Stars** 了！感谢每一位点亮 Star、试用软�
 
 ![旧版环形菜单交互演示](docs/assets/kando-preview.gif)
 
-以上截图来自 18.3.4 商店版；动图展示旧版环形菜单交互。具体布局和可用功能以安装版本为准。
+静态截图来自 18.4.17 的 WinUI 界面。动图展示旧版环形菜单交互。
 
 ## 项目简介
 
@@ -258,7 +274,7 @@ GestureSign V2 has reached **50 stars**! Thank you to everyone who has starred t
 
 ### Screenshots and demo
 
-The [gallery above](#软件展示) shows action management, the gesture library, TipTap, input devices, accessibility settings and Quick Actions, followed by a demo of the earlier radial-menu interaction. Screenshots are from the 18.3.4 Store build. Layout and available features depend on the installed version.
+The [gallery above](#软件展示) shows the 18.4.17 WinUI interface in light and dark mode, the app window with an Xbox full-screen signal simulated, and Japanese and right-to-left Arabic layouts. It also shows the gesture library, TipTap, input devices, accessibility and Quick Actions. The animated image shows the earlier radial-menu interaction.
 
 GestureSign V2 is a Windows 11 focused rebuild of the classic open-source project [TransposonY/GestureSign](https://github.com/TransposonY/GestureSign).
 
@@ -442,7 +458,7 @@ GestureSign V2 が **50 Stars** に到達しました！Star を付けてくだ�
 
 ### 画面とデモ
 
-[上のギャラリー](#软件展示)では、アクション管理、ジェスチャーライブラリ、TipTap、入力デバイス、アクセシビリティ設定、クイックアクションと、旧版のラジアルメニューのデモを紹介しています。画面は 18.3.4 のストア版です。実際の配置や利用できる機能はインストールしたバージョンによって異なります。
+[上のギャラリー](#软件展示)では、18.4.17 の WinUI 画面を紹介しています。ライト・ダークモード、Xbox 全画面の検知を模擬したウィンドウ、日本語と右から左へ表示するアラビア語に加え、ジェスチャーや設定画面も掲載しています。アニメーションは旧版のラジアルメニューです。
 
 GestureSign V2 は、クラシックなオープンソースプロジェクト [TransposonY/GestureSign](https://github.com/TransposonY/GestureSign) を Windows 11 向けに再構築したバージョンです。
 
