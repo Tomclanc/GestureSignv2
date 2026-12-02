@@ -54,20 +54,4 @@ internal static class PieLayout
         }
         return angles;
     }
-
-    internal static int Hit(double x, double y, IReadOnlyList<double> angles, double deadZone)
-    {
-        if (x * x + y * y < deadZone * deadZone) return -1;
-        var direction = Normalize(Math.Atan2(x, -y) * 180 / Math.PI);
-        var result = -1;
-        var nearest = 361.0;
-        for (var i = 0; i < angles.Count; i++)
-        {
-            var distance = Distance(direction, angles[i]);
-            if (distance >= nearest) continue;
-            nearest = distance;
-            result = i;
-        }
-        return result;
-    }
 }
