@@ -149,7 +149,10 @@ public sealed partial class MainWindow
         actionsPanel.Children.Clear();
 
         var selectedApps = FilterApplicationsByScope(userApps).ToList();
-        var allActions = selectedApps.SelectMany(app => app.Actions.Select(action => (Application: app, Action: action))).ToList();
+        var allActions = selectedApps
+            .SelectMany(app => app.Actions.Select(action => (Application: app, Action: action)))
+            .OrderByDescending(item => item.Action.UiCreatedUtcTicks)
+            .ToList();
         actionsPanel.Children.Add(NewCardHeader(ActionScopeTitle(userApps), $"{L("当前范围", "Current scope", "目前範圍", "현재 범위")} {CountText(selectedApps.Count, L("个程序", "apps", "個程式", "개 프로그램"))}、{CountText(allActions.Count, L("个动作", "actions", "個動作", "개 동작"))}", L("新动作", "New Action", "新增動作", "새 동작"), "新动作"));
         // actionsPanel.Children.Add(NewSmallCommandBar([(L("导入", "Import", "匯入", "インポート", "가져오기"), "导入"), (L("导出", "Export", "匯出", "エクスポート", "내보내기"), "导出"), (L("备份", "Backup", "備份", "バックアップ", "백업"), "备份"), (L("恢复", "Restore", "還原", "復元", "복원"), "恢复")]));
         var actionList = NewCardPanel(12);

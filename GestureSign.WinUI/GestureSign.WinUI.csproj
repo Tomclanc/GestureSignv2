@@ -26,17 +26,18 @@
     <!-- GitHub MSI/portable builds use shared runtimes to keep downloads small.
          The native .NET apphost and Windows App SDK bootstrapper show the
          appropriate acquisition UI when a required runtime is missing. -->
-    <SelfContained Condition="'$(StorePackage)' != 'true'">false</SelfContained>
-    <SelfContained Condition="'$(StorePackage)' == 'true'">true</SelfContained>
+    <SelfContained>false</SelfContained>
+    <AppHostDotNetSearch Condition="'$(StorePackage)' == 'true'">AppRelative</AppHostDotNetSearch>
+    <AppHostRelativeDotNet Condition="'$(StorePackage)' == 'true'">DotNet</AppHostRelativeDotNet>
     <WindowsAppSDKSelfContained Condition="'$(StorePackage)' != 'true'">false</WindowsAppSDKSelfContained>
     <WindowsAppSDKSelfContained Condition="'$(StorePackage)' == 'true'">false</WindowsAppSDKSelfContained>
     <WindowsAppSDKBootstrapAutoInitializeOptions_OnNoMatch_ShowUI Condition="'$(StorePackage)' != 'true'">true</WindowsAppSDKBootstrapAutoInitializeOptions_OnNoMatch_ShowUI>
     <PublishSingleFile>false</PublishSingleFile>
     <ApplicationIcon>Assets\logo.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
-    <Version>18.4.17.0</Version>
-    <AssemblyVersion>18.4.17.0</AssemblyVersion>
-    <FileVersion>18.4.17.0</FileVersion>
+    <Version>18.4.20.0</Version>
+    <AssemblyVersion>18.4.20.0</AssemblyVersion>
+    <FileVersion>18.4.20.0</FileVersion>
     <BackendSourceDir Condition="'$(BackendSourceDir)' == ''">$(MSBuildProjectDirectory)\..\bin\Release</BackendSourceDir>
     <IncludeLegacyKandoMigrationPayload Condition="'$(IncludeLegacyKandoMigrationPayload)' == ''">false</IncludeLegacyKandoMigrationPayload>
   </PropertyGroup>
@@ -102,6 +103,26 @@
     <Content Remove="**\*.winmd" />
     <None Remove="**\*.winmd" />
   </ItemGroup>
+  <Target Name="ValidateStoreDotNetRuntime" BeforeTargets="PrepareForBuild" Condition="'$(StorePackage)' == 'true'">
+    <Error Condition="'$(StoreDotNetRuntimeDir)' == '' Or !Exists('$(StoreDotNetRuntimeDir)\dotnet.exe')"
+           Text="Set StoreDotNetRuntimeDir to the private .NET layout created by installer/Build-GestureSignV2-Store.ps1." />
+  </Target>
+  <Target Name="AddStoreRuntimePayload" BeforeTargets="_ComputeAppxPackagePayload" Condition="'$(StorePackage)' == 'true'">
+    <ItemGroup>
+      <!-- Package the publish apphost, which has the relative runtime path compiled in. -->
+      <_StorePublishAppHost Include="@(PackagingOutputs)"
+                            Condition="'%(PackagingOutputs.Filename)' == 'apphost_publish' And '%(PackagingOutputs.TargetPath)' == '$(AssemblyName).exe'" />
+      <PackagingOutputs Remove="@(PackagingOutputs)"
+                        Condition="'%(PackagingOutputs.Filename)' == 'apphost' And '%(PackagingOutputs.TargetPath)' == '$(AssemblyName).exe'" />
+      <!-- The CLR reads its localized satellite assemblies directly from disk. -->
+      <_StoreRuntimeFile Include="$(StoreDotNetRuntimeDir)\**\*" />
+      <PackagingOutputs Include="@(_StoreRuntimeFile)"
+                         TargetPath="DotNet\%(_StoreRuntimeFile.RecursiveDir)%(_StoreRuntimeFile.Filename)%(_StoreRuntimeFile.Extension)"
+                         OutputGroup="ContentFilesProjectOutputGroup"
+                         MSBuildSourceProjectFile="$(MSBuildProjectFullPath)" />
+    </ItemGroup>
+    <Error Condition="'@(_StorePublishAppHost)' == ''" Text="Publish the Store package to generate the private-runtime apphost." />
+  </Target>
   <ItemGroup Condition="'$(StorePackage)' != 'true'">
     <Compile Remove="Widgets\*.cs" />
   </ItemGroup>

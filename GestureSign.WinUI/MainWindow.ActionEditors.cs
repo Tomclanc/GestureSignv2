@@ -176,8 +176,25 @@ public sealed partial class MainWindow
             return;
         }
 
-        _legacyData.AddAction(app, "New Action", "", initialCommandName: "No Command");
-        ReloadActionDataOnly();
+        _legacyData.AddAction(app, "New Action", "", showAtTop: true);
+        if (!FilterApplicationsByScope([app]).Any())
+            _selectedActionScope = ActionScopeKey(app);
+
+        var offsets = CaptureActionsPageScrollOffsets(PageHost);
+        offsets.Remove(ActionsPageActionListScrollViewerName);
+        ReloadActionDataOnly(offsets, mainScrollOffsetToRestore: 0);
+
+        var renderVersion = _actionsScopeRenderVersion;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (renderVersion != _actionsScopeRenderVersion || _currentNavigationPage != "actions")
+                return;
+
+            PageHost.UpdateLayout();
+            if (FindNamedScrollViewer(PageHost, ActionsPageActionListScrollViewerName)?.Content is StackPanel list
+                && list.Children.FirstOrDefault() is UIElement row)
+                row.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0 });
+        });
     }
 
     private const double ActionDialogContentWidth = 500;
@@ -193,8 +210,6 @@ public sealed partial class MainWindow
         var mouseHotkey = NewMouseCombinationPicker(action.MouseHotkey);
         var deviceSelector = NewActionDeviceSelector(action.IgnoredDevices);
         var mouseGestureButton = NewActionMouseGestureButton(action.MouseGestureButton);
-        BindActionMouseGestureDevice(mouseGestureButton, deviceSelector);
-        mouseHotkey.SelectionChanged += (_, _) => { if (mouseHotkey.SelectedIndex > 0) deviceSelector.Mouse.IsChecked = true; };
         var hotkeyJson = new TextBox { Text = action.HotkeyJson };
         var continuousGestureJson = new TextBox { Text = action.ContinuousGestureJson };
         var advanced = NewCardPanel(8);
@@ -203,14 +218,38 @@ public sealed partial class MainWindow
             NewActionSettingRow(T("动作名称", "Action name"), name),
             condition,
             NewActionSettingRow(T("执行前激活目标窗口", "Activate the target window before execution"), activateWindow)));
-        advanced.Children.Add(new TextBlock { Text = T("鼠标", "Mouse"), Style = BodyStrongTextBlockStyle, Margin = new Thickness(0, 4, 0, 0) });
-        advanced.Children.Add(NewActionSettingsCard(
+        advanced.Children.Add(NewActionSettingsCard(deviceSelector.Content));
+        var mouseHeader = new TextBlock
+        {
+            Text = T("鼠标", "Mouse"), Style = BodyStrongTextBlockStyle, Margin = new Thickness(0, 4, 0, 0)
+        };
+        var mouseCard = NewActionSettingsCard(
             NewMouseCombinationField(mouseHotkey, mouseGestureButton),
             NewActionSettingRow(IntentText("绘制手势使用的鼠标按键", "Mouse button for drawing gestures"), mouseGestureButton,
-                IntentText("按住所选按键并绘制手势后执行；任意表示不限制启动按键。", "Hold the selected button and draw a gesture to execute. Any allows every enabled start button."))));
+                IntentText("按住所选按键并绘制手势后执行；任意表示不限制启动按键。", "Hold the selected button and draw a gesture to execute. Any allows every enabled start button.")));
+        advanced.Children.Add(mouseHeader);
+        advanced.Children.Add(mouseCard);
         var actionHotkey = NewHotKeyRecorderWithClear(hotkeyJson, action.HotkeyJson, usesArrayKeyCode: false);
         actionHotkey.Margin = new Thickness(0);
-        advanced.Children.Add(NewActionSettingsCard(deviceSelector.Content, NewActionSettingRow(T("快捷键", "Hotkey"), actionHotkey)));
+        advanced.Children.Add(NewActionSettingsCard(NewActionSettingRow(T("快捷键", "Hotkey"), actionHotkey)));
+
+        var multiFingerGesture = false;
+        void RefreshMouseSettings()
+        {
+            var showMouse = !multiFingerGesture || action.MouseHotkey != 0 || mouseHotkey.SelectedIndex > 0;
+            deviceSelector.SetMouseAndPenVisibility(showMouse, !multiFingerGesture);
+            mouseHeader.Visibility = mouseCard.Visibility = showMouse && deviceSelector.Mouse.IsChecked == true
+                ? Visibility.Visible : Visibility.Collapsed;
+        }
+        void GestureChanged(string gestureName, bool hasMultiContactStage)
+        {
+            multiFingerGesture = hasMultiContactStage || BuiltInGestureIndex(gestureName) >= 25;
+            RefreshMouseSettings();
+        }
+        deviceSelector.Mouse.Checked += (_, _) => RefreshMouseSettings();
+        deviceSelector.Mouse.Unchecked += (_, _) => RefreshMouseSettings();
+        mouseHotkey.SelectionChanged += (_, _) => RefreshMouseSettings();
+        RefreshMouseSettings();
 
         string? ValidateSettings()
         {
@@ -235,7 +274,8 @@ public sealed partial class MainWindow
         var verticalOffset = MainContentScrollViewer.VerticalOffset;
         var result = await ShowClassicGestureEditorAsync(
             F("编辑动作 {0}", "Edit action {0}", displayName), originalGesture, action.GestureName,
-            NewContinuousGestureEditor(continuousGestureJson), advanced, ValidateSettings, allowEmpty: true);
+            NewContinuousGestureEditor(continuousGestureJson), advanced, ValidateSettings, allowEmpty: true,
+            gestureChanged: GestureChanged);
         if (result is null) return;
 
         var gestureName = result.Name;
@@ -318,13 +358,6 @@ public sealed partial class MainWindow
         panel.Children.Add(NewActionSettingRow(T("触发条件", "Trigger conditions"), picker));
         panel.Children.Add(expression);
         return panel;
-    }
-
-    private static void BindActionMouseGestureDevice(ComboBox picker, ActionDeviceSelector devices)
-    {
-        picker.SelectionChanged += (_, _) => { if (picker.SelectedIndex > 0) devices.Mouse.IsChecked = true; };
-        devices.Mouse.Unchecked += (_, _) => picker.SelectedIndex = 0;
-        if (picker.SelectedIndex > 0) devices.Mouse.IsChecked = true;
     }
 
     private ComboBox NewMouseCombinationPicker(int hotkey)
@@ -517,7 +550,18 @@ public sealed partial class MainWindow
             L("选择可以执行这个动作的输入设备。", "Select the input devices that can run this action.", "選擇可以執行這個動作的輸入裝置。", "이 동작을 실행할 입력 장치를 선택합니다."),
             choices);
         content.Margin = new Thickness(0, 8, 0, 0);
-        return new ActionDeviceSelector(content, touchScreen, touchPad, mouse, pen);
+        return new ActionDeviceSelector(content, touchScreen, touchPad, mouse, pen, (showMouse, showPen) =>
+        {
+            SetDeviceVisibility(mouse, showMouse);
+            SetDeviceVisibility(pen, showPen);
+        });
+
+        void SetDeviceVisibility(CheckBox device, bool show)
+        {
+            device.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            choices.ColumnDefinitions[Grid.GetColumn(device)].Width = show
+                ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        }
     }
 
     private static int GetIgnoredActionDevices(ActionDeviceSelector selector)
@@ -707,7 +751,7 @@ public sealed partial class MainWindow
     private static string LockCommandSettings() =>
         HotKeySettingsJson(windows: true, control: false, shift: false, alt: false, keyCode: 0x4C);
 
-    private async Task AddCommandAsync(LegacyAction action)
+    private async Task AddCommandAsync(LegacyAction action, LegacyCommand? placeholder)
     {
         var defaultName = PluginName(PluginClassFromIndex(0));
         var name = new TextBox { PlaceholderText = IntentText("名称", "Name"), Text = defaultName };
@@ -755,17 +799,12 @@ public sealed partial class MainWindow
             return;
 
         CommitSelectedAppCommandChoice(appPicker, plugin, pluginClass, settings);
-        _legacyData.AddCommand(action, name.Text, pluginClass.Text, settings.Text);
+        if (placeholder is null)
+            _legacyData.AddCommand(action, name.Text, pluginClass.Text, settings.Text);
+        else
+            _legacyData.UpdateCommand(placeholder, name.Text, pluginClass.Text, settings.Text, isEnabled: true);
         _ = NotifyDaemonAsync(DaemonCommand.LoadApplications);
         ReloadActionDataOnly();
-    }
-
-    private async Task SetCommandAsync(LegacyAction action)
-    {
-        if (action.Commands.Count == 1)
-            await EditCommandAsync(action.Commands[0]);
-        else
-            await ManageCommandsAsync(action);
     }
 
     private async Task EditCommandAsync(LegacyCommand command)

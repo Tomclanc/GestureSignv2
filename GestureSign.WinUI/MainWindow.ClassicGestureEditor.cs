@@ -28,7 +28,7 @@ public sealed partial class MainWindow
 
     private async Task<ClassicGestureResult?> ShowClassicGestureEditorAsync(string title, LegacyGesture? original,
         string? initialBinding = null, UIElement? gestureOptions = null, StackPanel? advanced = null,
-        Func<string?>? validateSettings = null, bool allowEmpty = false)
+        Func<string?>? validateSettings = null, bool allowEmpty = false, Action<string, bool>? gestureChanged = null)
     {
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var validation = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -75,6 +75,7 @@ public sealed partial class MainWindow
             if (previewStages.Count > 0)
                 showPreview(previewStages[0]);
             refreshLibrarySelection?.Invoke(name);
+            gestureChanged?.Invoke(name, previewStages.Any(stage => stage.Count > 1));
         }
 
         void BeginRedraw(bool append)

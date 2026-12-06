@@ -343,10 +343,10 @@ internal sealed class LegacyDataStore
         SaveActions();
     }
 
-    public void AddAction(LegacyApplication application, string name, string gestureName, int ignoredDevices = 0, int mouseGestureButton = 0, int mouseHotkey = 0, string continuousGestureJson = "", string? initialCommandName = null)
+    public void AddAction(LegacyApplication application, string name, string gestureName, int ignoredDevices = 0, int mouseGestureButton = 0, int mouseHotkey = 0, string continuousGestureJson = "", string? initialCommandName = null, bool showAtTop = false)
     {
         var actions = GetOrCreateArray(application.Source, "Actions");
-        actions.Add(new JsonObject
+        var action = new JsonObject
         {
             ["Name"] = name,
             ["GestureName"] = gestureName,
@@ -363,7 +363,10 @@ internal sealed class LegacyDataStore
                 ["CommandSettings"] = "",
                 ["IsEnabled"] = true
             })
-        });
+        };
+        if (showAtTop)
+            action["UiCreatedUtcTicks"] = DateTime.UtcNow.Ticks;
+        actions.Add(action);
         SaveActions();
     }
 
@@ -1401,6 +1404,7 @@ internal sealed record LegacyApplication
 internal sealed record LegacyAction
 {
     public JsonObject Source { get; init; } = [];
+    public long UiCreatedUtcTicks => Source["UiCreatedUtcTicks"] is JsonValue value && value.TryGetValue<long>(out var ticks) ? ticks : 0;
     public string Name { get; init; } = "";
     public string GestureName { get; init; } = "";
     public string Condition { get; init; } = "";

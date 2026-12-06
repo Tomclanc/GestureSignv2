@@ -243,26 +243,34 @@ public sealed partial class MainWindow
 
         if (string.Equals(old.KandoExecutablePath, executable, StringComparison.OrdinalIgnoreCase))
         {
-            if (restart && old.KandoEnabled)
-                StartKando(old, "--background");
-            return;
+            if (restart && old.KandoEnabled && !StartKando(old, "--background"))
+                return;
+        }
+        else
+        {
+            try
+            {
+                if (old.KandoEnabled)
+                    await UpdateOptionAndWaitAsync("KandoEnabled", "False");
+                if (KandoComponentPaths.IsNativePieMenu(old.KandoExecutablePath))
+                    await Kando.StopNativeAndWaitAsync(old);
+                else if (old.KandoEnabled)
+                    StopKandoProcesses(old);
+                await UpdateOptionAndWaitAsync("KandoExecutablePath", executable);
+            }
+            finally
+            {
+                if (old.KandoEnabled)
+                    await EnableKandoQuickActionsAsync();
+            }
         }
 
-        try
-        {
-            if (old.KandoEnabled)
-                await UpdateOptionAndWaitAsync("KandoEnabled", "False");
-            if (KandoComponentPaths.IsNativePieMenu(old.KandoExecutablePath))
-                await Kando.StopNativeAndWaitAsync(old);
-            else if (old.KandoEnabled)
-                StopKandoProcesses(old);
-            await UpdateOptionAndWaitAsync("KandoExecutablePath", executable);
-        }
-        finally
-        {
-            if (old.KandoEnabled)
-                await EnableKandoQuickActionsAsync();
-        }
+        await PieMenuComponentService.RemovePreviousVersionsAsync(KandoComponentPaths.PieMenuInstallDirectory,
+            executable, () =>
+            {
+                var active = LegacyDataStore.Load().Options;
+                return !old.KandoEnabled || active.KandoEnabled ? active.KandoExecutablePath : null;
+            }, LogException);
     }
 
     private MenuEditor? AddPieMenuSettings(StackPanel root, string executable)

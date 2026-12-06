@@ -1015,7 +1015,8 @@ public sealed partial class MainWindow : Window
         CheckBox TouchScreen,
         CheckBox TouchPad,
         CheckBox Mouse,
-        CheckBox Pen);
+        CheckBox Pen,
+        Action<bool, bool> SetMouseAndPenVisibility);
 
     private FrameworkElement NewKandoComponentCard()
     {
@@ -4807,12 +4808,20 @@ public sealed partial class MainWindow : Window
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
+        const double previewWidth = 150;
+        const double previewHeight = 76;
         var gestureBox = new Button
         {
+            Width = previewWidth,
+            Height = previewHeight,
+            CornerRadius = new CornerRadius(10),
             Padding = new Thickness(0),
-            Content = NewGesturePreview(action.GestureName, 150, 76),
-            HorizontalContentAlignment = HorizontalAlignment.Stretch
+            Content = NewGesturePreviewContent(action.GestureName, previewWidth, previewHeight),
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center
         };
+        if (!HighContrast)
+            gestureBox.Background = SubtleBrush();
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(gestureBox,
             F("编辑动作 {0}", "Edit action {0}", DisplayName(action.Name)));
         gestureBox.Click += async (_, _) => await RunUiActionAsync(() => WithCurrentAction((_, current) => EditActionAsync(current)));
@@ -4827,7 +4836,7 @@ public sealed partial class MainWindow : Window
             commandRow.DoubleTapped += async (_, _) => await RunUiActionAsync(() => WithCurrentAction((_, current) =>
             {
                 var target = current.Commands.FirstOrDefault(item => ReferenceEquals(item.Source, command.Source));
-                return target is null ? SetCommandAsync(current) : EditCommandAsync(target);
+                return target is null ? ManageCommandsAsync(current) : EditCommandAsync(target);
             }));
             text.Children.Add(commandRow);
         }
@@ -4859,7 +4868,7 @@ public sealed partial class MainWindow : Window
             (action.IsEnabled ? L("停用", "Disable", "停用", "사용 안 함") : L("启用", "Enable", "啟用", "사용"),
                 async button => await WithCurrentAction(async (_, current) =>
                     ApplyEnabledAppearance(await ToggleEnabledAsync(current.Source, button)))),
-            (L("设置命令", "Set Command", "設定命令", "명령 설정"), async _ => await WithCurrentAction((_, current) => SetCommandAsync(current))),
+            (L("设置命令", "Set Command", "設定命令", "명령 설정"), async _ => await WithCurrentAction((_, current) => ManageCommandsAsync(current))),
             (L("删除", "Delete", "刪除", "삭제"), async _ => await WithCurrentAction((owner, current) => DeleteActionAsync(owner, current))));
         Grid.SetColumn(buttons, 2);
         grid.Children.Add(buttons);
@@ -4898,33 +4907,23 @@ public sealed partial class MainWindow : Window
         return pattern;
     }
 
-    private FrameworkElement NewGesturePreview(string gestureName, double width, double height)
+    private FrameworkElement NewGesturePreviewContent(string gestureName, double width, double height)
     {
         var gesture = _legacyData.Gestures.FirstOrDefault(item => string.Equals(item.Name, gestureName, StringComparison.OrdinalIgnoreCase));
         var edgePreview = NewTipTapGesturePreview(gestureName, width, height)
             ?? NewEdgeGesturePreview(gestureName, width, height);
-        UIElement child = edgePreview is not null
-            ? edgePreview
-            : gesture is not null && gesture.PointPatterns.Count > 0
-            ? NewGestureCanvas(gesture, width, height)
-            : new TextBlock
-            {
-                Text = DisplayName(gestureName),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                TextWrapping = TextWrapping.Wrap,
-                Opacity = 0.72
-            };
+        if (edgePreview is not null)
+            return edgePreview;
+        if (gesture is not null && gesture.PointPatterns.Count > 0)
+            return NewGestureCanvas(gesture, width, height);
 
-        return new Border
+        return new TextBlock
         {
-            Background = SubtleBrush(),
-            BorderBrush = BorderBrush(),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Width = width,
-            Height = height,
-            Child = child
+            Text = DisplayName(gestureName),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.72
         };
     }
 

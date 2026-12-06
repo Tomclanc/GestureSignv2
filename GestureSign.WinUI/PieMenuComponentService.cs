@@ -85,6 +85,43 @@ internal static class PieMenuComponentService
         });
     }
 
+    internal static Task RemovePreviousVersionsAsync(string installRoot, string executable,
+        Func<string?> readActiveExecutable, Action<Exception> reportFailure) => Task.Run(() =>
+    {
+        var current = ManagedVersionDirectory(executable, installRoot);
+        if (current is null || !Directory.Exists(installRoot) || IsReparsePoint(installRoot))
+            return;
+
+        try
+        {
+            using var lease = KandoComponentPaths.AcquireUpdateLease(Path.Combine(installRoot, ".installing"));
+            if (!string.Equals(readActiveExecutable(), executable, StringComparison.OrdinalIgnoreCase) ||
+                !File.Exists(executable) || IsReparsePoint(current))
+                return;
+
+            var currentVersion = Version.Parse(Path.GetFileName(current));
+            foreach (var directory in Directory.EnumerateDirectories(Path.GetFullPath(installRoot)))
+            {
+                if (!Version.TryParse(Path.GetFileName(directory), out var version) || version >= currentVersion)
+                    continue;
+
+                try
+                {
+                    if (!IsReparsePoint(directory))
+                        Directory.Delete(directory, recursive: true);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    reportFailure(error);
+                }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            reportFailure(error);
+        }
+    });
+
     private static bool IsReparsePoint(string directory) =>
         Directory.Exists(directory) && (File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0;
 

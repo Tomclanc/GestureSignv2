@@ -236,14 +236,17 @@ namespace GestureSign.Daemon
                     var host = TrayManager.FindSettingsPath();
                     arguments = KandoComponentPaths.NativeArguments(arguments, File.Exists(host) ? host : null, AppConfig.ConfigPath);
                 }
-                Process.Start(new ProcessStartInfo
+                var startInfo = new ProcessStartInfo
                 {
                     FileName = executablePath,
                     Arguments = arguments ?? string.Empty,
                     WorkingDirectory = Path.GetDirectoryName(executablePath),
                     UseShellExecute = false,
                     CreateNoWindow = true
-                });
+                };
+                if (native)
+                    KandoComponentPaths.UsePackagedRuntime(startInfo);
+                Process.Start(startInfo);
                 if (!native)
                     KandoTaskbarIdentity.ApplyWhenWindowAvailable(executablePath);
                 return true;

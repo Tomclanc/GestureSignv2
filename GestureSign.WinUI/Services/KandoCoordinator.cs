@@ -32,13 +32,16 @@ internal sealed class KandoCoordinator
             if (native)
                 arguments = KandoComponentPaths.NativeArguments(string.IsNullOrWhiteSpace(arguments) ? "--background" : arguments,
                     Environment.ProcessPath, hostConfiguration);
-            var process = Process.Start(new ProcessStartInfo
+            var startInfo = new ProcessStartInfo
             {
                 FileName = executablePath,
                 Arguments = arguments,
                 WorkingDirectory = Path.GetDirectoryName(executablePath) ?? AppContext.BaseDirectory,
                 UseShellExecute = false
-            });
+            };
+            if (native)
+                KandoComponentPaths.UsePackagedRuntime(startInfo);
+            var process = Process.Start(startInfo);
             if (!native)
                 KandoTaskbarIdentity.ApplyWhenWindowAvailable(executablePath);
             return process;

@@ -38,5 +38,18 @@ try {
     store.ReloadOptions();
     Check(!store.Options.CheckForUpdates, "Settings still refresh from disk");
     Check(ReferenceEquals(ActionSelection.Resolve(store.Applications, owner, old), old), "Option save preserves first-click command selection");
+
+    store.AddAction(owner, "Existing action", "Down");
+    store.AddAction(owner, "New Action", "", showAtTop: true);
+    store.AddAction(owner, "Generated edge action", "Edge");
+    var saved = JsonNode.Parse(File.ReadAllText(Path.Combine(root, "Actions.gsa")))!;
+    var savedActions = saved[0]!["Actions"]!.AsArray().OfType<JsonObject>()
+        .Select(node => new LegacyAction { Source = node }).ToArray();
+    string? Name(LegacyAction action) => action.Source["Name"]?.GetValue<string>();
+    Check(savedActions.Select(Name).SequenceEqual(new[] { "Existing action", "New Action", "Generated edge action" }),
+        "The new action keeps its stored execution order");
+    Check(savedActions.OrderByDescending(action => action.UiCreatedUtcTicks).Select(Name)
+        .SequenceEqual(new[] { "New Action", "Existing action", "Generated edge action" }),
+        "The new action appears above existing and generated actions after reload");
 } finally { Directory.Delete(root, true); }
 Console.WriteLine($"PASS: {checks} action selection checks.");

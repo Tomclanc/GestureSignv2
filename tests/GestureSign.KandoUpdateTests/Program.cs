@@ -260,6 +260,32 @@ try
     Check(File.Exists(menuFile) && File.Exists(outsideExecutable),
         "Uninstall preserves integrated menu data and files outside the managed installation");
 
+    var older = Path.Combine(installRoot, "0.7.11");
+    var previous = Path.Combine(installRoot, "0.7.13");
+    var current = Path.Combine(installRoot, PieMenuComponentService.VersionId);
+    var future = Path.Combine(installRoot, "99.0.0");
+    var unrelated = Path.Combine(installRoot, "notes");
+    foreach (var directory in new[] { older, previous, current, future, unrelated })
+        Directory.CreateDirectory(directory);
+    var newExecutable = Path.Combine(current, "GestureSignV2.PieMenu.exe");
+    File.WriteAllText(newExecutable, "new payload");
+    var errors = new List<Exception>();
+
+    await PieMenuComponentService.RemovePreviousVersionsAsync(installRoot, newExecutable,
+        () => Path.Combine(previous, "GestureSignV2.PieMenu.exe"), errors.Add);
+    Check(Directory.Exists(older) && Directory.Exists(previous), "Retain old versions until the new executable is configured");
+
+    using (KandoComponentPaths.AcquireUpdateLease(Path.Combine(installRoot, ".installing")))
+        await PieMenuComponentService.RemovePreviousVersionsAsync(installRoot, newExecutable, () => newExecutable, errors.Add);
+    Check(Directory.Exists(older) && errors.Count == 1, "Cleanup defers while another component operation holds the lease");
+
+    errors.Clear();
+    await PieMenuComponentService.RemovePreviousVersionsAsync(installRoot, newExecutable, () => newExecutable, errors.Add);
+    await PieMenuComponentService.RemovePreviousVersionsAsync(installRoot, newExecutable, () => newExecutable, errors.Add);
+    Check(!Directory.Exists(older) && !Directory.Exists(previous) && errors.Count == 0, "Successful switch removes all older component versions and can be retried");
+    Check(File.Exists(newExecutable) && Directory.Exists(future) && Directory.Exists(unrelated) &&
+        File.Exists(menuFile) && File.Exists(outsideExecutable), "Cleanup preserves active and newer versions, unversioned directories, user menus and external files");
+
     if (args.Contains("--live-release"))
     {
         using var forcedClient = new System.Net.Http.HttpClient(new ForceApiLimitHandler(new System.Net.Http.HttpClientHandler())) { Timeout = TimeSpan.FromSeconds(45) };

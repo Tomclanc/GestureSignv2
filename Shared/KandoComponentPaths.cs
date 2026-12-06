@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+    using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -75,6 +76,21 @@ namespace GestureSign.Shared
             (string.IsNullOrWhiteSpace(hostExecutable) ? "" : $" --host \"{hostExecutable}\"") +
             (string.IsNullOrWhiteSpace(hostConfiguration) ? "" : $" --host-config \"{hostConfiguration}\"") +
             (string.IsNullOrWhiteSpace(arguments) ? "" : " " + arguments);
+
+        public static void UsePackagedRuntime(ProcessStartInfo startInfo)
+        {
+            uint length = 0;
+            if (GetCurrentPackagePath(ref length, null) != ErrorInsufficientBuffer || length == 0)
+                return;
+
+            var path = new StringBuilder((int)length);
+            if (GetCurrentPackagePath(ref length, path) != 0)
+                return;
+
+            var runtime = Path.Combine(path.ToString(), "DotNet");
+            if (File.Exists(Path.Combine(runtime, "dotnet.exe")))
+                startInfo.Environment[$"DOTNET_ROOT_{RuntimeInformation.ProcessArchitecture.ToString().ToUpperInvariant()}"] = runtime;
+        }
 
         private static string ComponentDataRoot
         {
@@ -193,5 +209,8 @@ namespace GestureSign.Shared
         private static extern int GetCurrentPackageFamilyName(
             ref uint packageFamilyNameLength,
             StringBuilder? packageFamilyName);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern int GetCurrentPackagePath(ref uint pathLength, StringBuilder? path);
     }
 }

@@ -25,6 +25,10 @@ public sealed partial class MainWindow
         {
             // Editors reload the store, so never reuse JSON nodes from a previous dialog.
             action = _legacyData.Applications[location.appIndex].Actions[location.actionIndex];
+            var placeholder = action.Commands.Count == 1
+                && action.Commands[0] is { Name: "No Command", IsEnabled: true } first
+                && string.IsNullOrWhiteSpace(first.PluginClass)
+                && string.IsNullOrWhiteSpace(first.Settings) ? first : null;
             Func<Task>? next = null;
             var panel = NewCardPanel(8);
             panel.MinWidth = 480;
@@ -53,7 +57,7 @@ public sealed partial class MainWindow
                 return Task.CompletedTask;
             }
 
-            for (var index = 0; index < action.Commands.Count; index++)
+            for (var index = 0; placeholder is null && index < action.Commands.Count; index++)
             {
                 var command = action.Commands[index];
                 var row = NewCardPanel(4);
@@ -79,8 +83,8 @@ public sealed partial class MainWindow
                 panel.Children.Add(NewCard(row, new Thickness(8)));
             }
             panel.Children.Add(NewInlineButtonsWithContext(
-                (IntentText("添加命令", "Add command"), _ => Choose(() => AddCommandAsync(action))),
-                (IntentText("添加延时", "Add delay"), _ => Choose(() => EditSequenceDelayAsync(action, null)))));
+                (IntentText("添加命令", "Add command"), _ => Choose(() => AddCommandAsync(action, placeholder))),
+                (IntentText("添加延时", "Add delay"), _ => Choose(() => EditSequenceDelayAsync(action, placeholder)))));
             await ShowDialogAsync(dialog);
             if (next is null)
                 return;
