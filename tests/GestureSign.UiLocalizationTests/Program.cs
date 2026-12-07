@@ -13,6 +13,11 @@ void Check(bool passed, string description)
     checks++;
 }
 var repo = Path.GetFullPath(args.Length > 0 ? args[0] : ".");
+Check(BuiltInActionNames.DisplayName("复制", "en-US") == "Copy", "Legacy action hint in English");
+Check(BuiltInActionNames.DisplayName("复制", "ja-JP") == "コピー", "Legacy action hint in Japanese");
+Check(BuiltInActionNames.DisplayName("Copy", "zh-TW") == "複製", "Action hint after switching languages");
+Check(BuiltInActionNames.DisplayName("复制 (2)", "en-US") == "Copy(2)", "Preserve a numbered action hint");
+Check(BuiltInActionNames.DisplayName("我的工作动作", "en-US") == "我的工作动作", "Preserve a custom action name");
 Check(UiTranslationCatalog.TranslateFallback("en-US", "新动作", "New Action") == "New Action", "English editor caption");
 Check(UiTranslationCatalog.Translate("ja-JP", "Default configuration") == "既定の設定", "Japanese default data source");
 Check(UiTranslationCatalog.Translate("ja-JP", "User configuration") == "ユーザー設定", "Japanese user data source");

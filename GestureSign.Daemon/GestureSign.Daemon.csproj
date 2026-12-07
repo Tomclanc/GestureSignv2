@@ -25,6 +25,8 @@
     <Compile Include="..\Shared\HostAssemblySharing.cs" Link="HostAssemblySharing.cs" />
     <ProjectReference Include="..\GestureSign.Common\GestureSign.Common.csproj" />
     <ProjectReference Include="..\GestureSign.Foundation\GestureSign.Foundation.csproj" />
+    <Compile Include="..\GestureSign.WinUI\BuiltInActionNames.cs" Link="Localization\BuiltInActionNames.cs" />
+    <Compile Include="..\GestureSign.WinUI\UiTranslationCatalog.cs" Link="Localization\UiTranslationCatalog.cs" />
     <ProjectReference Include="..\GestureSign.CorePlugins\GestureSign.CorePlugins.csproj" />
     <ProjectReference Include="..\GestureSign.ExtraPlugins\ClipboardMatch\ClipboardMatch.csproj" />
     <ProjectReference Include="..\GestureSign.ExtraPlugins\TextCopyer\TextCopyer.csproj" />

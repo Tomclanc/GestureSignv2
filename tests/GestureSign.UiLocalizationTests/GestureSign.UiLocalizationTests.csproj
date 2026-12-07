@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../GestureSign.WinUI/UiTranslationCatalog.cs" Link="UiTranslationCatalog.cs" />
+    <Compile Include="../../GestureSign.WinUI/BuiltInActionNames.cs" Link="BuiltInActionNames.cs" />
     <Compile Include="../../GestureSign.PieMenu/MenuIcons.cs" Link="MenuIcons.cs" />
     <Compile Include="../../GestureSign.WinUI/ApplicationProductNames.cs" Link="ApplicationProductNames.cs" />
     <Compile Include="../../GestureSign.WinUI/GestureTemplateDirection.cs" Link="GestureTemplateDirection.cs" />

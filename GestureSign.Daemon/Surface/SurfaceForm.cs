@@ -330,7 +330,7 @@ namespace GestureSign.Daemon.Surface
             if (_penWidth > 0 && points != null && points.Any(p => p.Count > 1))
                 DrawCompleteGesture(points);
 
-            DrawActionHint(string.IsNullOrWhiteSpace(text) ? "已触发" : text.Trim());
+            DrawActionHint(text);
             UpdateFullSurface(0);
 
             StartGestureHintFade(false);
@@ -381,7 +381,7 @@ namespace GestureSign.Daemon.Surface
             // new segments without clearing the live action hint.
             _lastStroke = points?.Select(p => p?.Count ?? 0).ToArray();
 
-            DrawActionHint(text.Trim());
+            DrawActionHint(text);
             UpdateFullSurface(255);
         }
 
@@ -735,6 +735,12 @@ namespace GestureSign.Daemon.Surface
 
         private void DrawActionHint(string text)
         {
+            var culture = AppConfig.CultureName;
+            if (string.IsNullOrWhiteSpace(culture))
+                culture = System.Globalization.CultureInfo.CurrentUICulture.Name;
+            text = string.IsNullOrWhiteSpace(text)
+                ? GestureSign.WinUI.UiTranslationCatalog.TranslateFallback(culture, "已触发", "Triggered")
+                : GestureSign.WinUI.BuiltInActionNames.DisplayName(text, culture);
             var graphics = _bitmap.BeginDraw();
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
             graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;

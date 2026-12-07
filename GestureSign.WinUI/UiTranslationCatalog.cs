@@ -1,3 +1,5 @@
+#nullable enable
+
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -173,6 +175,10 @@ internal static class UiTranslationCatalog
             try
             {
                 var path = Path.Combine(AppContext.BaseDirectory, "Languages", "UI", catalogName + ".json");
+                // The packaged daemon runs in Backend, next to the settings app's language files.
+                if (!File.Exists(path) && Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory))
+                        .Equals("Backend", StringComparison.OrdinalIgnoreCase))
+                    path = Path.Combine(AppContext.BaseDirectory, "..", "Languages", "UI", catalogName + ".json");
                 var json = File.ReadAllText(path);
                 var loaded = JsonSerializer.Deserialize<Dictionary<string, string>>(json)
                              ?? new Dictionary<string, string>(StringComparer.Ordinal);
