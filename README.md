@@ -134,33 +134,32 @@ winget install --id Tomclanc.GestureSignV2 --source winget
 
 也可以前往 [Releases](https://github.com/Tomclanc/GestureSignv2/releases/latest) 下载最新便携版。
 
-GitHub 当前版本为 **18.4.20**；Microsoft Store 和 WinGet 的上架进度可能不同，获取此版本请使用下方 GitHub 附件。
+GitHub 当前版本为 **18.4.23**；Microsoft Store 和 WinGet 的上架进度可能不同，获取此版本请使用下方 GitHub 附件。
 
 当前版本：
 
 | 架构 | MSI 安装包 | 便携版 ZIP |
 | --- | --- | --- |
-| x64 | [MSI](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.20/GestureSign-V2-18.4.20-x64.msi) | [ZIP](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.20/GestureSign-V2-18.4.20-x64-portable.zip) |
-| ARM64 | [MSI](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.20/GestureSign-V2-18.4.20-arm64.msi) | [ZIP](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.20/GestureSign-V2-18.4.20-arm64-portable.zip) |
+| x64 | [MSI](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.23/GestureSign-V2-18.4.23-x64.msi) | [ZIP](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.23/GestureSign-V2-18.4.23-x64-portable.zip) |
+| ARM64 | [MSI](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.23/GestureSign-V2-18.4.23-arm64.msi) | [ZIP](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.23/GestureSign-V2-18.4.23-arm64-portable.zip) |
 
 主程序包剔除 .NET / WinUI 运行环境包；环形菜单和 AI 组件均为可选 DLC，独立下载。便携版解压后运行 `GestureSignV2.WinUI.exe`，升级前退出旧版设置窗口和托盘后台。
 
 运行需要对应架构的 .NET 11 Desktop Runtime 和 Windows App SDK Runtime。WinGet 会按清单安装依赖；手动安装或使用便携版时，请先安装所需运行环境。NPU 另需兼容硬件、驱动与 Windows ML 官方执行提供程序。
 
-WinGet 18.4.20 清单已合并。若本地源尚未同步，请使用上方 GitHub 附件。[WinGet 更新记录](https://github.com/microsoft/winget-pkgs/pull/498816)
+WinGet 18.4.23 清单已合并。若本地源尚未同步，请使用上方 GitHub 附件。[WinGet 更新记录](https://github.com/microsoft/winget-pkgs/pull/503155)
 
 ## 更新内容
 
-### 18.4.20
+### 18.4.23
 
-- 点击「新动作」后，新条目显示在列表首位，页面会自动滚动到新卡片。
-- 「设置命令」统一打开命令列表。即使只有一条命令，也可以追加命令、调整顺序或插入延时。
-- 多指手势的触发设备放在鼠标设置前面。没有单独鼠标组合键时，界面会隐藏不适用的鼠标和触控笔选项。
-- 修复可选环形菜单组件的更新和共享运行时。GitHub 提供 x64 和 ARM64 的 MSI 与便携 ZIP。
+- 环形菜单和意图学习组件各自提供「检查更新」。安装 18.4.23 后，兼容的组件新版可单独更新，原有菜单、偏好、样本和模型会保留。
+- [环形菜单 0.7.18](https://github.com/Tomclanc/GestureSignv2/releases/tag/pie-menu-v0.7.18) 修复后台启动时可能挡住桌面点击的问题。兼容菜单使用局部 GPU 绘制，降低打开时的内存占用。
+- 改善手势输入恢复和阿拉伯语从右到左布局，补齐界面本地化。
 
 ### 历史版本
 
-此前版本陆续加入紧凑手势库、动作库、多段录制、打开编辑器即可录制，以及触控板、触摸屏和鼠标的边缘与多指手势。也改进了快捷键录入、搜索和托盘、环形菜单更新和卸载、本地意图识别与多语言支持，并迁移到共享 .NET 11 运行时。各版本的详细记录见 [GitHub Releases](https://github.com/Tomclanc/GestureSignv2/releases)。
+此前版本改进了新动作的排列和命令编辑，并陆续加入紧凑手势库、动作库、多段录制、打开编辑器即可录制，以及触控板、触摸屏和鼠标的边缘与多指手势。也改进了快捷键录入、搜索和托盘、环形菜单更新和卸载、本地意图识别与多语言支持，并迁移到共享 .NET 11 运行时。各版本的详细记录见 [GitHub Releases](https://github.com/Tomclanc/GestureSignv2/releases)。
 
 ## 安装
 
@@ -209,16 +208,14 @@ winget install --id Tomclanc.GestureSignV2 --source winget
 - “选项”：调整轨迹颜色、宽度、透明度、输入设备、全屏排除和启动项，并管理本地意图学习、AI 否决、样本纠正及推理组件。
 - “关于”：查看版本、项目链接、日志和维护信息。
 
-## 可选环形菜单组件与更新
+## 可选组件与更新
 
-在「快捷操作」中按需下载环形菜单组件。应用从 GestureSign V2 的 GitHub 发布页下载对应架构的组件。
-
-「快捷操作」会在有新版组件时显示更新入口。也可以通过「从 ZIP 安装」选择对应架构的组件包。
+在「快捷操作」管理环形菜单，在「意图学习」管理学习组件。两个页面均可单独检查更新，并通过 GitHub 下载对应架构的组件。也可在「快捷操作」通过「从 ZIP 安装」导入环形菜单包。
 
 ## 兼容性
 
 - 推荐系统：Windows 11 x64 / ARM64。
-- GitHub 18.4.20 同时提供 x64 / ARM64 的 MSI 和便携 ZIP；请按设备架构选择，不提供 x86 包。
+- GitHub 18.4.23 同时提供 x64 / ARM64 的 MSI 和便携 ZIP；请按设备架构选择，不提供 x86 包。
 - Windows 10 理论上可运行部分功能，但主要适配目标是 Windows 11。
 
 ## 反馈问题
@@ -311,31 +308,30 @@ winget install --id Tomclanc.GestureSignV2 --source winget
 
 You can also get the latest portable build from [Releases](https://github.com/Tomclanc/GestureSignv2/releases/latest).
 
-The current GitHub release is **18.4.20**. Microsoft Store and WinGet availability may differ; use the GitHub assets below for this version.
+The current GitHub release is **18.4.23**. Microsoft Store and WinGet availability may differ; use the GitHub assets below for this version.
 
 Current version:
 
 | Architecture | MSI installer | Portable ZIP |
 | --- | --- | --- |
-| x64 | [MSI](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.20/GestureSign-V2-18.4.20-x64.msi) | [ZIP](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.20/GestureSign-V2-18.4.20-x64-portable.zip) |
-| ARM64 | [MSI](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.20/GestureSign-V2-18.4.20-arm64.msi) | [ZIP](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.20/GestureSign-V2-18.4.20-arm64-portable.zip) |
+| x64 | [MSI](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.23/GestureSign-V2-18.4.23-x64.msi) | [ZIP](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.23/GestureSign-V2-18.4.23-x64-portable.zip) |
+| ARM64 | [MSI](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.23/GestureSign-V2-18.4.23-arm64.msi) | [ZIP](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.23/GestureSign-V2-18.4.23-arm64-portable.zip) |
 
 The packages use shared .NET / WinUI runtimes. The radial-menu and AI components are separate optional downloads. Extract the portable ZIP and run `GestureSignV2.WinUI.exe`; exit the old settings window and tray daemon before upgrading.
 
 The matching .NET 11 Desktop Runtime and Windows App SDK Runtime are required. WinGet installs the declared dependencies; install them separately when using the MSI manually or the portable ZIP. NPU use also requires compatible hardware, drivers and an official Windows ML execution provider.
 
-The 18.4.20 WinGet manifest has been merged. Use the GitHub downloads above if your local source has not yet picked up the update. [WinGet update](https://github.com/microsoft/winget-pkgs/pull/498816)
+The 18.4.23 WinGet manifest has been merged. Use the GitHub downloads above if your local source has not yet picked up the update. [WinGet update](https://github.com/microsoft/winget-pkgs/pull/503155)
 
-### What's new in 18.4.20
+### What's new in 18.4.23
 
-- New actions appear at the top of the list, and the page scrolls to the new card.
-- **Set Command** opens the command list even when an action has only one command. Add, reorder, or insert a delay between commands from the same list.
-- Trigger devices appear before mouse settings. Multi-finger gestures hide the mouse and pen options when no separate mouse combination is configured.
-- Fixes update and shared-runtime handling for the optional radial menu. GitHub provides MSI installers and portable ZIPs for x64 and ARM64.
+- The radial menu and intent learning each have a **Check for updates** button. After installing 18.4.23, compatible component updates can be installed separately while keeping menus, preferences, samples, and models.
+- [Radial menu 0.7.18](https://github.com/Tomclanc/GestureSignv2/releases/tag/pie-menu-v0.7.18) fixes a startup issue that could block desktop clicks. Compatible menus use a smaller GPU rendering surface to reduce memory use while open.
+- Improves gesture input recovery, Arabic right-to-left layout, and UI localization.
 
 ### Previous releases
 
-Earlier releases added the compact gesture library, Action Library, multi-stage recording, and ready-to-record gesture editing. They also expanded multi-finger and edge gestures, refined shortcut capture, search and tray controls, improved radial-menu maintenance, and updated local intent recognition and localization alongside the move to shared .NET 11. See [GitHub Releases](https://github.com/Tomclanc/GestureSignv2/releases) for the full history.
+Earlier releases improved new-action ordering and command editing, and added the compact gesture library, Action Library, multi-stage recording, and ready-to-record gesture editing. They also expanded multi-finger and edge gestures, refined shortcut capture, search and tray controls, improved radial-menu maintenance, and updated local intent recognition and localization alongside the move to shared .NET 11. See [GitHub Releases](https://github.com/Tomclanc/GestureSignv2/releases) for the full history.
 
 ## Installation
 
@@ -392,16 +388,14 @@ If an app already has system-level or built-in gestures, such as Windows 11 touc
 - Options: Adjust trail color, width, opacity, input devices, fullscreen exclusions, and startup behavior; manage local intent learning, AI veto, sample corrections, and inference components.
 - About: View the version, project links, logs, and maintenance information.
 
-## Optional radial-menu component and updates
+## Optional components and updates
 
-Download the optional radial-menu component in Quick Actions. GestureSign V2 downloads the component for your architecture from its GitHub releases.
-
-Quick Actions shows an update option when a newer component is available. You can also use “Install from ZIP” with a component package for your architecture.
+Manage the radial menu in Quick Actions and the learning component in Intent Learning. Each page can check for updates independently and download the package for your architecture from GitHub. Quick Actions also supports installing the radial-menu component from a ZIP.
 
 ## Compatibility
 
 - Recommended OS: Windows 11 x64 / ARM64.
-- GitHub 18.4.20 provides x64 / ARM64 MSI and portable ZIP packages. Choose the architecture matching your device; x86 is not supported.
+- GitHub 18.4.23 provides x64 / ARM64 MSI and portable ZIP packages. Choose the architecture matching your device; x86 is not supported.
 - Windows 10 may run some features, but Windows 11 is the primary target.
 
 ## Feedback
@@ -494,31 +488,30 @@ winget install --id Tomclanc.GestureSignV2 --source winget
 
 最新のポータブル版は [Releases](https://github.com/Tomclanc/GestureSignv2/releases/latest) からも入手できます。
 
-GitHub の現在のリリースは **18.4.20** です。Microsoft Store と WinGet では公開時期が異なる場合があるため、このバージョンは以下の GitHub 添付ファイルから入手してください。
+GitHub の現在のリリースは **18.4.23** です。Microsoft Store と WinGet では公開時期が異なる場合があるため、このバージョンは以下の GitHub 添付ファイルから入手してください。
 
 現在のバージョン:
 
 | アーキテクチャ | MSI インストーラー | ポータブル ZIP |
 | --- | --- | --- |
-| x64 | [MSI](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.20/GestureSign-V2-18.4.20-x64.msi) | [ZIP](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.20/GestureSign-V2-18.4.20-x64-portable.zip) |
-| ARM64 | [MSI](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.20/GestureSign-V2-18.4.20-arm64.msi) | [ZIP](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.20/GestureSign-V2-18.4.20-arm64-portable.zip) |
+| x64 | [MSI](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.23/GestureSign-V2-18.4.23-x64.msi) | [ZIP](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.23/GestureSign-V2-18.4.23-x64-portable.zip) |
+| ARM64 | [MSI](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.23/GestureSign-V2-18.4.23-arm64.msi) | [ZIP](https://github.com/Tomclanc/GestureSignv2/releases/download/v18.4.23/GestureSign-V2-18.4.23-arm64-portable.zip) |
 
 .NET / WinUI の実行環境は同梱せず、システムの共有ランタイムを使用します。ラジアルメニューと AI コンポーネントは任意の追加ダウンロードです。ZIP を展開し、`GestureSignV2.WinUI.exe` を実行してください。更新前に旧版の設定画面とトレイのバックグラウンドプロセスを終了します。
 
 対応アーキテクチャの .NET 11 Desktop Runtime と Windows App SDK Runtime が必要です。WinGet は宣言された依存関係をインストールします。MSI を手動でインストールする場合やポータブル版を使用する場合は、必要なランタイムを別途インストールしてください。NPU の利用には対応ハードウェア、ドライバー、Windows ML 公式実行プロバイダーも必要です。
 
-WinGet の 18.4.20 マニフェストはマージ済みです。ローカルのソースにまだ反映されていない場合は、上記の GitHub から入手してください。[WinGet 更新記録](https://github.com/microsoft/winget-pkgs/pull/498816)
+WinGet の 18.4.23 マニフェストはマージ済みです。ローカルのソースにまだ反映されていない場合は、上記の GitHub から入手してください。[WinGet 更新記録](https://github.com/microsoft/winget-pkgs/pull/503155)
 
-### 18.4.20 の更新内容
+### 18.4.23 の更新内容
 
-- アクションを新規作成すると一覧の先頭に表示され、画面が新しいカードまで自動でスクロールします。
-- コマンドが 1 件でも、**Set Command** でコマンド一覧が開きます。同じ一覧からコマンドの追加、並べ替え、待ち時間の挿入ができます。
-- トリガーデバイスの設定をマウス設定の前に移動しました。マウスの組み合わせを個別に設定していない複数指ジェスチャーでは、マウスとペンの項目を非表示にします。
-- オプションのラジアルメニューの更新処理と共有ランタイムの扱いを修正しました。GitHub では x64 / ARM64 の MSI とポータブル ZIP を提供しています。
+- ラジアルメニューとローカル意図学習に、それぞれ更新確認ボタンを追加しました。18.4.23 以降は、互換性のあるコンポーネントを個別に更新でき、メニュー、設定、サンプル、モデルは引き継がれます。
+- [ラジアルメニュー 0.7.18](https://github.com/Tomclanc/GestureSignv2/releases/tag/pie-menu-v0.7.18) で、バックグラウンド起動時にデスクトップのクリックを妨げる場合がある問題を修正しました。対応するメニューは GPU の描画範囲を縮め、表示中のメモリ使用量を抑えます。
+- ジェスチャー入力の復旧、アラビア語の右から左へのレイアウト、UI の翻訳を改善しました。
 
 ### 過去のバージョン
 
-以前のバージョンでは、コンパクトなジェスチャーライブラリ、アクションライブラリ、複数段階の録画、編集画面を開いてすぐに録画できる機能を追加しました。複数指と画面端の操作、ショートカット入力、検索、トレイ、ラジアルメニューの管理、ローカルでの意図認識、多言語対応も改善し、共有 .NET 11 ランタイムに移行しました。各バージョンの詳細は [GitHub Releases](https://github.com/Tomclanc/GestureSignv2/releases) をご覧ください。
+以前のバージョンでは、新規アクションの表示順とコマンド編集を改善し、コンパクトなジェスチャーライブラリ、アクションライブラリ、複数段階の録画、編集画面を開いてすぐに録画できる機能を追加しました。複数指と画面端の操作、ショートカット入力、検索、トレイ、ラジアルメニューの管理、ローカルでの意図認識、多言語対応も改善し、共有 .NET 11 ランタイムに移行しました。各バージョンの詳細は [GitHub Releases](https://github.com/Tomclanc/GestureSignv2/releases) をご覧ください。
 
 ## インストール
 
@@ -573,16 +566,14 @@ OneDrive 同期を有効にした場合、設定ファイルは次の場所に�
 - Options: 軌跡の色、幅、透明度、入力デバイス、全画面除外、起動動作を調整し、ローカル意図学習、AI 拒否、サンプル修正、推論コンポーネントを管理します。
 - About: バージョン、プロジェクトリンク、ログ、メンテナンス情報を確認します。
 
-## ラジアルメニューコンポーネントのダウンロードと更新
+## オプションコンポーネントのダウンロードと更新
 
-Quick Actions から必要に応じてダウンロードできます。GestureSign V2 の GitHub リリースから、デバイスのアーキテクチャに合ったコンポーネントを取得します。
-
-新しいコンポーネントがある場合は Quick Actions に更新操作が表示されます。対応するコンポーネントの ZIP を選んでインストールすることもできます。
+Quick Actions ではラジアルメニュー、Intent Learning では学習コンポーネントを管理します。それぞれの画面から更新を個別に確認し、デバイスのアーキテクチャに合ったパッケージを GitHub から取得できます。Quick Actions ではラジアルメニューの ZIP からインストールすることもできます。
 
 ## 互換性
 
 - 推奨 OS: Windows 11 x64 / ARM64。
-- GitHub 18.4.20 は x64 / ARM64 の MSI とポータブル ZIP を提供します。デバイスに合うアーキテクチャを選択してください。x86 は提供しません。
+- GitHub 18.4.23 は x64 / ARM64 の MSI とポータブル ZIP を提供します。デバイスに合うアーキテクチャを選択してください。x86 は提供しません。
 - Windows 10 でも一部機能は動作する可能性がありますが、主な対象は Windows 11 です。
 
 ## ポータブルパッケージの検証
