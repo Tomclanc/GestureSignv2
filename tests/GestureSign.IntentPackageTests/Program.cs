@@ -8,18 +8,18 @@ using System.Text.Json;
 var root = Path.Combine(Path.GetTempPath(), "GestureSign-PackageTest-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
 int checks = 0;
 void Check(bool condition, string message) { if (!condition) throw new Exception(message); checks++; }
-IntentComponentAsset Create(string name, string? unsafeName = null, string arch = "x64", int protocol = 2, string backend = "Hardware")
+IntentComponentAsset Create(string name, string? unsafeName = null, string arch = "x64", int protocol = 2, string backend = "Hardware", string version = IntentComponentPackage.ComponentVersion)
 {
     var path = Path.Combine(root, name + ".zip");
     using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
     {
-        using (var writer = new StreamWriter(zip.CreateEntry("component.json").Open())) writer.Write(JsonSerializer.Serialize(new IntentComponentManifest(protocol, IntentComponentPackage.ComponentVersion, arch, backend)));
+        using (var writer = new StreamWriter(zip.CreateEntry("component.json").Open())) writer.Write(JsonSerializer.Serialize(new IntentComponentManifest(protocol, version, arch, backend)));
         var exe = new byte[128]; exe[0] = 0x4d; exe[1] = 0x5a; exe[0x3c] = 64; exe[64] = 0x50; exe[65] = 0x45; exe[68] = 0x64; exe[69] = 0x86;
         using (var output = zip.CreateEntry("Runtime/GestureSign.IntentDlc.exe").Open()) output.Write(exe);
         if (unsafeName != null) { using var writer = new StreamWriter(zip.CreateEntry(unsafeName).Open()); writer.Write("bad"); }
     }
     using var input = File.OpenRead(path);
-    return new("x64", IntentComponentPackage.ComponentVersion, name + ".zip", input.Length, Convert.ToHexString(SHA256.HashData(input)), "https://github.com/Tomclanc/GestureSignv2/releases/download/v18.2.9/test.zip");
+    return new("x64", version, name + ".zip", input.Length, Convert.ToHexString(SHA256.HashData(input)), "https://github.com/Tomclanc/GestureSignv2/releases/download/v18.2.9/test.zip");
 }
 var valid = Create("valid"); var target = Path.Combine(root, "component");
 IntentComponentPackage.Install(Path.Combine(root, valid.FileName), valid, target);
@@ -51,6 +51,20 @@ var cpu = Create("cpu", backend: "Cpu") with { Backend = "Cpu" };
 File.WriteAllText(Path.Combine(target, "Runtime", "onnxruntime.dll"), "old hardware dependency");
 IntentComponentPackage.Install(Path.Combine(root, cpu.FileName), cpu, target);
 Check(!File.Exists(Path.Combine(target, "Runtime", "onnxruntime.dll")) && IntentFiles.Read<IntentComponentManifest>(Path.Combine(target, "component.json"))?.Backend == "Cpu", "Switching to CPU retained old hardware payload.");
+var config = Path.Combine(root, "user-config");
+Directory.CreateDirectory(config);
+var preferences = Path.Combine(config, "preferences.json");
+File.WriteAllText(preferences, "existing preferences");
+File.WriteAllText(Path.Combine(target, "obsolete.dll"), "old version");
+var newer = Create("newer", backend: "Cpu", version: "18.4.17") with { Backend = "Cpu" };
+bool oldWasRunning = false;
+IntentComponentPackage.Install(Path.Combine(root, newer.FileName), newer, target, beforeReplace: () =>
+    oldWasRunning = File.Exists(Path.Combine(target, "obsolete.dll")));
+Check(oldWasRunning && !File.Exists(Path.Combine(target, "obsolete.dll")) &&
+    File.ReadAllText(preferences) == "existing preferences" &&
+    IntentComponentPackage.IsCompatible(IntentFiles.Read<IntentComponentManifest>(Path.Combine(target, "component.json")), "x64"),
+    "New standalone intent release did not replace the old payload and retain user preferences.");
+
 using var missingHttp = new HttpClient(new FakeHandler(HttpStatusCode.NotFound, []));
 var service = new IntentComponentService(() => null, missingHttp, valid); string? error = null;
 try { await service.DownloadAsync(new Progress<double>(), CancellationToken.None); } catch (IOException ex) { error = ex.Message; }

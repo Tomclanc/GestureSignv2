@@ -457,6 +457,10 @@ public sealed partial class MainWindow : Window
         Root.FlowDirection = UiTranslationCatalog.IsRightToLeft(ResolveUiCultureName(_uiCultureName))
             ? FlowDirection.RightToLeft
             : FlowDirection.LeftToRight;
+        AppTitleBrand.HorizontalAlignment = Root.FlowDirection == FlowDirection.RightToLeft
+            ? HorizontalAlignment.Right
+            : HorizontalAlignment.Left;
+        AppTitleBrandContent.FlowDirection = Root.FlowDirection;
     }
 
     private static void ApplyUiCulture(string cultureName)
@@ -6446,6 +6450,7 @@ public sealed partial class MainWindow : Window
                     ApplyUiCulture(value);
                     ApplyUiFlowDirection();
                     RefreshNavigationText();
+                    UpdateGlobalSearchLayout();
                     await UpdateOptionAndWaitAsync(configKey, value);
                     RefreshPieMenuHostConfiguration();
                     ShowSelectedPage();

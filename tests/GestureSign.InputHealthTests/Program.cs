@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using GestureSign.Common.Configuration;
+using GestureSign.Common.Input;
 using GestureSign.Daemon.Input;
 using GestureSign.Daemon.Native;
 
@@ -19,6 +20,7 @@ internal static class Program
         var window = new MessageWindow();
         try
         {
+            TestTouchSourceSelection(window);
             if(window.ReadInputHealth(out var initial) || !(bool)initial["RegistrationQuerySucceeded"]) throw new Exception("Initial registrations unhealthy");
             var remove=new RAWINPUTDEVICE {usUsagePage=13,usUsage=4,dwFlags=1,hwndTarget=IntPtr.Zero};
             if(!RegisterRawInputDevices(new[]{remove},1,(uint)Marshal.SizeOf<RAWINPUTDEVICE>())) throw new Exception("Could not simulate lost registration");
@@ -33,5 +35,24 @@ internal static class Program
             Console.WriteLine("PASS: real Windows registration query, simulated loss, repair, idle stability; no input hooks or gesture execution.");
         }
         finally { window.DestroyWindow(); }
+    }
+
+    private static void TestTouchSourceSelection(MessageWindow window)
+    {
+        foreach (var (idle, active) in new[]
+        {
+            (Devices.TouchPad, Devices.TouchScreen),
+            (Devices.TouchScreen, Devices.TouchPad)
+        })
+        {
+            if (window.TrySelectTouchSource(idle, 0))
+                throw new Exception($"An idle {idle} report claimed the input source.");
+            if (!window.TrySelectTouchSource(active, 1))
+                throw new Exception($"{active} could not start after an idle {idle} report.");
+            if (!window.TrySelectTouchSource(active, 0) || window.TrySelectTouchSource(idle, 1))
+                throw new Exception("The active source did not retain its capture for a continuation or release report.");
+            window.ResetInputState();
+        }
+        Console.WriteLine("PASS: idle touchscreen and touchpad reports cannot claim the source; the active source retains its capture.");
     }
 }

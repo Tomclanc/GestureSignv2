@@ -9,7 +9,7 @@ using GestureSign.Foundation.Diagnostics;
 
 namespace GestureSign.PieMenu;
 
-internal sealed class WebMenuWindow : IDisposable
+internal sealed partial class WebMenuWindow : IDisposable
 {
     private const string Origin = "https://pie-menu.gesturesign.local/";
     private const string ClassName = "GestureSign.PieMenu.WebOverlay";
@@ -22,16 +22,19 @@ internal sealed class WebMenuWindow : IDisposable
     private readonly Action<int, PieStage, double?, int?> _diagnostic;
     private readonly string _configuration;
     private readonly bool _animations;
+    private readonly bool _supportsCompactViewport;
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Task? _initialization;
-    private MenuDocument? _warmedIconDocument;
     private long _nextSession;
     private Session? _session;
     private CoreWebView2CompositionController? _web;
     private CompositionTarget? _target;
-    private nint _hwnd;
+    private nint _hwnd, _messageWindow;
     private double _scale = 1;
     private int _left, _top, _width, _height;
+    private Rectangle _viewport;
+    private Point _compactInputOrigin;
+    private bool _compactViewport;
     private bool _shown, _disposed, _pendingSelection, _presented;
     private uint _mouseButtons;
     private bool _trackingMouse;
@@ -45,11 +48,16 @@ internal sealed class WebMenuWindow : IDisposable
     internal bool IsDisposed => _disposed;
     internal bool IsReady => !_disposed && _ready.Task.IsCompletedSuccessfully;
 
+    internal bool IsParked => IsReady && _hwnd == 0 && _messageWindow != 0;
+
     internal WebMenuWindow(MenuDocument document, MenuLanguage language, Action<Exception> report,
         Action<int, PieStage, double?, int?> diagnostic)
     {
         _configuration = Configuration(document, language);
         _animations = document.Animations;
+        _supportsCompactViewport = document.WebTheme == "default" &&
+            (!document.Advanced.EnableDarkModeForMenuThemes || document.DarkWebTheme == "default") &&
+            !document.Advanced.EnableSelectionWedges && document.RightButton == "close";
         _fadeOut = (int)Math.Clamp(document.Advanced.FadeOutDuration, 0, 1000);
         _zoom = Math.Clamp(document.Advanced.ZoomFactor, .5, 4);
         _report = report;
@@ -82,25 +90,6 @@ internal sealed class WebMenuWindow : IDisposable
 
     internal Task PrepareAsync() => _initialization ??= InitializeAsync();
 
-    internal async Task WarmIconsAsync(MenuDocument document)
-    {
-        if (ReferenceEquals(_warmedIconDocument, document)) return;
-        _warmedIconDocument = document;
-
-        var images = document.Menus
-            .SelectMany(menu => new[] { (menu.SourceIconTheme, menu.SourceIcon) }
-                .Concat(menu.Items.Select(item => (item.SourceIconTheme, item.SourceIcon))))
-            .Where(icon => icon.SourceIconTheme is MenuIcons.Image or MenuIcons.System &&
-                !string.IsNullOrEmpty(icon.SourceIcon))
-            .Distinct()
-            .Take(24);
-        var resolved = await Task.WhenAll(images.Select(icon => icon.SourceIconTheme == MenuIcons.System
-            ? WindowsApplicationIcons.ResolveImportedAsync(icon.SourceIcon!)
-            : Task.FromResult(icon.SourceIcon)));
-        if (!_disposed && ReferenceEquals(_warmedIconDocument, document))
-            Send(new { type = "preload-icons", images = resolved.OfType<string>() });
-    }
-
     internal async Task ShowAsync(PieMenu menu, Func<PieItem, nint, Task> execute, Action settings,
         int diagnosticAttempt, bool openedByShortcut)
     {
@@ -121,23 +110,8 @@ internal sealed class WebMenuWindow : IDisposable
         var content = Path.Combine(AppContext.BaseDirectory, "KandoWeb");
         if (!File.Exists(Path.Combine(content, "renderer.js")))
             throw new FileNotFoundException("The Kando renderer is missing. Extract the entire component package.");
-        var owner = GetModuleHandle(null);
-        if (_class == 0)
-        {
-            var windowClass = new WndClass
-            {
-                Name = ClassName, Instance = owner, Procedure = Marshal.GetFunctionPointerForDelegate(Procedure),
-                Cursor = LoadCursor(0, (nint)32512)
-            };
-            _class = RegisterClass(ref windowClass);
-            if (_class == 0) throw new Win32Exception(Marshal.GetLastWin32Error());
-        }
         Position();
-        const uint extended = 0x00000008u | 0x00000080u | 0x00200000u; // Topmost, tool window, no redirection bitmap.
-        _hwnd = CreateWindowEx(extended, ClassName, "GestureSign · Kando renderer", 0x80000000,
-            _left, _top, _width, _height, 0, 0, owner, 0);
-        if (_hwnd == 0) throw new Win32Exception(Marshal.GetLastWin32Error());
-        Windows.Add(_hwnd, this);
+        CreateOverlay();
         var data = Path.Combine(Path.GetDirectoryName(MenuStorage.PathName)!, "WebView2");
         if (_environment is null || _environment.IsFaulted)
             _environment = CoreWebView2Environment.CreateAsync(userDataFolder: data);
@@ -150,14 +124,39 @@ internal sealed class WebMenuWindow : IDisposable
             controller.Close();
             return;
         }
+        await InitializeControllerAsync(controller, content);
+    }
+
+    private void CreateOverlay()
+    {
+        var owner = GetModuleHandle(null);
+        if (_class == 0)
+        {
+            var windowClass = new WndClass
+            {
+                Name = ClassName, Instance = owner, Procedure = Marshal.GetFunctionPointerForDelegate(Procedure),
+                Cursor = LoadCursor(0, (nint)32512)
+            };
+            _class = RegisterClass(ref windowClass);
+            if (_class == 0) throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+        const uint extended = 0x00000008u | 0x00000080u | 0x00200000u; // Topmost, tool window, no redirection bitmap.
+        const uint popupDisabled = 0x80000000u | 0x08000000u;
+        _hwnd = CreateWindowEx(extended, ClassName, "GestureSign · Kando renderer", popupDisabled,
+            _left, _top, 1, 1, 0, 0, owner, 0);
+        if (_hwnd == 0) throw new Win32Exception(Marshal.GetLastWin32Error());
+        Windows.Add(_hwnd, this);
+    }
+
+    private async Task InitializeControllerAsync(CoreWebView2CompositionController controller, string content)
+    {
         _web = controller;
-        // The HWND stays hidden during startup. Keep the compositor active
-        // until the first popup so it doesn't resume on the interaction path.
+        // Allow the renderer to initialize while its native window is hidden and disabled.
         _web.IsVisible = true;
         _web.DefaultBackgroundColor = Color.Transparent;
         _web.BoundsMode = CoreWebView2BoundsMode.UseRawPixels;
-        _web.Bounds = new Rectangle(0, 0, _width, _height);
-        _web.RootVisualTarget = _target.RootVisual;
+        _web.Bounds = new Rectangle(0, 0, 1, 1);
+        _web.RootVisualTarget = _target!.RootVisual;
         _web.ShouldDetectMonitorScaleChanges = false;
         UpdateRasterizationScale();
         _target.Commit();
@@ -180,7 +179,14 @@ internal sealed class WebMenuWindow : IDisposable
                 _environment = null;
             Fail(new InvalidOperationException("Menu renderer stopped: " + e.ProcessFailedKind));
         };
-        await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__gestureSignConfig=" + _configuration + ";");
+        await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__gestureSignConfig=" + _configuration + ";" +
+            """
+            window.chrome.webview.addEventListener('message', ({data}) => {
+                if (data.type !== 'show') return;
+                const settings = document.getElementById('settings-button');
+                if (settings) settings.style.display = data.nativeSettingsButton ? 'none' : '';
+            });
+            """);
         if (_disposed) return;
         core.Navigate(Origin + "index.html");
         // Initialize the show message's JSON metadata while the page loads.
@@ -194,6 +200,8 @@ internal sealed class WebMenuWindow : IDisposable
         Desktop.GetCursorPos(out var cursor);
         var (area, scale) = Desktop.MonitorAt(cursor);
         (_left, _top, _width, _height, _scale) = (area.X, area.Y, area.Width, area.Height, scale);
+        _viewport = new Rectangle(0, 0, _width, _height);
+        _compactViewport = false;
     }
 
     private void UpdateRasterizationScale()
@@ -242,24 +250,55 @@ internal sealed class WebMenuWindow : IDisposable
     private void Present(Session session, IReadOnlyDictionary<string, string> systemIcons, bool openedByShortcut)
     {
         if (_web is null) return;
-        var oldArea = (_left, _top, _width, _height);
         Position();
-        if (oldArea != (_left, _top, _width, _height))
+        if (_hwnd == 0)
         {
-            SetWindowPos(_hwnd, 0, _left, _top, _width, _height, 0x14); // Keep z-order and activation.
-            _web.Bounds = new Rectangle(0, 0, _width, _height);
-            _web.NotifyParentWindowPositionChanged();
+            CreateOverlay();
+            _target = new CompositionTarget(_hwnd);
+            _web.ParentWindow = _hwnd;
+            _web.RootVisualTarget = _target.RootVisual;
+            _target.Commit();
+            TrySetMemoryTarget(CoreWebView2MemoryUsageTargetLevel.Normal);
         }
+        if (!SetWindowPos(_hwnd, 0, _left, _top, _width, _height, 0x14)) // Keep z-order and activation.
+            throw new Win32Exception(Marshal.GetLastWin32Error());
         UpdateRasterizationScale();
-        _web.IsVisible = true;
         Desktop.GetCursorPos(out var cursor);
+        if (openedByShortcut && _supportsCompactViewport && _zoom <= 1 &&
+            !session.Menu.Anchored && !session.Menu.HasFixedPosition && session.Menu.Items.Count > 0 &&
+            session.Menu.Items.All(item => !item.Submenu && item.Children.Count == 0))
+        {
+            // The native popup still covers the monitor for input. Only its WebView surface is smaller.
+            var size = (int)Math.Ceiling(560 * _scale);
+            var width = Math.Min(_width, size);
+            var height = Math.Min(_height, size);
+            var x = Math.Clamp(cursor.X - _left - width / 2, 0, _width - width);
+            var y = Math.Clamp(cursor.Y - _top - height / 2, 0, _height - height);
+            _viewport = new Rectangle(x, y, width, height);
+            _compactViewport = width < _width || height < _height;
+            var marginX = Math.Min((int)Math.Ceiling(160 * _scale), (width - 1) / 2);
+            var marginY = Math.Min((int)Math.Ceiling(160 * _scale), (height - 1) / 2);
+            _compactInputOrigin = new Point(
+                Math.Clamp(cursor.X - _left - x, marginX, width - 1 - marginX),
+                Math.Clamp(cursor.Y - _top - y, marginY, height - 1 - marginY));
+        }
+        if (_compactViewport && !CreateSettingsButton())
+        {
+            _viewport = new Rectangle(0, 0, _width, _height);
+            _compactViewport = false;
+        }
+        _web.Bounds = _viewport;
+        _web.NotifyParentWindowPositionChanged();
+        _web.IsVisible = true;
         const int digitizerMetric = 94;
         const int penDigitizerFlags = 0x04 | 0x08;
         var waitForPenPosition = !openedByShortcut && (GetSystemMetrics(digitizerMetric) & penDigitizerFlags) != 0;
         _web.CoreWebView2.PostWebMessageAsJson(EncodeShow(session.Id, session.Menu, systemIcons, cursor, waitForPenPosition));
         _shown = true;
+        EnableWindow(_hwnd, true);
         ShowWindow(_hwnd, 5);
         Desktop.SetForegroundWindow(_hwnd);
+        if (_settingsWindow != 0) ShowWindow(_settingsWindow, 4); // SW_SHOWNOACTIVATE
         _web.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
     }
 
@@ -277,11 +316,11 @@ internal sealed class WebMenuWindow : IDisposable
         };
         return JsonSerializer.Serialize(new
         {
-            type = "show", sessionId, root,
+            type = "show", sessionId, root, nativeSettingsButton = _compactViewport,
             options = new
             {
-                mousePosition = new { x = (cursor.X - _left) / _scale, y = (cursor.Y - _top) / _scale },
-                windowSize = new { x = _width / _scale, y = _height / _scale },
+                mousePosition = new { x = (cursor.X - _left - _viewport.X) / _scale, y = (cursor.Y - _top - _viewport.Y) / _scale },
+                windowSize = new { x = _viewport.Width / _scale, y = _viewport.Height / _scale },
                 zoomFactor = _zoom, useFixedPosition = menu.HasFixedPosition,
                 fixedMenuPosition = new { x = Math.Clamp(menu.FixedX ?? .5, 0, 1), y = Math.Clamp(menu.FixedY ?? .5, 0, 1) },
                 anchoredMode = menu.Anchored, hoverMode = menu.Hover, systemIconsChanged = false, waitForPenPosition
@@ -341,8 +380,7 @@ internal sealed class WebMenuWindow : IDisposable
                     Trace(FormattableString.Invariant($"overlay presented: {(session.Warm ? "warm" : "cold")} {elapsed:F1} ms, scale {_scale:F2}, WebView {rasterScale:F2}"));
                     break;
                 case "settings":
-                    Close(restore: false);
-                    session.Settings();
+                    OpenSettings(session);
                     break;
                 case "movePointer":
                     if (message.TryGetProperty("dist", out var dist) &&
@@ -434,6 +472,7 @@ internal sealed class WebMenuWindow : IDisposable
         _session = null;
         var wasShown = _shown;
         _shown = _pendingSelection = _trackingMouse = false;
+        DestroySettingsButton();
         if (_mouseButtons != 0)
         {
             _mouseButtons = 0;
@@ -442,15 +481,49 @@ internal sealed class WebMenuWindow : IDisposable
         if (wasShown && _hwnd != 0)
         {
             ShowWindow(_hwnd, 0);
-            if (!_disposed && _web is not null)
-            {
-                Send(new { type = "reset", sessionId = session.Id });
-                _web.IsVisible = false;
-            }
+            if (IsReady && _web is { } web) ParkRenderer(web, session.Id);
         }
         if (restore && wasShown && session.Foreground != 0) Desktop.SetForegroundWindow(session.Foreground);
         if (!_presented) _diagnostic(session.DiagnosticAttempt, PieStage.ClosedBeforePresentation, null, null);
         Closed?.Invoke();
+    }
+
+    private void ParkRenderer(CoreWebView2CompositionController web, long sessionId)
+    {
+        try
+        {
+            if (_messageWindow == 0)
+            {
+                var messageOnlyParent = (nint)(-3); // HWND_MESSAGE
+                const uint childDisabled = 0x40000000 | 0x08000000;
+                _messageWindow = CreateWindowEx(0, "Static", "", childDisabled,
+                    0, 0, 1, 1, messageOnlyParent, 0, GetModuleHandle(null), 0);
+                if (_messageWindow == 0) throw new Win32Exception(Marshal.GetLastWin32Error());
+            }
+
+            Send(new { type = "reset", sessionId });
+            web.IsVisible = false;
+            web.Bounds = new Rectangle(0, 0, 1, 1);
+            web.RootVisualTarget = null;
+            _target?.Commit();
+            web.ParentWindow = _messageWindow;
+            DestroyOverlay();
+            TrySetMemoryTarget(CoreWebView2MemoryUsageTargetLevel.Low);
+        }
+        catch (Exception error) when (error is COMException or Win32Exception or InvalidOperationException)
+        {
+            // Leaving the overlay handle in place tells the host to dispose instead of caching.
+            Trace(FormattableString.Invariant($"renderer could not be cached (0x{error.HResult:X8})"));
+        }
+    }
+
+    private void TrySetMemoryTarget(CoreWebView2MemoryUsageTargetLevel level)
+    {
+        try { if (_web is { } web) web.CoreWebView2.MemoryUsageTargetLevel = level; }
+        catch (Exception error) when (error is COMException or NotImplementedException or InvalidOperationException)
+        {
+            Trace(FormattableString.Invariant($"renderer memory target unavailable (0x{error.HResult:X8})"));
+        }
     }
 
     private void Fail(Exception error)
@@ -476,6 +549,17 @@ internal sealed class WebMenuWindow : IDisposable
             _web.Close();
             _web = null;
         }
+        DestroyOverlay();
+        if (_messageWindow != 0)
+        {
+            DestroyWindow(_messageWindow);
+            _messageWindow = 0;
+        }
+    }
+
+    private void DestroyOverlay()
+    {
+        DestroySettingsButton();
         _target?.Dispose();
         _target = null;
         if (_hwnd != 0)
@@ -489,6 +573,7 @@ internal sealed class WebMenuWindow : IDisposable
     private static nint Dispatch(nint hwnd, uint msg, nint wp, nint lp)
     {
         if (!Windows.TryGetValue(hwnd, out var menu)) return DefWindowProc(hwnd, msg, wp, lp);
+        if (hwnd == menu._settingsWindow) return menu.DispatchSettingsButton(hwnd, msg, wp, lp);
         try
         {
             if (msg == 0x0010) { menu._queue.TryEnqueue(() => menu.Close(restore: true)); return 0; }
@@ -534,10 +619,35 @@ internal sealed class WebMenuWindow : IDisposable
             _trackingMouse = TrackMouseEvent(ref track);
         }
         if (msg == 0x02a3) _trackingMouse = false;
+        var local = new Point(point.X - _viewport.X, point.Y - _viewport.Y);
+        if (_compactViewport && msg != 0x02a3 && !_viewport.Contains(point.X, point.Y))
+        {
+            if (msg == 0x0205)
+            {
+                Trigger("closeMenu");
+                return true;
+            }
+            // WebView2 receives points in its own bounds. Preserve the direction of a long gesture.
+            local = ProjectToViewport(local);
+        }
         _web!.SendMouseInput((CoreWebView2MouseEventKind)msg,
             (CoreWebView2MouseEventVirtualKeys)(wp.ToInt64() & 0xffff),
-            wheel ? (uint)(wp.ToInt64() >> 16) & 0xffff : 0, new Point(point.X, point.Y));
+            wheel ? (uint)(wp.ToInt64() >> 16) & 0xffff : 0,
+            msg == 0x02a3 ? Point.Empty : local);
         return true;
+    }
+
+    private Point ProjectToViewport(Point point)
+    {
+        var dx = point.X - _compactInputOrigin.X;
+        var dy = point.Y - _compactInputOrigin.Y;
+        var extentX = dx < 0 ? _compactInputOrigin.X : _viewport.Width - 1 - _compactInputOrigin.X;
+        var extentY = dy < 0 ? _compactInputOrigin.Y : _viewport.Height - 1 - _compactInputOrigin.Y;
+        var tx = dx == 0 ? 1d : (double)extentX / Math.Abs(dx);
+        var ty = dy == 0 ? 1d : (double)extentY / Math.Abs(dy);
+        var scale = Math.Min(tx, ty);
+        return new Point(_compactInputOrigin.X + (int)Math.Round(dx * scale),
+            _compactInputOrigin.Y + (int)Math.Round(dy * scale));
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -559,7 +669,8 @@ internal sealed class WebMenuWindow : IDisposable
     [DllImport("user32.dll")] private static extern bool DestroyWindow(nint hwnd);
     [DllImport("user32.dll")] private static extern bool ShowWindow(nint hwnd, int value);
     [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
-    [DllImport("user32.dll")] private static extern bool SetWindowPos(nint hwnd, nint after, int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(nint hwnd, nint after, int x, int y, int width, int height, uint flags);
+    [DllImport("user32.dll")] private static extern bool EnableWindow(nint hwnd, bool enable);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint hwnd);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern nint LoadCursor(nint instance, nint cursor);
     [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);

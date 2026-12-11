@@ -43,7 +43,6 @@ internal sealed class IntentComponentService
     }
     public bool HardwareInstalled => ReadInstalledManifest()?.Backend == "Hardware";
     public bool Installed => ReadInstalledManifest() is not null;
-    public bool UpdateAvailable => ReadInstalledManifest() is { } manifest && manifest.Version != IntentComponentPackage.ComponentVersion;
     public static string Architecture => RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "arm64" : "x64";
     private static IntentComponentAsset[] ReadCatalog() =>
         IntentFiles.Read<IntentComponentAsset[]>(Path.Combine(AppContext.BaseDirectory, "Assets", "intent-dlc.catalog.json")) ?? [];
@@ -51,18 +50,33 @@ internal sealed class IntentComponentService
     private bool MatchesSelection(IntentComponentAsset asset) =>
         asset.Architecture == Architecture && asset.Backend == Backend && asset.Version == IntentComponentPackage.ComponentVersion;
 
-    public IntentComponentAsset Asset => _asset ?? ReadCatalog().FirstOrDefault(MatchesSelection)
+    public IntentComponentAsset Asset => BundledAsset(Backend);
+
+    private IntentComponentAsset BundledAsset(string backend) => _asset ?? ReadCatalog().FirstOrDefault(asset =>
+        asset.Architecture == Architecture && asset.Backend == backend && asset.Version == IntentComponentPackage.ComponentVersion)
         ?? throw new InvalidDataException("此版本尚未提供匹配的组件下载目录。");
 
-    public async Task DownloadAsync(IProgress<double> progress, CancellationToken cancellationToken)
+    public async Task<bool> DownloadAsync(IProgress<double> progress, CancellationToken cancellationToken)
     {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromMinutes(10));
+        var installed = _asset is null ? ReadInstalledManifest() : null;
+        var backend = installed?.Backend ?? Backend;
+        var latest = _asset is null ? await ComponentReleaseCatalog.FindAsync(_client, "intent-dlc-v",
+            Version.Parse(IntentComponentPackage.ComponentVersion),
+            version => $"GestureSign-IntentDlc-{version}-{backend.ToLowerInvariant()}-win-{Architecture}.zip",
+            requireDigest: true, timeout.Token) : null;
+        var asset = latest is null ? BundledAsset(backend) : new IntentComponentAsset(Architecture, latest.Version.ToString(),
+            Path.GetFileName(latest.Package.AbsolutePath), latest.Bytes, latest.Sha256!, latest.Package.AbsoluteUri, backend);
+        if (installed is not null && installed.Backend == asset.Backend &&
+            Version.TryParse(installed.Version, out var installedVersion) && installedVersion >= Version.Parse(asset.Version))
+            return false;
+        if (asset.Bytes is <= 0 or > 512L * 1024 * 1024) throw new InvalidDataException("组件下载大小异常。");
         IntentComponentLocation.CheckWritable(InstallDirectory);
-        var asset = Asset;
         if (!Uri.TryCreate(asset.Url, UriKind.Absolute, out var uri) || uri.Scheme != "https" || uri.Host != "github.com" || !uri.AbsolutePath.StartsWith("/Tomclanc/GestureSignv2/releases/download/", StringComparison.Ordinal)) throw new InvalidDataException("组件下载地址无效。");
         var temp = Path.Combine(Path.GetTempPath(), "IntentDlc-" + Guid.NewGuid().ToString("N") + ".zip");
         try
         {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken); timeout.CancelAfter(TimeSpan.FromMinutes(10));
             using var response = await _client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             if (response.StatusCode == HttpStatusCode.NotFound) throw new IOException("这个组件版本尚未上传到 GitHub Releases，可先选择“导入组件包”使用配套离线包。");
             response.EnsureSuccessStatusCode();
@@ -77,7 +91,9 @@ internal sealed class IntentComponentService
                     await output.WriteAsync(buffer.AsMemory(0, count), timeout.Token); progress.Report(received * 90d / asset.Bytes);
                 }
             }
-            await InstallAsync(temp, cancellationToken); progress.Report(100);
+            await InstallVerifiedAsync(temp, asset, cancellationToken);
+            progress.Report(100);
+            return true;
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }
@@ -87,9 +103,16 @@ internal sealed class IntentComponentService
         var filename = Path.GetFileName(archivePath);
         var asset = _asset ?? ReadCatalog().FirstOrDefault(candidate =>
             MatchesSelection(candidate) && string.Equals(candidate.FileName, filename, StringComparison.OrdinalIgnoreCase)) ?? Asset;
-        await StopAsync();
-        await Task.Run(() => IntentComponentPackage.Install(archivePath, asset, InstallDirectory, cancellationToken), cancellationToken);
+        await InstallVerifiedAsync(archivePath, asset, cancellationToken);
     }
+
+    private Task InstallVerifiedAsync(string archivePath, IntentComponentAsset asset, CancellationToken token)
+    {
+        var destination = InstallDirectory;
+        return Task.Run(() => IntentComponentPackage.Install(archivePath, asset, destination, token,
+            () => StopAsync().GetAwaiter().GetResult()), token);
+    }
+
     public async Task UninstallAsync()
     {
         await StopAsync();
@@ -168,14 +191,21 @@ internal sealed class IntentComponentService
         // across component replacement without changing samples or the model.
         var preferencesPath = Path.Combine(IntentFiles.Root, "preferences.json");
         var preferences = File.Exists(preferencesPath) ? File.ReadAllBytes(preferencesPath) : null;
-        try { await SendAsync(new("stop"), start: false); } catch (IOException) { } catch (OperationCanceledException) { }
-        finally { if (preferences != null) File.WriteAllBytes(preferencesPath, preferences); }
-        // A prior UI instance may own the process; the lock file is the authoritative lifetime check.
-        for (int i = 0; i < 30; i++)
+        try
         {
-            try { Directory.CreateDirectory(IntentFiles.Root); using var file = new FileStream(Path.Combine(IntentFiles.Root, "host.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); return; }
-            catch (IOException) { await Task.Delay(100); }
+            try { await SendAsync(new("stop"), start: false); }
+            catch (IOException) { }
+            catch (OperationCanceledException) { }
+            for (int i = 0; i < 30; i++)
+            {
+                if (!HostRunning()) return;
+                await Task.Delay(100);
+            }
+            throw new IOException("学习组件正在退出，请稍后重试。");
         }
-        throw new IOException("学习组件正在退出，请稍后重试。");
+        finally
+        {
+            if (preferences is not null) File.WriteAllBytes(preferencesPath, preferences);
+        }
     }
 }

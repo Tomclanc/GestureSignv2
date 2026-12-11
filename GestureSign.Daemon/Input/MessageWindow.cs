@@ -269,6 +269,25 @@ namespace GestureSign.Daemon.Input
             base.WndProc(ref message);
         }
 
+        internal bool TrySelectTouchSource(Devices device, int contactCount)
+        {
+            if (_sourceDevice != Devices.None)
+                return _sourceDevice == device;
+
+            // An idle report cannot start a capture that would later release the source.
+            if (contactCount <= 0)
+                return false;
+
+            _currentScr = Screen.FromPoint(Cursor.Position);
+            if (_currentScr == null)
+                return false;
+
+            _sourceDevice = device;
+            if (device == Devices.TouchScreen)
+                TouchScreenDevice.GetCurrentScreenOrientation();
+            return true;
+        }
+
         private void CheckLastError()
         {
             int errCode = Marshal.GetLastWin32Error();
@@ -377,20 +396,14 @@ namespace GestureSign.Daemon.Input
                     _touchscreenReports++;
                     if (_penLastActivity != null && Environment.TickCount - _penLastActivity < 100)
                         return;
-                    if (_sourceDevice == Devices.None)
-                    {
-                        _currentScr = Screen.FromPoint(Cursor.Position);
-                        if (_currentScr == null)
-                            return;
-                        _sourceDevice = Devices.TouchScreen;
-                        TouchScreenDevice.GetCurrentScreenOrientation();
-                    }
-                    else if (_sourceDevice != Devices.TouchScreen)
+                    if (_sourceDevice != Devices.None && _sourceDevice != Devices.TouchScreen)
                         return;
 
                     using (TouchScreenDevice touchScreen = new TouchScreenDevice(buffer, ref raw))
                     {
                         int contactCount = touchScreen.GetContactCount();
+                        if (!TrySelectTouchSource(Devices.TouchScreen, contactCount))
+                            return;
                         HidNativeApi.HIDP_LINK_COLLECTION_NODE[] linkCollection = touchScreen.GetLinkCollectionNodes();
                         touchScreen.GetPhysicalMax(linkCollection.Length);
 
@@ -407,19 +420,14 @@ namespace GestureSign.Daemon.Input
                 else if (usage == NativeMethods.TouchPadUsage)
                 {
                     _touchpadReports++;
-                    if (_sourceDevice == Devices.None)
-                    {
-                        _currentScr = Screen.FromPoint(Cursor.Position);
-                        if (_currentScr == null)
-                            return;
-                        _sourceDevice = Devices.TouchPad;
-                    }
-                    else if (_sourceDevice != Devices.TouchPad)
+                    if (_sourceDevice != Devices.None && _sourceDevice != Devices.TouchPad)
                         return;
 
                     using (TouchPadDevice touchPad = new TouchPadDevice(buffer, ref raw))
                     {
                         int contactCount = touchPad.GetContactCount();
+                        if (!TrySelectTouchSource(Devices.TouchPad, contactCount))
+                            return;
                         HidNativeApi.HIDP_LINK_COLLECTION_NODE[] linkCollection = touchPad.GetLinkCollectionNodes();
                         touchPad.GetPhysicalMax(linkCollection.Length);
 

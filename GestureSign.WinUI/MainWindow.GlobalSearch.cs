@@ -87,6 +87,11 @@ public sealed partial class MainWindow
             UpdateGlobalSearchLayout();
         };
         AppTitleBar.SizeChanged += (_, _) => UpdateGlobalSearchLayout();
+        AppWindow.Changed += (_, args) =>
+        {
+            if (args.DidPresenterChange)
+                UpdateGlobalSearchLayout();
+        };
         GlobalSearchBox.SizeChanged += (_, _) => UpdateGlobalSearchInputRegion();
     }
 
@@ -133,7 +138,11 @@ public sealed partial class MainWindow
         var width = AppTitleBar.ActualWidth;
         var showBrand = !_showGlobalSearch || width >= 640;
         AppTitleLabel.Visibility = showBrand ? Visibility.Visible : Visibility.Collapsed;
-        var side = Math.Max(showBrand ? 182 : 44, Math.Max(rightInset, leftInset) + 12);
+        // The system reports physical insets, including when app and Windows languages differ.
+        AppTitleBrand.Margin = new Thickness(leftInset, 0, rightInset, 0);
+        var rtl = Root.FlowDirection == FlowDirection.RightToLeft;
+        var brandInset = rtl ? rightInset : leftInset;
+        var side = Math.Max((showBrand ? 182 : 44) + brandInset, Math.Max(rightInset, leftInset) + 12);
         var available = width - side * 2;
         var visible = _showGlobalSearch && available >= 96;
         AppTitleBar.Height = visible && _accessibility.LargeControls ? 64 : 48;

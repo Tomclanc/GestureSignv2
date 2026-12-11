@@ -126,24 +126,23 @@
         </Grid.RowDefinitions>
 
         <Grid x:Name="AppTitleBar"
+              FlowDirection="LeftToRight"
               Height="48"
               Padding="16,0,16,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Image Source="Assets/logo.png"
-                   Width="28"
-                   Height="28"
-                   VerticalAlignment="Center" />
-            <TextBlock x:Name="AppTitleLabel"
-                       Grid.Column="1"
-                       Text="GestureSign V2"
-                       FontWeight="SemiBold"
-                       VerticalAlignment="Center"
-                       Margin="12,0,0,0" />
+            <Grid x:Name="AppTitleBrand" HorizontalAlignment="Left" VerticalAlignment="Center">
+                <StackPanel x:Name="AppTitleBrandContent" Orientation="Horizontal" Spacing="12">
+                    <Image Source="Assets/logo.png"
+                           FlowDirection="LeftToRight"
+                           Width="28"
+                           Height="28"
+                           VerticalAlignment="Center" />
+                    <TextBlock x:Name="AppTitleLabel"
+                               Text="GestureSign V2"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
             <Grid x:Name="GlobalSearchHost"
-                  Grid.ColumnSpan="2"
                   HorizontalAlignment="Center"
                   VerticalAlignment="Center"
                   Visibility="Collapsed">

@@ -32,7 +32,18 @@ internal static class PieMenuComponentService
         "Microsoft.Web.WebView2.Core.dll", "WinRT.Runtime.dll",
         "EditorAssets/editor-strings.json", "EditorAssets/PieMenu.ico", "EditorAssets/example-windows.json"
     ];
-    private static string Name => $"GestureSign-PieMenu-{VersionId}-win-{RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant()}.zip";
+    private static string PackageName(Version version) =>
+        $"GestureSign-PieMenu-{version}-win-{RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant()}.zip";
+
+    internal static Task<ComponentRelease?> GetLatestAsync(CancellationToken token) =>
+        ComponentReleaseCatalog.FindAsync(Client, "pie-menu-v", CurrentVersion, PackageName, requireDigest: false, token);
+
+    internal static bool IsUpToDate(string? executable, Version version) =>
+        IsCurrent(executable) && ReadVersion(executable!) is { } installed && installed >= version;
+
+    private static Version? ReadVersion(string executable) =>
+        Version.TryParse(FileVersionInfo.GetVersionInfo(executable).FileVersion, out var version) && version.Build >= 0
+            ? new Version(version.Major, version.Minor, version.Build) : null;
 
     static PieMenuComponentService() => Client.DefaultRequestHeaders.UserAgent.ParseAdd("GestureSign-PieMenu");
 
@@ -44,7 +55,7 @@ internal static class PieMenuComponentService
         if (directory is null) return false;
 
         var version = Version.Parse(Path.GetFileName(directory));
-        return version <= CurrentVersion && (version == CurrentVersion ? !IsCurrent(executable) : !IsCompatible(executable));
+        return version >= CurrentVersion ? !IsCurrent(executable) : !IsCompatible(executable);
     }
 
     internal static string? ManagedVersionDirectory(string? executable, string installRoot)
@@ -203,15 +214,21 @@ internal static class PieMenuComponentService
                File.Exists(stem + ".pri");
     }
 
-    internal static Task<string?> DownloadAsync(IProgress<double> progress, CancellationToken token, Func<Task>? beforeReplace = null) =>
-        DownloadIntoDirectoryAsync(KandoComponentPaths.PieMenuInstallDirectory, progress, token, beforeReplace);
+    internal static async Task<string?> DownloadAsync(IProgress<double> progress, CancellationToken token, Func<Task>? beforeReplace = null,
+        ComponentRelease? release = null, bool replaceExisting = false)
+    {
+        release ??= await GetLatestAsync(token);
+        return release is null ? null : await DownloadIntoDirectoryAsync(KandoComponentPaths.PieMenuInstallDirectory,
+            progress, token, release, beforeReplace, replaceExisting);
+    }
 
-    internal static async Task<string?> DownloadIntoDirectoryAsync(string installRoot, IProgress<double> progress, CancellationToken token, Func<Task>? beforeReplace = null)
+    private static async Task<string?> DownloadIntoDirectoryAsync(string installRoot, IProgress<double> progress, CancellationToken token,
+        ComponentRelease release, Func<Task>? beforeReplace, bool replaceExisting)
     {
         if (RuntimeInformation.OSArchitecture is not (Architecture.X64 or Architecture.Arm64))
             throw new PlatformNotSupportedException("The pie menu supports Windows x64 and ARM64.");
-        var release = $"https://github.com/Tomclanc/GestureSignv2/releases/download/pie-menu-v{VersionId}/";
-        using var response = await Client.GetAsync(release + "SHA256SUMS.txt", HttpCompletionOption.ResponseHeadersRead, token);
+        var name = PackageName(release.Version);
+        using var response = await Client.GetAsync(new Uri(release.Package, "SHA256SUMS.txt"), HttpCompletionOption.ResponseHeadersRead, token);
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
         response.EnsureSuccessStatusCode();
         await using var checksum = await response.Content.ReadAsStreamAsync(token);
@@ -220,21 +237,21 @@ internal static class PieMenuComponentService
         if (count == buffer.Length) throw new InvalidDataException("The component checksum file is too large.");
         var entries = Encoding.ASCII.GetString(buffer, 0, count).Split('\n')
             .Select(line => line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        var digest = entries.FirstOrDefault(entry => entry.Length == 2 && entry[1] == Name)?[0];
+        var digest = entries.FirstOrDefault(entry => entry.Length == 2 && entry[1] == name)?[0];
         if (digest is null || digest.Length != 64 || !digest.All(Uri.IsHexDigit))
             throw new InvalidDataException("The release is missing a valid component SHA-256 digest.");
         Directory.CreateDirectory(installRoot);
         var temporary = Path.Combine(installRoot, $"{Guid.NewGuid():N}.zip");
         try
         {
-            var url = new Uri(release + Name);
-            await KandoDownloadClient.DownloadAsync(Client, url, temporary, progress, token, maxBytes: MaxArchiveSize);
+            await KandoDownloadClient.DownloadAsync(Client, release.Package, temporary, progress, token, maxBytes: MaxArchiveSize);
             await using (var archive = File.OpenRead(temporary))
             {
                 if (!Convert.ToHexString(await SHA256.HashDataAsync(archive, token)).Equals(digest, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("The downloaded component does not match the release checksum.");
             }
-            return await InstallInDirectoryAsync(temporary, installRoot, token, beforeReplace);
+            return await InstallInDirectoryAsync(temporary, installRoot, token, beforeReplace,
+                replaceExisting: replaceExisting, expectedVersion: release.Version);
         }
         finally { File.Delete(temporary); }
     }
@@ -246,15 +263,12 @@ internal static class PieMenuComponentService
 
     internal static Task<string> InstallInDirectoryAsync(string archivePath, string installRoot,
         CancellationToken token = default, Func<Task>? beforeReplace = null,
-        bool replaceExisting = false, Func<Task>? restore = null) =>
+        bool replaceExisting = false, Func<Task>? restore = null, Version? expectedVersion = null) =>
         Task.Run(async () =>
         {
             var filename = "GestureSignV2.PieMenu.exe";
-            var versionDirectory = Path.Combine(installRoot, VersionId);
-            var installed = Path.Combine(versionDirectory, filename);
             Directory.CreateDirectory(installRoot);
             using var lease = KandoComponentPaths.AcquireUpdateLease(Path.Combine(installRoot, ".installing"));
-            if (!replaceExisting && IsCurrent(installed)) return installed;
             var staging = Path.Combine(installRoot, $".install-{Guid.NewGuid():N}");
             try
             {
@@ -263,8 +277,13 @@ internal static class PieMenuComponentService
                 if (archive.Entries.Count > 4096 || archive.Entries.Sum(entry => entry.Length) > 128L * 1024 * 1024)
                     throw new InvalidDataException("The component ZIP exceeds its extraction limit.");
                 archive.ExtractToDirectory(staging);
-                if (!IsCurrent(Path.Combine(staging, filename)))
-                    throw new InvalidDataException($"Use the complete Pie Menu {VersionId} ZIP for your Windows architecture.");
+                var staged = Path.Combine(staging, filename);
+                if (!IsCurrent(staged) || ReadVersion(staged) is not { } version ||
+                    expectedVersion is not null && version != expectedVersion)
+                    throw new InvalidDataException("Use the complete release ZIP for your Windows architecture.");
+                var versionDirectory = Path.Combine(installRoot, version.ToString());
+                var installed = Path.Combine(versionDirectory, filename);
+                if (!replaceExisting && IsUpToDate(installed, version)) return installed;
                 ValidateSharedAssemblyFallback(staging);
                 token.ThrowIfCancellationRequested();
                 await KandoInstallation.ReplaceAsync(staging, versionDirectory, userData: null,

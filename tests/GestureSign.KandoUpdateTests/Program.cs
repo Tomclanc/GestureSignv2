@@ -304,6 +304,74 @@ try
     }
 }
 finally { Directory.Delete(root, true); }
+var officialDownloads = "https://github.com/Tomclanc/GestureSignv2/releases/download/";
+object ComponentFixture(string tag, string name, bool prerelease = false, bool checksum = true,
+    string? digest = null, bool official = true) => new
+{
+    tag_name = tag, draft = false, prerelease,
+    assets = new[]
+    {
+        new { name, browser_download_url = (official ? officialDownloads : "https://example.org/") + tag + "/" + name, size = 16, digest },
+        new { name = checksum ? "SHA256SUMS.txt" : "other.txt", browser_download_url = officialDownloads + tag + "/SHA256SUMS.txt", size = 64, digest = (string?)null }
+    }
+};
+string PieZip(Version version) => $"GestureSign-PieMenu-{version}-win-x64.zip";
+string IntentZip(Version version) => $"GestureSign-IntentDlc-{version}-cpu-win-x64.zip";
+using var componentReleases = JsonDocument.Parse(JsonSerializer.Serialize(new[]
+{
+    ComponentFixture("pie-menu-v0.7.20-preview", PieZip(new(0, 7, 20)), prerelease: true),
+    ComponentFixture("pie-menu-v0.7.19", PieZip(new(0, 7, 19)), checksum: false),
+    ComponentFixture("pie-menu-v0.7.18", PieZip(new(0, 7, 18)), prerelease: true),
+    ComponentFixture("pie-menu-v0.7.22", PieZip(new(0, 7, 22)), official: false),
+    ComponentFixture("pie-menu-v0.7.25", "GestureSign-PieMenu-0.7.25-win-arm64.zip"),
+    ComponentFixture("intent-dlc-v18.4.18", IntentZip(new(18, 4, 18)), digest: "sha256:" + new string('a', 64)),
+    ComponentFixture("intent-dlc-v18.4.19", IntentZip(new(18, 4, 19)), digest: "invalid"),
+}));
+Check(ComponentReleaseCatalog.Select(componentReleases.RootElement, "pie-menu-v", new(0, 7, 15), PieZip, false)?.Version == new Version(0, 7, 18),
+    "Pie updater accepted a preview, another architecture, an unverified release, or an external asset.");
+Check(ComponentReleaseCatalog.Select(componentReleases.RootElement, "intent-dlc-v", new(18, 4, 16), IntentZip, true)?.Version == new Version(18, 4, 18),
+    "Intent updater did not select the latest release with a trusted digest for the requested backend.");
+var websiteHash = new string('b', 64);
+Check(ComponentReleaseCatalog.ReadWebsiteDigest(
+    $"<li><a href=\"/other.zip\"></a>sha256:{new string('c', 64)}</li><li><a href=\"/test.zip\"></a>sha256:{websiteHash}</li>",
+    "href=\"/test.zip\"") == websiteHash, "The rate-limit fallback selected another asset's checksum.");
+if (args.Contains("--live-component-catalog"))
+{
+    using var live = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(80));
+    var pie = await ComponentReleaseCatalog.FindAsync(live, "pie-menu-v", new(0, 7, 15), PieZip, false, deadline.Token);
+    var intent = await ComponentReleaseCatalog.FindAsync(live, "intent-dlc-v", new(18, 4, 16), IntentZip, true, deadline.Token);
+    Check(pie is not null && intent is not null, "Could not discover published components.");
+    Console.WriteLine($"Published component discovery: Pie Menu {pie?.Version}, Intent {intent?.Version}");
+}
+
+var zipTest = Array.IndexOf(args, "--test-pie-zip-upgrade");
+if (zipTest >= 0)
+{
+    var scratch = Directory.CreateTempSubdirectory("GestureSign-pie-update-");
+    var components = Path.Combine(scratch.FullName, "Components");
+    var settings = Path.Combine(scratch.FullName, "menus.json");
+    await File.WriteAllTextAsync(settings, "{\"Menus\":[{\"Name\":\"Before update\"}]}");
+    try
+    {
+        var previous = await PieMenuComponentService.InstallInDirectoryAsync(args[zipTest + 1], components,
+            expectedVersion: new Version(0, 7, 17));
+        var updated = await PieMenuComponentService.InstallInDirectoryAsync(args[zipTest + 2], components,
+            expectedVersion: new Version(0, 7, 18));
+        Check(File.Exists(previous) && File.Exists(updated) && Path.GetFileName(Path.GetDirectoryName(updated)) == "0.7.18",
+            "New version was not staged independently of the active version.");
+        await PieMenuComponentService.RemovePreviousVersionsAsync(components, updated, () => updated, error => throw error);
+        Check(!Directory.Exists(Path.GetDirectoryName(previous)) && File.Exists(updated) &&
+            (await File.ReadAllTextAsync(settings)).Contains("Before update", StringComparison.Ordinal),
+            "Replacing the older component changed the saved menu or left the old package installed.");
+    }
+    finally
+    {
+        if (Path.GetDirectoryName(scratch.FullName) == Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.GetTempPath())))
+            scratch.Delete(recursive: true);
+    }
+}
+
 Console.WriteLine($"Kando update checks passed: {checks}");
 
 await DownloadClientChecks.Run(Check);

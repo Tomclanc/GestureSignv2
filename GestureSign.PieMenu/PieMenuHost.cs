@@ -11,7 +11,7 @@ internal sealed class PieMenuHost
     private readonly DispatcherQueue _queue = DispatcherQueue.GetForCurrentThread();
     private WebMenuWindow? _popup;
     private WebMenuWindow? _renderer;
-    private bool _warmQueued;
+    private DispatcherQueueTimer? _rendererIdleTimer;
     private bool _backgroundRequested;
     private MenuDocument? _document;
     private MenuDocument? _savedDocument;
@@ -135,7 +135,7 @@ internal sealed class PieMenuHost
             }
             if (args.Contains("--background"))
             {
-                QueueRendererWarmup();
+                // Keep shortcut handling alive without creating a desktop overlay.
                 ExitWhenIdle();
                 return;
             }
@@ -231,9 +231,7 @@ internal sealed class PieMenuHost
         {
             _shortcuts ??= new ShortcutHost(HandleShortcut);
         }
-        var status = RefreshBindings();
-        QueueRendererWarmup();
-        return status;
+        return RefreshBindings();
     }
 
     private string RefreshBindings()
@@ -382,62 +380,52 @@ internal sealed class PieMenuHost
 
     private WebMenuWindow GetRenderer(MenuDocument document, MenuLanguage language)
     {
+        _rendererIdleTimer?.Stop();
         if (_renderer is { } existing && existing.Matches(document, language)) return existing;
         _renderer?.Dispose();
         var renderer = new WebMenuWindow(document, language, Report, RecordPieStage);
         renderer.Closed += () =>
         {
             if (ReferenceEquals(_popup, renderer)) _popup = null;
-            if (!renderer.IsDisposed) QueueRendererWarmup();
+            if (ReferenceEquals(_renderer, renderer))
+            {
+                if (renderer.IsParked && ShouldStayResident) StartRendererIdleTimer();
+                else
+                {
+                    _renderer = null;
+                    renderer.Dispose();
+                }
+            }
             ExitWhenIdle();
         };
         return _renderer = renderer;
     }
 
-    private bool ShouldStayWarm => _shortcuts is not null ||
-        (_backgroundRequested && _document?.Menus.Count > 0);
-
-    private void QueueRendererWarmup()
+    private void StartRendererIdleTimer()
     {
-        if (!ShouldStayWarm || _warmQueued) return;
-        _warmQueued = _queue.TryEnqueue(DispatcherQueuePriority.Low, async () =>
+        if (_rendererIdleTimer is null)
         {
-            _warmQueued = false;
-            if (_quitting || _popup is not null || !ShouldStayWarm || _document is not { } document) return;
-            WebMenuWindow? renderer = null;
-            try
+            _rendererIdleTimer = _queue.CreateTimer();
+            _rendererIdleTimer.Interval = TimeSpan.FromSeconds(10);
+            _rendererIdleTimer.IsRepeating = false;
+            _rendererIdleTimer.Tick += (_, _) =>
             {
-                renderer = GetRenderer(document, CurrentLanguage());
-                if (!renderer.IsReady)
-                {
-                    await renderer.PrepareAsync();
-                    if (ReferenceEquals(_renderer, renderer) && !renderer.IsDisposed)
-                        PublishDiagnostic(_diagnostic with { RendererReady = renderer.IsReady });
-                }
-                if (ReferenceEquals(_renderer, renderer) && renderer.IsReady)
-                    await renderer.WarmIconsAsync(document);
-            }
-            catch (Exception error)
-            {
-                if (renderer?.IsDisposed == true) return;
-                if (renderer?.IsReady == true)
-                {
-                    Log(error);
-                    return;
-                }
-                renderer?.Dispose();
-                if (ReferenceEquals(_renderer, renderer))
-                    PublishDiagnostic(_diagnostic with { RendererReady = false, RendererError = error.HResult });
-                Log(error);
-            }
-        });
+                if (_popup is not null || _renderer is not { IsParked: true } idle) return;
+                _renderer = null;
+                idle.Dispose();
+            };
+        }
+        _rendererIdleTimer.Start();
     }
+
+    private bool ShouldStayResident => _shortcuts is not null ||
+        (_backgroundRequested && _document?.Menus.Count > 0);
 
     private void ExitWhenIdle()
     {
         _queue.TryEnqueue(DispatcherQueuePriority.Low, () =>
         {
-            if (_popup is null && !ShouldStayWarm && !_executing && !_redirected && !_quitting)
+            if (_popup is null && !ShouldStayResident && !_executing && !_redirected && !_quitting)
             {
                 _renderer?.Dispose();
                 _renderer = null;

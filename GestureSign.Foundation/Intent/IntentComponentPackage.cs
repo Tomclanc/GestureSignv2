@@ -22,12 +22,17 @@ public static class IntentComponentPackage
     public static bool IsCompatible(IntentComponentManifest? manifest, string architecture) =>
         manifest is { Protocol: Protocol, Backend: "Cpu" or "Hardware" } &&
         manifest.Architecture == architecture &&
-        (manifest.Version == ComponentVersion || manifest.Version is "18.4.7" or "18.4.2" or "18.3.2" or "18.3.1");
+        (IsSupportedRelease(manifest.Version) || manifest.Version is "18.4.7" or "18.4.2" or "18.3.2" or "18.3.1");
 
-    // Archive digests come from the application-shipped catalog, not from the downloaded archive.
-    public static void Install(string archivePath, IntentComponentAsset asset, string installDirectory, CancellationToken cancellationToken = default)
+    private static bool IsSupportedRelease(string value) =>
+        Version.TryParse(value, out var version) && version.Build >= 0 && version.Revision < 0 &&
+        version >= Version.Parse(ComponentVersion);
+
+    // Archive digests come from trusted release metadata or the bundled offline catalog.
+    public static void Install(string archivePath, IntentComponentAsset asset, string installDirectory,
+        CancellationToken cancellationToken = default, Action? beforeReplace = null)
     {
-        if (asset.Version != ComponentVersion || asset.Architecture is not ("x64" or "arm64") || asset.Backend is not ("Cpu" or "Hardware")) throw new InvalidDataException("不兼容的学习组件版本。");
+        if (!IsSupportedRelease(asset.Version) || asset.Architecture is not ("x64" or "arm64") || asset.Backend is not ("Cpu" or "Hardware")) throw new InvalidDataException("不兼容的学习组件版本。");
         using (var input = File.OpenRead(archivePath))
         {
             if (input.Length != asset.Bytes || !Convert.ToHexString(SHA256.HashData(input)).Equals(asset.Sha256, StringComparison.OrdinalIgnoreCase))
@@ -58,6 +63,8 @@ public static class IntentComponentPackage
             var manifest = IntentFiles.Read<IntentComponentManifest>(Path.Combine(staging, "component.json"));
             if (manifest is null || manifest.Protocol != Protocol || manifest.Version != asset.Version || manifest.Architecture != asset.Architecture || manifest.Backend != asset.Backend) throw new InvalidDataException("组件协议或架构不匹配。");
             VerifyExecutable(RuntimeExecutable(staging), asset.Architecture);
+            cancellationToken.ThrowIfCancellationRequested();
+            beforeReplace?.Invoke();
             cancellationToken.ThrowIfCancellationRequested();
             if (Directory.Exists(destination)) Directory.Move(destination, backup);
             try { Directory.Move(staging, destination); }

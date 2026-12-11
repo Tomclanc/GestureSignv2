@@ -349,7 +349,6 @@ public sealed partial class MainWindow
         void InstalledState()
         {
             bool installed = _intentComponent.Installed;
-            bool updateAvailable = installed && _intentComponent.UpdateAvailable;
             componentBackend.IsEnabled = !installed && !transfer;
             if (installed) componentBackend.SelectedIndex = _intentComponent.HardwareInstalled ? 1 : 0;
             hardware.Visibility = _intentComponent.HardwareInstalled ? Visibility.Visible : Visibility.Collapsed;
@@ -357,9 +356,8 @@ public sealed partial class MainWindow
             installLocation.IsEnabled = !installed && !transfer;
             installPath.Text = IntentComponentService.InstallDirectory;
             settings.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
-            installActions.Visibility = installed && !updateAvailable && !transfer ? Visibility.Collapsed : Visibility.Visible;
-            download.Visibility = import.Visibility = installed && !updateAvailable ? Visibility.Collapsed : Visibility.Visible;
-            download.Content = updateAvailable ? T("更新组件", "Update component") :
+            installActions.Visibility = download.Visibility = import.Visibility = Visibility.Visible;
+            download.Content = installed ? T("检查更新", "Check for updates") :
                 IntentText("下载学习组件", "Download learning component");
             remove.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
             download.IsEnabled = import.IsEnabled = remove.IsEnabled = !transfer;
@@ -651,15 +649,17 @@ public sealed partial class MainWindow
             var archive = offline ? await PickOpenFileAsync([".zip"]) : null; if (offline && archive == null) return;
             transfer = true; cancellation.Dispose(); cancellation = new CancellationTokenSource(); InstalledState();
             cancel.Visibility = Visibility.Visible; progress.Visibility = Visibility.Visible; progress.IsIndeterminate = offline;
+            bool upToDate = false;
             try
             {
                 if (archive != null) await _intentComponent.InstallAsync(archive, cancellation.Token);
-                else await _intentComponent.DownloadAsync(new Progress<double>(p => { progress.IsIndeterminate = false; progress.Value = p; status.Text = IntentText("下载并安装：", "Downloading and installing: ") + $"{p:0}%"; }), cancellation.Token);
+                else upToDate = !await _intentComponent.DownloadAsync(new Progress<double>(p => { progress.IsIndeterminate = false; progress.Value = p; status.Text = IntentText("下载并安装：", "Downloading and installing: ") + $"{p:0}%"; }), cancellation.Token);
                 InstalledState();
             }
             catch (OperationCanceledException) { status.Text = IntentText("已取消。", "Canceled."); }
             catch (Exception ex) { status.Text = UiExceptionMessage(ex); }
             finally { transfer = false; componentBackend.IsEnabled = installLocation.IsEnabled = !_intentComponent.Installed; download.IsEnabled = import.IsEnabled = remove.IsEnabled = true; cancel.Visibility = progress.Visibility = Visibility.Collapsed; await Refresh(); }
+            if (upToDate) await ShowInfoDialog(T("意图学习", "Intent Learning"), T("已是最新版", "You\'re up to date"));
         }
         download.Click += async (_, _) => await Install(false); import.Click += async (_, _) => await Install(true); cancel.Click += (_, _) => cancellation.Cancel();
         componentBackend.SelectionChanged += (_, _) => { _intentComponent.Backend = componentBackend.SelectedIndex == 1 ? "Hardware" : "Cpu"; InstalledState(); };

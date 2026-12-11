@@ -136,7 +136,9 @@ public sealed partial class MainWindow
             string? executable;
             if (fromGitHub)
             {
-                if (PieMenuComponentService.IsCurrent(LegacyDataStore.Load().Options.KandoExecutablePath))
+                var options = LegacyDataStore.Load().Options;
+                var release = await PieMenuComponentService.GetLatestAsync(timeout.Token);
+                if (release is not null && PieMenuComponentService.IsUpToDate(options.KandoExecutablePath, release.Version))
                 {
                     await ShowInfoDialog(T("环形菜单组件更新", "Pie menu component update"),
                         T("已是最新版", "You're up to date"));
@@ -144,7 +146,8 @@ public sealed partial class MainWindow
                 }
 
                 var progress = new Progress<double>(value => download.Content = T("下载中", "Downloading") + $" {value:0}%");
-                executable = await PieMenuComponentService.DownloadAsync(progress, timeout.Token);
+                executable = release is null ? null : await PieMenuComponentService.DownloadAsync(progress, timeout.Token,
+                    release: release);
                 if (executable is null)
                 {
                     await ShowInfoDialog(T("下载尚未开放", "Download not available yet"),
@@ -210,7 +213,7 @@ public sealed partial class MainWindow
             if (_currentNavigationPage == "quickActions") ShowSelectedPage();
             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
             var executable = await PieMenuComponentService.DownloadAsync(new Progress<double>(), timeout.Token,
-                () => Kando.StopNativeAndWaitAsync(options));
+                () => Kando.StopNativeAndWaitAsync(options), replaceExisting: true);
             if (executable is null)
             {
                 LogWinUiDaemonMessage("Automatic pie menu repair: component release was not available.");
@@ -262,6 +265,13 @@ public sealed partial class MainWindow
             {
                 if (old.KandoEnabled)
                     await EnableKandoQuickActionsAsync();
+            }
+
+            if (old.KandoEnabled && !LegacyDataStore.Load().Options.KandoEnabled)
+            {
+                await UpdateOptionAndWaitAsync("KandoExecutablePath", old.KandoExecutablePath ?? "");
+                await EnableKandoQuickActionsAsync();
+                return;
             }
         }
 
