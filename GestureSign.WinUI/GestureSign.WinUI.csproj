@@ -35,9 +35,9 @@
     <PublishSingleFile>false</PublishSingleFile>
     <ApplicationIcon>Assets\logo.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
-    <Version>18.4.23.0</Version>
-    <AssemblyVersion>18.4.23.0</AssemblyVersion>
-    <FileVersion>18.4.23.0</FileVersion>
+    <Version>18.4.27.0</Version>
+    <AssemblyVersion>18.4.27.0</AssemblyVersion>
+    <FileVersion>18.4.27.0</FileVersion>
     <BackendSourceDir Condition="'$(BackendSourceDir)' == ''">$(MSBuildProjectDirectory)\..\bin\Release</BackendSourceDir>
     <IncludeLegacyKandoMigrationPayload Condition="'$(IncludeLegacyKandoMigrationPayload)' == ''">false</IncludeLegacyKandoMigrationPayload>
   </PropertyGroup>
@@ -64,10 +64,10 @@
     <!-- Reference only the WinUI surface and unpackaged runtime bootstrapper.
          The Microsoft.WindowsAppSDK meta-package also pulls in unused AI, ML,
          and Widgets components (including ONNX Runtime and DirectML). -->
-    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.3.0" />
-    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.3.5" />
-    <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.1.3" />
-    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.3.1" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinApp" Version="0.5.0" />
   </ItemGroup>
   <ItemGroup>
@@ -91,7 +91,7 @@
       CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="'$(StorePackage)' == 'true'">
-    <PackageReference Include="Microsoft.WindowsAppSDK.Widgets" Version="2.0.5" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Widgets" Version="2.7.2" />
     <Content Include="Assets\Store\**\*.png" />
     <Content Include="$(BackendSourceDir)\**\*.*"
              Exclude="$(BackendSourceDir)\**\*.pdb;$(BackendSourceDir)\createdump.exe;$(BackendSourceDir)\clretwrc.dll;$(BackendSourceDir)\mscordaccore*.dll;$(BackendSourceDir)\mscordbi.dll"

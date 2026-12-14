@@ -168,10 +168,12 @@ internal sealed class TouchPadIntentBridge : IDisposable
 
     public void Add(System.Collections.Generic.List<InputPoint> points)
     {
-        if (_trace == null || points == null) return;
+        var trace = _trace;
+        var captureControl = _captureControl;
+        if (trace == null || captureControl == null || points == null) return;
         var current = Volatile.Read(ref _control);
-        if (!current.Active || current.Session != _captureControl.Session || current.Mode != _captureControl.Mode) { DropTrace(); return; }
-        _trace.Add(_clock.Elapsed.TotalMilliseconds - _started, points.Select(p => new IntentPoint(p.ContactIdentifier, p.Point.X, p.Point.Y)).ToArray());
+        if (!current.Active || current.Session != captureControl.Session || current.Mode != captureControl.Mode) { DropTrace(); return; }
+        trace.Add(_clock.Elapsed.TotalMilliseconds - _started, points.Select(p => new IntentPoint(p.ContactIdentifier, p.Point.X, p.Point.Y)).ToArray());
     }
 
     public void End()
@@ -200,72 +202,80 @@ internal sealed class TouchPadIntentBridge : IDisposable
     }
 
     public string LastAiVetoReason { get; private set; }
-    private bool Veto(string reason)
+    private bool Veto(IntentSample sample, string reason)
     {
         LastAiVetoReason = reason;
-        if (_sample != null) { _sample.Blocked = true; _sample.AiVeto = true; _sample.ContextReason += " AI 否决：" + reason; }
+        if (sample != null) { sample.Blocked = true; sample.AiVeto = true; sample.ContextReason += " AI 否决：" + reason; }
         return true;
     }
     public bool ShouldSuppress(string candidate, bool smartClose, int contacts, string templateEvidence = null, bool missingTemplateTurn = false, bool freeDraw = false, bool hasExecutableAction = true, bool strongTemplateMatch = false)
     {
+        var sample = Volatile.Read(ref _sample);
+        var captureControl = _captureControl;
         LastAiVetoReason = null;
         var current = Volatile.Read(ref _control);
         bool vetoEnabled = current.Mode is IntentMode.ProtectSmartClose or IntentMode.ExperimentalVeto;
-        if (_sample != null) _sample.Candidate = candidate;
+        if (sample != null) sample.Candidate = candidate;
         // Explicit, short recording sessions never execute traced actions.
         // Latch through release: the recording timer expiring mid-L must not close a window.
-        if (_recordingCapture || current.Active && current.Recording) { if (_sample != null) _sample.Blocked = true; return true; }
+        if (_recordingCapture || current.Active && current.Recording) { if (sample != null) sample.Blocked = true; return true; }
         if (!current.Active || string.IsNullOrWhiteSpace(candidate)) return false;
         if (candidate.StartsWith("TouchPadTipTap.", StringComparison.Ordinal) || candidate.StartsWith("TouchPadEdge.", StringComparison.Ordinal) || candidate.StartsWith("TouchScreenEdge.", StringComparison.Ordinal)) return false;
         // A candidate without a binding cannot be vetoed. Publish still scores its trace.
         if (!hasExecutableAction)
         {
-            if (_sample != null)
+            if (sample != null)
             {
-                _sample.Blocked = false;
-                _sample.AiVeto = false;
-                _sample.ContextReason += " 当前应用没有绑定可执行动作，仅记录样本与评分，不计为 AI 否决。";
+                sample.Blocked = false;
+                sample.AiVeto = false;
+                sample.ContextReason += " 当前应用没有绑定可执行动作，仅记录样本与评分，不计为 AI 否决。";
             }
             Common.Log.Logging.LogMessage($"Intent review: Candidate={candidate}, Outcome=ScoreOnly, Reason=NoExecutableAction");
             return false;
         }
-        if (_sample != null && templateEvidence != null) _sample.ContextReason += " " + templateEvidence;
+        if (sample != null && templateEvidence != null) sample.ContextReason += " " + templateEvidence;
         // Every completed drawing is reviewed, regardless of its bound action or legacy exclusions.
         // Observe records scores asynchronously in Publish; only veto mode suppresses actions.
         bool reviewDraw = freeDraw && current.Mode is IntentMode.ExperimentalVeto or IntentMode.Observe && contacts is >= 1 and <= 4;
         if ((smartClose && contacts == 2 || reviewDraw) && missingTemplateTurn)
         {
             bool blocked = vetoEnabled && (reviewDraw || _scrollContinuation || _recentWheel) && _captureWindow == _windowContext();
-            if (_sample != null) { _sample.ContextReason += " 轨迹缺少模板要求的持续转向。"; _sample.Blocked = blocked; }
+            if (sample != null) { sample.ContextReason += " 轨迹缺少模板要求的持续转向。"; sample.Blocked = blocked; }
             Common.Log.Logging.LogMessage($"Intent template check: MissingSustainedTurn, {templateEvidence}, Mode={current.Mode}, Blocked={blocked}");
-            if (blocked) return Veto("轨迹缺少候选模板要求的持续转向");
+            if (blocked) return Veto(sample, "轨迹缺少候选模板要求的持续转向");
         }
         if (smartClose && contacts == 2 && _scrollContinuation && _captureWindow == _windowContext())
         {
             bool block = vetoEnabled;
-            if (_sample != null) _sample.ContextReason += " 疑似连续滚动中的智能关闭误触。";
+            if (sample != null) sample.ContextReason += " 疑似连续滚动中的智能关闭误触。";
             Common.Log.Logging.LogMessage($"Intent context: Reason=RapidScrollContinuation, Application={_application}, WheelEvidence={_recentWheel}, Candidate={candidate}, Mode={current.Mode}, Blocked={block}");
-            if (block) return Veto("疑似连续快速滚动中的智能关闭误触");
+            if (block) return Veto(sample, "疑似连续快速滚动中的智能关闭误触");
         }
         if (!vetoEnabled || !(smartClose && contacts == 2 || reviewDraw)) return false;
-        if (_sample == null || _captureControl?.Session != current.Session) return smartClose && Veto("轨迹不完整，未执行智能关闭");
+        if (sample == null || captureControl?.Session != current.Session) return smartClose && Veto(sample, "轨迹不完整，未执行智能关闭");
         try
         {
             var watch = Stopwatch.StartNew();
-            _sample.Prediction = PredictAsync(IntentFeatures.Extract(_sample), 45, _stop.Token, contacts).GetAwaiter().GetResult();
-            Common.Log.Logging.LogMessage($"Intent review: Candidate={candidate}, Contacts={contacts}, ElapsedMs={watch.Elapsed.TotalMilliseconds:F1}, Backend={_sample.Prediction.Backend}, Error={_sample.Prediction.Error}");
+            var prediction = PredictAsync(IntentFeatures.Extract(sample), 45, _stop.Token, contacts).GetAwaiter().GetResult();
+            sample.Prediction = prediction;
+            Common.Log.Logging.LogMessage($"Intent review: Candidate={candidate}, Contacts={contacts}, ElapsedMs={watch.Elapsed.TotalMilliseconds:F1}, Backend={prediction.Backend}, Error={prediction.Error}");
             // Unsupported models and deadlines are not negative predictions. Close stays conservative.
             bool trustTemplate = reviewDraw && contacts == 2 && !smartClose && strongTemplateMatch && !_recentWheel && !_scrollContinuation;
-            _sample.Blocked = _sample.Prediction.Error == null ? !_sample.Prediction.Allows && !trustTemplate : smartClose;
-            if (trustTemplate && _sample.Prediction.Error == null && !_sample.Prediction.Allows)
+            sample.Blocked = prediction.Error == null ? !prediction.Allows && !trustTemplate : smartClose;
+            if (trustTemplate && prediction.Error == null && !prediction.Allows)
             {
-                _sample.ContextReason += " 双指转向及模板匹配明确，保留已识别动作。";
-                Common.Log.Logging.LogMessage($"Intent review: Candidate={candidate}, Outcome=AllowStrongTemplate, ModelScore={_sample.Prediction.GestureScore:F3}, {templateEvidence}");
+                sample.ContextReason += " 双指转向及模板匹配明确，保留已识别动作。";
+                Common.Log.Logging.LogMessage($"Intent review: Candidate={candidate}, Outcome=AllowStrongTemplate, ModelScore={prediction.GestureScore:F3}, {templateEvidence}");
             }
-            if (_sample.Prediction.Error != null) _sample.ContextReason += " 未完成模型复核：" + _sample.Prediction.Error;
+            if (prediction.Error != null) sample.ContextReason += " 未完成模型复核：" + prediction.Error;
         }
-        catch { _sample.Blocked = smartClose; }
-        return _sample.Blocked ? Veto(_sample.Prediction?.Error != null ? "推理暂不可用，未执行智能关闭" : $"模型认为可能是滚动（评分 {_sample.Prediction?.GestureScore:F3}）") : false;
+        catch { sample.Blocked = smartClose; }
+
+        // A new input packet can cancel this capture while the release timer waits on inference.
+        if (!ReferenceEquals(sample, Volatile.Read(ref _sample)))
+            return smartClose && Veto(null, "轨迹已取消，未执行智能关闭");
+
+        return sample.Blocked ? Veto(sample, sample.Prediction?.Error != null ? "推理暂不可用，未执行智能关闭" : $"模型认为可能是滚动（评分 {sample.Prediction?.GestureScore:F3}）") : false;
     }
 
     public void Publish()

@@ -35,6 +35,7 @@ namespace GestureSign.Daemon
         #region Controls Initialization
 
         private NotifyIcon _trayIcon;
+        private TrayIconRecovery _trayIconRecovery;
         private ContextMenuStrip _trayMenu;
         private ToolStripMenuItem _disableGesturesMenuItem;
         private ToolStripMenuItem _settingsMenuItem;
@@ -952,6 +953,8 @@ namespace GestureSign.Daemon
         public void Load()
         {
             SetupTrayIconAndTrayMenu();
+            _trayIconRecovery = new TrayIconRecovery(_trayIcon, _trayMenu, () => AppConfig.ShowTrayIcon);
+            _trayIconRecovery.Schedule();
             _recognitionStateServer = new CustomNamedPipeServer(
                 Constants.Daemon + "RecognitionState",
                 IpcCommands.SynRecognitionState,
@@ -1374,6 +1377,7 @@ namespace GestureSign.Daemon
 
         void Application_ApplicationExit(object sender, EventArgs e)
         {
+            _trayIconRecovery?.Dispose();
             if (_trayIcon != null) _trayIcon.Visible = false;
             if (_currentTrayIcon != null) _currentTrayIcon.Dispose();
             if (_touchTrayMenu != null && !_touchTrayMenu.IsDisposed) _touchTrayMenu.Dispose();

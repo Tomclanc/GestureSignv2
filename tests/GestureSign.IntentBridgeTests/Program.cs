@@ -21,7 +21,7 @@ async Task Trace(TouchPadIntentBridge bridge, int contacts = 2)
     for (int i = 1; i < 9; i++) { await Task.Delay(12); bridge.Add(Enumerable.Range(1, contacts).Select(n => new InputPoint(n, new Point(n * 60 + i * 5, 10 + i * 10))).ToList()); }
     bridge.End();
 }
-async Task Respond(float score, int contacts = 2, int protocol = 0)
+async Task Respond(float score, int contacts = 2, int protocol = 0, Action beforeResponse = null)
 {
     using var pipe = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
     await pipe.WaitForConnectionAsync();
@@ -29,6 +29,7 @@ async Task Respond(float score, int contacts = 2, int protocol = 0)
     var request = JsonSerializer.Deserialize<IntentRequest>(await reader.ReadLineAsync());
     Check(request.Features.Length == IntentFeatures.Count, "Wrong inference feature count.");
     Check(request.Contacts == contacts, "Contact count was lost in inference request.");
+    beforeResponse?.Invoke();
     await writer.WriteLineAsync(JsonSerializer.Serialize(new IntentPrediction(score, "test", ReviewProtocol: protocol)));
 }
 IntentSample Stroke(bool fullL = false) => new() { Frames = Enumerable.Range(0, 10).Select(i => new IntentFrame(i * 20, [new IntentPoint(1, fullL && i > 4 ? (i - 4) * 20 : 0, Math.Min(i, fullL ? 4 : 9) * 20), new IntentPoint(2, 60 + (fullL && i > 4 ? (i - 4) * 20 : 0), Math.Min(i, fullL ? 4 : 9) * 20)])).ToArray() };
@@ -56,6 +57,14 @@ using (var bridge = new TouchPadIntentBridge(root, pipeName, () => 1))
     Check(!bridge.ShouldSuppress("Other", false, 2) && !bridge.ShouldSuppress("L", true, 3), "Protection escaped its intended scope.");
     var response = Respond(.95f); Check(!bridge.ShouldSuppress("L", true, 2), "Positive inference blocked."); await response;
     response = Respond(.1f); Check(bridge.ShouldSuppress("L", true, 2), "Scroll inference allowed close."); await response;
+    response = Respond(.95f, beforeResponse: bridge.Cancel);
+    Check(bridge.ShouldSuppress("L", true, 2), "A canceled inference allowed Smart Close.");
+    await response.WaitAsync(TimeSpan.FromSeconds(3));
+    await Trace(bridge);
+    response = Respond(.95f);
+    Check(!bridge.ShouldSuppress("L", true, 2), "The next capture did not recover after cancellation.");
+    await response;
+
     var watch = Stopwatch.StartNew(); Check(bridge.ShouldSuppress("L", true, 2), "Missing DLC did not fail closed while protection enabled.");
     Check(watch.ElapsedMilliseconds < 400, "Inference timeout did not bound input delay.");
     var uiThread = new Thread(() => { SynchronizationContext.SetSynchronizationContext(new NonPumpingContext()); bridge.ShouldSuppress("L", true, 2); }) { IsBackground = true };
