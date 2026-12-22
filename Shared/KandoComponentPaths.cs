@@ -1,7 +1,7 @@
 #nullable enable
 
 using System;
-    using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -77,7 +77,7 @@ namespace GestureSign.Shared
             (string.IsNullOrWhiteSpace(hostConfiguration) ? "" : $" --host-config \"{hostConfiguration}\"") +
             (string.IsNullOrWhiteSpace(arguments) ? "" : " " + arguments);
 
-        public static void UsePackagedRuntime(ProcessStartInfo startInfo)
+        public static void SelectPieMenuRuntime(ProcessStartInfo startInfo)
         {
             uint length = 0;
             if (GetCurrentPackagePath(ref length, null) != ErrorInsufficientBuffer || length == 0)
@@ -87,9 +87,49 @@ namespace GestureSign.Shared
             if (GetCurrentPackagePath(ref length, path) != 0)
                 return;
 
-            var runtime = Path.Combine(path.ToString(), "DotNet");
-            if (File.Exists(Path.Combine(runtime, "dotnet.exe")))
-                startInfo.Environment[$"DOTNET_ROOT_{RuntimeInformation.ProcessArchitecture.ToString().ToUpperInvariant()}"] = runtime;
+            // The external apphost may not be allowed to load DLLs from WindowsApps.
+            var arch = RuntimeInformation.ProcessArchitecture;
+            var runtime = ChooseRuntime(SystemRuntimeRoot(arch), Path.Combine(path.ToString(), "DotNet"));
+            if (runtime != null)
+                startInfo.Environment[$"DOTNET_ROOT_{arch.ToString().ToUpperInvariant()}"] = runtime;
+        }
+
+        internal static string SystemRuntimeRoot(Architecture arch)
+        {
+            try
+            {
+                using var machine = Microsoft.Win32.RegistryKey.OpenBaseKey(
+                    Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry32);
+                using var key = machine.OpenSubKey($@"SOFTWARE\dotnet\Setup\InstalledVersions\{arch}");
+                if (key?.GetValue("InstallLocation") is string root && Path.IsPathFullyQualified(root))
+                    return root;
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException) { }
+
+            var standard = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "dotnet");
+            return arch == Architecture.X64 && RuntimeInformation.OSArchitecture == Architecture.Arm64
+                ? Path.Combine(standard, "x64") : standard;
+        }
+
+        internal static string? ChooseRuntime(string system, string packaged)
+        {
+            // PieMenu targets Microsoft.NETCore.App 11.0. Ignore previews and partial installs.
+            try
+            {
+                if (File.Exists(Path.Combine(system, "dotnet.exe")) &&
+                    Directory.EnumerateDirectories(Path.Combine(system, "shared", "Microsoft.NETCore.App"), "11.0.*")
+                        .Any(dir => Version.TryParse(Path.GetFileName(dir), out var version) &&
+                            version.Major == 11 && version.Minor == 0 &&
+                            File.Exists(Path.Combine(dir, "coreclr.dll")) &&
+                            File.Exists(Path.Combine(dir, "hostpolicy.dll"))) &&
+                    Directory.EnumerateDirectories(Path.Combine(system, "host", "fxr"))
+                        .Any(dir => Version.TryParse(Path.GetFileName(dir), out var version) &&
+                            version.Major >= 11 && File.Exists(Path.Combine(dir, "hostfxr.dll"))))
+                    return system;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+
+            return File.Exists(Path.Combine(packaged, "dotnet.exe")) ? packaged : null;
         }
 
         private static string ComponentDataRoot

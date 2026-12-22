@@ -224,7 +224,10 @@ public sealed partial class MainWindow : Window
         {
             ApplyMicaDimmingOverlay();
             ConfigureCaptionButtons();
-            ShowSelectedPage();
+            // Keep the live editor, focus and scroll position during a theme change.
+            var dark = IsDark;
+            foreach (var (colors, brush) in _themeBrushes)
+                brush.Color = dark ? colors.Dark : colors.Light;
         };
         _ = EnsureDaemonRunningAsync();
         _ = RefreshRecognitionStateAsync();
@@ -400,6 +403,19 @@ public sealed partial class MainWindow : Window
         }
 
         return null;
+    }
+
+    // Only fixed palette colors are shared, never controls or user-selected colors.
+    private readonly Dictionary<(Color Dark, Color Light), SolidColorBrush> _themeBrushes = new();
+
+    private SolidColorBrush ThemeBrush(Color dark, Color light)
+    {
+        if (!_themeBrushes.TryGetValue((dark, light), out var brush))
+        {
+            brush = new SolidColorBrush(IsDark ? dark : light);
+            _themeBrushes.Add((dark, light), brush);
+        }
+        return brush;
     }
 
     private bool IsDark => Root.ActualTheme == ElementTheme.Dark;
@@ -954,64 +970,18 @@ public sealed partial class MainWindow : Window
         }
         Navigation.IsBackEnabled = _navigationHistory.Count != 0;
 
-        if (!string.Equals(tag, "quickActions", StringComparison.Ordinal))
+        var page = (_pageService ??= CreatePageService()).Resolve(tag);
+        var next = page.Build();
+        var previous = PageHost.Children.FirstOrDefault();
+        if (!ReferenceEquals(previous, next))
         {
+            // Keep the previous page attached until the replacement is ready.
+            PageHost.Children.Add(next);
+            if (previous != null)
+                PageHost.Children.Remove(previous);
         }
-
-        if (_pageService is not null)
-        {
-            var page = _pageService.Resolve(tag);
-            PageTitle.Text = page.ViewModel.Title;
-            PageSubtitle.Text = page.ViewModel.Subtitle;
-            PageHost.Children.Clear();
-            PageHost.Children.Add(page.Build());
-            return;
-        }
-
-        PageHost.Children.Clear();
-        switch (tag)
-        {
-            case "ignored":
-                PageTitle.Text = L("忽略", "Ignored", "忽略", "무시");
-                PageSubtitle.Text = L("设置不参与手势识别的程序和匹配规则。", "Configure applications and matching rules excluded from gesture recognition.", "設定不參與手勢辨識的程式與比對規則。", "제스처 인식에서 제외할 프로그램과 매칭 규칙을 설정합니다.");
-                PageHost.Children.Add(BuildIgnoredPageFromService());
-                break;
-            case "gestures":
-                PageTitle.Text = L("手势", "Gestures", "手勢", "제스처");
-                PageSubtitle.Text = L("查看、导入和整理可用手势。", "View, import, and organize available gestures.", "檢視、匯入與整理可用手勢。", "사용 가능한 제스처를 보고 가져오고 정리합니다.");
-                PageHost.Children.Add(BuildGesturesPageFromService());
-                break;
-            case "quickActions":
-                PageTitle.Text = L("快捷操作", "Quick Actions", "快捷操作", "빠른 작업");
-                PageSubtitle.Text = L("用独立快捷键唤起环形菜单。", "Open the radial menu with dedicated shortcuts.", "使用獨立快速鍵叫出環形選單。", "전용 단축키로 원형 메뉴를 엽니다.");
-                PageHost.Children.Add(BuildQuickActionsPageFromService());
-                break;
-            case "touchpad":
-                PageTitle.Text = L("边缘交互", "Edge Interaction", "邊緣互動", "가장자리 상호작용");
-                PageSubtitle.Text = L("设置触控板和触摸屏边缘点击、滑动动作。", "Configure touchpad and touchscreen edge taps and swipes.", "設定觸控板與觸控螢幕邊緣點擊、滑動動作。", "터치패드와 터치스크린 가장자리 탭 및 스와이프 동작을 설정합니다.");
-                PageHost.Children.Add(BuildTouchPadPageFromService());
-                break;
-            case "options":
-                PageTitle.Text = L("选项", "Options", "選項", "옵션");
-                PageSubtitle.Text = L("调整识别方式、轨迹反馈、启动项和设备开关。", "Adjust recognition, visual feedback, startup, and device switches.", "調整辨識方式、軌跡回饋、啟動項與裝置開關。", "인식 방식, 궤적 표시, 시작 항목 및 장치 스위치를 조정합니다.");
-                PageHost.Children.Add(BuildOptionsPageFromService());
-                break;
-            case IntentLearningPageTag:
-                PageTitle.Text = IntentLearningPageTitle;
-                PageSubtitle.Text = IntentLearningPageSubtitle;
-                PageHost.Children.Add(BuildIntentLearningPage());
-                break;
-            case "about":
-                PageTitle.Text = L("关于", "About", "關於", "정보");
-                PageSubtitle.Text = L("GestureSign 的版本、项目和维护信息。", "Version, project, and maintenance information for GestureSign.", "GestureSign 的版本、專案與維護資訊。", "GestureSign의 버전, 프로젝트 및 유지 관리 정보입니다.");
-                PageHost.Children.Add(BuildAboutPage());
-                break;
-            default:
-                PageTitle.Text = L("动作", "Actions", "動作", "동작");
-                PageSubtitle.Text = L("按程序管理手势动作。", "Manage gesture actions by application.", "依程式管理手勢動作。", "프로그램별로 제스처 동작을 관리합니다.");
-                PageHost.Children.Add(BuildActionsPage());
-                break;
-        }
+        PageTitle.Text = page.ViewModel.Title;
+        PageSubtitle.Text = page.ViewModel.Subtitle;
     }
 
     private sealed record ActionDeviceSelector(
@@ -1504,33 +1474,25 @@ public sealed partial class MainWindow : Window
     private SolidColorBrush CardBrush()
     {
         if (HighContrast) return SystemBrush("ApplicationPageBackgroundThemeBrush");
-        return IsDark
-            ? new SolidColorBrush(Color.FromArgb(24, 255, 255, 255))
-            : new SolidColorBrush(Color.FromArgb(235, 250, 252, 255));
+        return ThemeBrush(Color.FromArgb(24, 255, 255, 255), Color.FromArgb(235, 250, 252, 255));
     }
 
     private SolidColorBrush SubtleBrush()
     {
         if (HighContrast) return SystemBrush("ApplicationPageBackgroundThemeBrush");
-        return IsDark
-            ? new SolidColorBrush(Color.FromArgb(26, 255, 255, 255))
-            : new SolidColorBrush(Color.FromArgb(255, 242, 246, 250));
+        return ThemeBrush(Color.FromArgb(26, 255, 255, 255), Color.FromArgb(255, 242, 246, 250));
     }
 
     private SolidColorBrush SelectionBrush()
     {
         if (HighContrast) return SystemBrush("SystemControlHighlightListLowBrush");
-        return IsDark
-            ? new SolidColorBrush(Color.FromArgb(42, 255, 255, 255))
-            : new SolidColorBrush(Color.FromArgb(255, 228, 239, 249));
+        return ThemeBrush(Color.FromArgb(42, 255, 255, 255), Color.FromArgb(255, 228, 239, 249));
     }
 
     private SolidColorBrush BorderBrush()
     {
         if (HighContrast) return SystemBrush("SystemControlForegroundBaseHighBrush");
-        return IsDark
-            ? new SolidColorBrush(Color.FromArgb(48, 255, 255, 255))
-            : new SolidColorBrush(Color.FromArgb(255, 224, 228, 233));
+        return ThemeBrush(Color.FromArgb(48, 255, 255, 255), Color.FromArgb(255, 224, 228, 233));
     }
 
     private FrameworkElement NewRecognitionCard()
@@ -3589,9 +3551,7 @@ public sealed partial class MainWindow : Window
             ManipulationMode = ManipulationModes.None,
             Width = width,
             Height = height,
-            Background = useActionEditorSurface ? SystemBrush("SolidBackgroundFillColorBaseBrush") : IsDark
-                ? new SolidColorBrush(Color.FromArgb(42, 255, 255, 255))
-                : new SolidColorBrush(Color.FromArgb(255, 248, 250, 252))
+            Background = useActionEditorSurface ? SystemBrush("SolidBackgroundFillColorBaseBrush") : ThemeBrush(Color.FromArgb(42, 255, 255, 255), Color.FromArgb(255, 248, 250, 252))
         };
         var hint = new TextBlock
         {
@@ -3719,9 +3679,7 @@ public sealed partial class MainWindow : Window
         var panel = NewCardPanel(8);
         panel.Children.Add(new Border
         {
-            BorderBrush = useActionEditorSurface ? BorderBrush() : IsDark
-                ? new SolidColorBrush(Color.FromArgb(96, 255, 255, 255))
-                : new SolidColorBrush(Color.FromArgb(255, 148, 158, 170)),
+            BorderBrush = useActionEditorSurface ? BorderBrush() : ThemeBrush(Color.FromArgb(96, 255, 255, 255), Color.FromArgb(255, 148, 158, 170)),
             BorderThickness = new Thickness(useActionEditorSurface ? 1 : 2),
             CornerRadius = new CornerRadius(10),
             Child = canvas
@@ -4941,7 +4899,7 @@ public sealed partial class MainWindow : Window
         var sign = direction == 0 || direction == 2 ? -1 : 1;
         var canvas = new Canvas { Width = 150, Height = 76 };
         var accent = new SolidColorBrush(Color.FromArgb(255, 0, 120, 212));
-        var muted = new SolidColorBrush(IsDark ? Color.FromArgb(180, 255, 255, 255) : Color.FromArgb(255, 118, 128, 140));
+        var muted = ThemeBrush(Color.FromArgb(180, 255, 255, 255), Color.FromArgb(255, 118, 128, 140));
         var body = new Microsoft.UI.Xaml.Shapes.Rectangle
         {
             Width = 104, Height = 60, RadiusX = 9, RadiusY = 9,
@@ -4990,12 +4948,8 @@ public sealed partial class MainWindow : Window
         var canvas = new Canvas { Width = width, Height = height };
         var accent = new SolidColorBrush(Color.FromArgb(255, 0, 120, 212));
         var secondary = new SolidColorBrush(Color.FromArgb(255, 0, 153, 188));
-        var muted = IsDark
-            ? new SolidColorBrush(Color.FromArgb(132, 255, 255, 255))
-            : new SolidColorBrush(Color.FromArgb(255, 118, 128, 140));
-        var deviceFill = IsDark
-            ? new SolidColorBrush(Color.FromArgb(34, 255, 255, 255))
-            : new SolidColorBrush(Color.FromArgb(255, 249, 252, 255));
+        var muted = ThemeBrush(Color.FromArgb(132, 255, 255, 255), Color.FromArgb(255, 118, 128, 140));
+        var deviceFill = ThemeBrush(Color.FromArgb(34, 255, 255, 255), Color.FromArgb(255, 249, 252, 255));
 
         if (isTouchPad)
         {

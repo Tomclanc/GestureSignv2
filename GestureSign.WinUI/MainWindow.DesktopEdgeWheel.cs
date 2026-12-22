@@ -49,8 +49,8 @@ public sealed partial class MainWindow
     {
         var panel = NewCardPanel(14);
         var accent = ThemeBrush("AccentFillColorDefaultBrush") ?? new SolidColorBrush(Color.FromArgb(255, 76, 194, 255));
-        var muted = IsDark ? new SolidColorBrush(Color.FromArgb(255, 91, 97, 112)) : new SolidColorBrush(Color.FromArgb(255, 176, 184, 196));
-        var selectedRow = IsDark ? new SolidColorBrush(Color.FromArgb(255, 52, 58, 72)) : new SolidColorBrush(Color.FromArgb(255, 229, 236, 245));
+        var muted = ThemeBrush(Color.FromArgb(255, 91, 97, 112), Color.FromArgb(255, 176, 184, 196));
+        var selectedRow = ThemeBrush(Color.FromArgb(255, 52, 58, 72), Color.FromArgb(255, 229, 236, 245));
 
         var setCount = DesktopEdges.Sum(edge => DesktopWheelDirections.Count(direction => GetGlobalTouchPadAction(DesktopEdgeGesture(edge, direction)) is not null));
         var header = new Grid { ColumnSpacing = 12 };
@@ -94,7 +94,7 @@ public sealed partial class MainWindow
         {
             Width = 200, Height = 124,
             BorderBrush = BorderBrush(), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8),
-            Background = IsDark ? new SolidColorBrush(Color.FromArgb(255, 27, 31, 42)) : new SolidColorBrush(Color.FromArgb(255, 245, 247, 250)),
+            Background = ThemeBrush(Color.FromArgb(255, 27, 31, 42), Color.FromArgb(255, 245, 247, 250)),
             IsHitTestVisible = false
         }, 20, 20));
         diagram.Children.Add(Placed(new Rectangle { Width = 24, Height = 10, Fill = muted, IsHitTestVisible = false }, 108, 160));

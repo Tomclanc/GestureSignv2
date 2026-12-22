@@ -1,4 +1,5 @@
 using System;
+using GestureSign.Shared;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -51,7 +52,7 @@ internal sealed class LegacyDataStore
     public string LocalPath { get; private init; } = "";
     public string? ActionsPath { get; private init; }
     public string? GesturesPath { get; private init; }
-    public string? ConfigPath { get; private init; }
+    public string? ConfigPath { get; private set; }
     public bool OneDriveSyncEnabled { get; private init; }
     public string? OneDriveSyncPath { get; private init; }
 
@@ -70,11 +71,12 @@ internal sealed class LegacyDataStore
         var oneDriveSyncEnabled = IsOneDriveSyncEnabled();
         var roamingPath = oneDriveSyncEnabled && !string.IsNullOrWhiteSpace(oneDrivePath)
             ? oneDrivePath
-            : defaultRoamingPath;
-        var legacyRoamingPath = Path.Combine(applicationDataPath, "GestureSign");
-        EnsureRoamingDataMigrated(legacyRoamingPath, roamingPath);
-        if (!string.Equals(roamingPath, defaultRoamingPath, StringComparison.OrdinalIgnoreCase))
+            : UserConfiguration.LocalFolder();
+        if (oneDriveSyncEnabled)
+        {
             EnsureRoamingDataMigrated(defaultRoamingPath, roamingPath);
+            EnsureRoamingDataMigrated(Path.Combine(applicationDataPath, "GestureSign"), roamingPath);
+        }
         var portablePath = Path.Combine(AppContext.BaseDirectory, "AppData");
         var defaultsPath = Path.Combine(AppContext.BaseDirectory, "Defaults");
 
@@ -145,7 +147,7 @@ internal sealed class LegacyDataStore
     {
         var targetPath = enabled
             ? GetOneDriveApplicationDataPath() ?? throw new InvalidOperationException("No OneDrive folder was detected. Sign in to OneDrive first.")
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ApplicationDataFolderName);
+            : UserConfiguration.LocalFolder();
 
         CopyConfigurationFiles(targetPath, ActionsPath, GesturesPath, ConfigPath);
         WriteDataLocation(enabled);
@@ -744,7 +746,7 @@ internal sealed class LegacyDataStore
     {
         Directory.CreateDirectory(RoamingPath);
         var configPath = Path.Combine(RoamingPath, ConfigFileName);
-        RetryConfigFileAccess(() =>
+        UserConfiguration.Locked(() => RetryConfigFileAccess(() =>
         {
             var document = LoadConfigDocument(configPath);
 
@@ -762,7 +764,8 @@ internal sealed class LegacyDataStore
                 item.SetAttributeValue("value", value);
 
             SaveConfigDocument(configPath, document);
-        });
+            ConfigPath = configPath;
+        }));
     }
 
     public void SaveActions()
@@ -788,24 +791,64 @@ internal sealed class LegacyDataStore
         if (!File.Exists(configPath))
             return XDocument.Parse("<?xml version=\"1.0\" encoding=\"utf-8\" ?><configuration><appSettings /></configuration>");
 
-        using var stream = new FileStream(configPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var stream = new FileStream(configPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
         return XDocument.Load(stream);
     }
 
-    private static void SaveConfigDocument(string configPath, XDocument document)
+    internal static void SaveConfigDocument(string configPath, XDocument document, Action<string, string>? replace = null)
     {
-        var tempPath = configPath + "." + Environment.ProcessId.ToString(CultureInfo.InvariantCulture) + ".tmp";
+        var tempPath = configPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 document.Save(stream);
             }
 
-            if (File.Exists(configPath))
-                File.Replace(tempPath, configPath, null, true);
-            else
+            if (!File.Exists(configPath))
+            {
                 File.Move(tempPath, configPath);
+                return;
+            }
+
+            var attributes = File.GetAttributes(configPath);
+            var readOnly = (attributes & FileAttributes.ReadOnly) != 0 &&
+                           (attributes & FileAttributes.ReparsePoint) == 0;
+            if (readOnly)
+                File.SetAttributes(configPath, attributes & ~FileAttributes.ReadOnly);
+            try
+            {
+                try
+                {
+                    if (replace == null) File.Replace(tempPath, configPath, null, true);
+                    else replace(tempPath, configPath);
+                }
+                catch (IOException ex) when (ex.HResult == unchecked((int)0x80070497))
+                {
+                    // ReplaceFile can fail on virtualized paths. Never delete or truncate the live file.
+                    var backup = tempPath + ".bak";
+                    try
+                    {
+                        File.Copy(configPath, backup);
+                        File.Move(backup, configPath + ".bak", overwrite: true);
+                    }
+                    finally { if (File.Exists(backup)) File.Delete(backup); }
+                    File.Move(tempPath, configPath, overwrite: true);
+                }
+            }
+            catch
+            {
+                if (readOnly && File.Exists(configPath)) File.SetAttributes(configPath, attributes);
+                throw;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            var attributes = "unknown";
+            try { attributes = File.GetAttributes(configPath).ToString(); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+            throw new IOException($"Cannot save settings to '{configPath}' ({attributes}): {ex.Message}", ex)
+                { HResult = ex.HResult };
         }
         finally
         {
@@ -1214,7 +1257,7 @@ internal sealed class LegacyDataStore
 
         try
         {
-            var document = XDocument.Load(path);
+            var document = LoadConfigDocument(path);
             var settings = document.Descendants("add")
                 .Where(node => node.Attribute("key") is not null)
                 .ToDictionary(node => node.Attribute("key")!.Value, node => node.Attribute("value")?.Value ?? "", StringComparer.OrdinalIgnoreCase);

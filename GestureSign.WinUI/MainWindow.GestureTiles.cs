@@ -197,17 +197,13 @@ public sealed partial class MainWindow
         }
         else if (selected)
         {
-            background = IsDark
-                ? new SolidColorBrush(visual.Pressed ? Color.FromArgb(255, 40, 64, 86) : visual.Hovered ? Color.FromArgb(255, 56, 88, 116) : Color.FromArgb(255, 47, 74, 98))
-                : new SolidColorBrush(visual.Pressed ? Color.FromArgb(255, 208, 228, 248) : visual.Hovered ? Color.FromArgb(255, 212, 232, 252) : Color.FromArgb(255, 222, 238, 252));
+            background = ThemeBrush(visual.Pressed ? Color.FromArgb(255, 40, 64, 86) : visual.Hovered ? Color.FromArgb(255, 56, 88, 116) : Color.FromArgb(255, 47, 74, 98), visual.Pressed ? Color.FromArgb(255, 208, 228, 248) : visual.Hovered ? Color.FromArgb(255, 212, 232, 252) : Color.FromArgb(255, 222, 238, 252));
             border = accent;
         }
         else if (visual.Hovered)
         {
-            background = IsDark
-                ? new SolidColorBrush(Color.FromArgb((byte)(visual.Pressed ? 18 : 46), 255, 255, 255))
-                : new SolidColorBrush(visual.Pressed ? Color.FromArgb(255, 226, 232, 240) : Color.FromArgb(255, 233, 239, 246));
-            border = IsDark ? new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)) : new SolidColorBrush(Color.FromArgb(255, 200, 208, 218));
+            background = ThemeBrush(Color.FromArgb((byte)(visual.Pressed ? 18 : 46), 255, 255, 255), visual.Pressed ? Color.FromArgb(255, 226, 232, 240) : Color.FromArgb(255, 233, 239, 246));
+            border = ThemeBrush(Color.FromArgb(70, 255, 255, 255), Color.FromArgb(255, 200, 208, 218));
         }
         else
         {
@@ -306,7 +302,7 @@ public sealed partial class MainWindow
             var dot = new Ellipse
             {
                 Width = 6, Height = 6,
-                Fill = IsDark ? new SolidColorBrush(Color.FromArgb(255, 107, 113, 128)) : new SolidColorBrush(Color.FromArgb(255, 160, 168, 180)),
+                Fill = ThemeBrush(Color.FromArgb(255, 107, 113, 128), Color.FromArgb(255, 160, 168, 180)),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 2, 0, 0)

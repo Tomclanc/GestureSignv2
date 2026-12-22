@@ -1,3 +1,4 @@
+using GestureSign.Shared;
 using GestureSign.Common.Input;
 using GestureSign.Common.Log;
 using ManagedWinapi.Hooks;
@@ -20,7 +21,7 @@ namespace GestureSign.Common.Configuration
         public static event EventHandler ConfigChanged;
         private const int ConfigRetryCount = 20;
         private const int ConfigRetryDelayMilliseconds = 80;
-        private const string ConfigMutexName = @"Local\GestureSignConfigFileLock";
+        private const string ConfigMutexName = UserConfiguration.MutexName;
         private static readonly object ConfigSyncRoot = new object();
         private static readonly Mutex ConfigMutex = new Mutex(false, ConfigMutexName);
 
@@ -527,16 +528,7 @@ namespace GestureSign.Common.Configuration
             UiAccess = VersionHelper.IsWindows8OrGreater();
 #endif
             CurrentFolderPath = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
-#if Portable
-            ApplicationDataPath = Path.Combine(CurrentFolderPath, "AppData");
-            LocalApplicationDataPath = ApplicationDataPath;
-
-            ConfigPath = Path.Combine(ApplicationDataPath, Constants.ConfigFileName);
-            BackupPath = Path.Combine(LocalApplicationDataPath, "Backup");
-#else
             ConfigureApplicationDataPaths();
-
-#endif
             ExeMap = new ExeConfigurationFileMap
             {
                 ExeConfigFilename = ConfigPath,
@@ -562,13 +554,14 @@ namespace GestureSign.Common.Configuration
             LocalApplicationDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ApplicationDataFolderName);
 
             var oneDrivePath = GetOneDriveApplicationDataPath();
-            ApplicationDataPath = IsOneDriveSyncPreferred() && !string.IsNullOrEmpty(oneDrivePath)
-                ? oneDrivePath
-                : defaultApplicationDataPath;
-
-            EnsureApplicationDataMigrated(Path.Combine(appDataPath, "GestureSign"), ApplicationDataPath);
-            if (!string.Equals(ApplicationDataPath, defaultApplicationDataPath, StringComparison.OrdinalIgnoreCase))
+            if (IsOneDriveSyncPreferred() && !string.IsNullOrEmpty(oneDrivePath))
+            {
+                ApplicationDataPath = oneDrivePath;
                 EnsureApplicationDataMigrated(defaultApplicationDataPath, ApplicationDataPath);
+                EnsureApplicationDataMigrated(Path.Combine(appDataPath, "GestureSign"), ApplicationDataPath);
+            }
+            else
+                ApplicationDataPath = UserConfiguration.LocalFolder();
 
             ConfigPath = Path.Combine(ApplicationDataPath, Constants.ConfigFileName);
             BackupPath = LocalApplicationDataPath + "\\Backup";
@@ -646,14 +639,12 @@ namespace GestureSign.Common.Configuration
         {
             WithConfigFileLock(() =>
             {
-#if !Portable
                 ConfigureApplicationDataPaths();
                 ExeMap = new ExeConfigurationFileMap
                 {
                     ExeConfigFilename = ConfigPath,
                     RoamingUserConfigFilename = ConfigPath,
                 };
-#endif
                 _loadFlag = true;
                 _config = null;
                 _settingCache.Clear();

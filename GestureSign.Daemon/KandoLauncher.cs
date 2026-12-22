@@ -245,7 +245,7 @@ namespace GestureSign.Daemon
                     CreateNoWindow = true
                 };
                 if (native)
-                    KandoComponentPaths.UsePackagedRuntime(startInfo);
+                    KandoComponentPaths.SelectPieMenuRuntime(startInfo);
                 Process.Start(startInfo);
                 if (!native)
                     KandoTaskbarIdentity.ApplyWhenWindowAvailable(executablePath);

@@ -628,39 +628,29 @@ public sealed partial class MainWindow
 
     private SolidColorBrush TouchPadSurfaceBrush()
     {
-        return IsDark
-            ? new SolidColorBrush(Color.FromArgb(255, 61, 64, 67))
-            : new SolidColorBrush(Color.FromArgb(255, 224, 234, 242));
+        return ThemeBrush(Color.FromArgb(255, 61, 64, 67), Color.FromArgb(255, 224, 234, 242));
     }
 
     private SolidColorBrush TouchPadCenterBrush()
     {
-        return IsDark
-            ? new SolidColorBrush(Color.FromArgb(255, 72, 76, 79))
-            : new SolidColorBrush(Color.FromArgb(255, 238, 244, 249));
+        return ThemeBrush(Color.FromArgb(255, 72, 76, 79), Color.FromArgb(255, 238, 244, 249));
     }
 
     private SolidColorBrush TouchPadZoneBrush(bool hasEnabledAction)
     {
         if (hasEnabledAction)
         {
-            return IsDark
-                ? new SolidColorBrush(Color.FromArgb(255, 38, 61, 80))
-                : new SolidColorBrush(Color.FromArgb(255, 216, 235, 250));
+            return ThemeBrush(Color.FromArgb(255, 38, 61, 80), Color.FromArgb(255, 216, 235, 250));
         }
 
-        return IsDark
-            ? new SolidColorBrush(Color.FromArgb(255, 39, 40, 42))
-            : new SolidColorBrush(Color.FromArgb(255, 246, 249, 252));
+        return ThemeBrush(Color.FromArgb(255, 39, 40, 42), Color.FromArgb(255, 246, 249, 252));
     }
 
     private SolidColorBrush TouchPadMiniZoneBrush(LegacyAction? action)
     {
         if (action?.IsEnabled == true)
         {
-            return IsDark
-                ? new SolidColorBrush(Color.FromArgb(255, 52, 77, 98))
-                : new SolidColorBrush(Color.FromArgb(255, 226, 241, 252));
+            return ThemeBrush(Color.FromArgb(255, 52, 77, 98), Color.FromArgb(255, 226, 241, 252));
         }
 
         return SubtleBrush();
@@ -732,9 +722,7 @@ public sealed partial class MainWindow
             Width = isHorizontal ? 34 : 4,
             Height = isHorizontal ? 4 : 34,
             CornerRadius = new CornerRadius(2),
-            Background = IsDark
-                ? new SolidColorBrush(Color.FromArgb(210, 255, 255, 255))
-                : new SolidColorBrush(Color.FromArgb(210, 24, 32, 38)),
+            Background = ThemeBrush(Color.FromArgb(210, 255, 255, 255), Color.FromArgb(210, 24, 32, 38)),
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 0, 0, 2)
         };

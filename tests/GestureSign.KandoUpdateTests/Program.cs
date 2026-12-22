@@ -95,6 +95,24 @@ var root = Path.Combine(Path.GetTempPath(), "GestureSign-KandoTests-" + Guid.New
 Directory.CreateDirectory(root);
 try
 {
+    var system = Directory.CreateDirectory(Path.Combine(root, "system")).FullName;
+    var bundled = Directory.CreateDirectory(Path.Combine(root, "bundled")).FullName;
+    string? Selected() => KandoComponentPaths.ChooseRuntime(system, bundled);
+    Check(Selected() == null, "Leave apphost defaults alone without a runtime");
+    File.WriteAllText(Path.Combine(bundled, "dotnet.exe"), "");
+    Check(Selected() == bundled, "Keep Store runtime without a system installation");
+    File.WriteAllText(Path.Combine(system, "dotnet.exe"), "");
+    var fxr = Directory.CreateDirectory(Path.Combine(system, "host", "fxr", "11.0.1"));
+    File.WriteAllText(Path.Combine(fxr.FullName, "hostfxr.dll"), "");
+    foreach (var version in new[] { "10.0.1", "11.0.1-preview.1", "11.0.1" })
+    {
+        var framework = Directory.CreateDirectory(Path.Combine(system, "shared", "Microsoft.NETCore.App", version));
+        File.WriteAllText(Path.Combine(framework.FullName, "coreclr.dll"), "");
+        Check(Selected() == bundled, "Skip partial runtime " + version);
+        File.WriteAllText(Path.Combine(framework.FullName, "hostpolicy.dll"), "");
+        Check(Selected() == (version == "11.0.1" ? system : bundled), "Runtime selection for " + version);
+    }
+
     var leasePath = Path.Combine(root, "lease", "Kando.updating");
     Check(!KandoComponentPaths.IsUpdateLeaseActive(leasePath), "No lease means normal launch");
     using (KandoComponentPaths.AcquireUpdateLease(leasePath))

@@ -152,7 +152,7 @@ public sealed partial class MainWindow
                 CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1),
                 BorderBrush = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 220, 140, 40)),
-                Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(IsDark ? Windows.UI.Color.FromArgb(40, 220, 140, 40) : Windows.UI.Color.FromArgb(255, 255, 246, 230))
+                Background = ThemeBrush(Windows.UI.Color.FromArgb(40, 220, 140, 40), Windows.UI.Color.FromArgb(255, 255, 246, 230))
             });
         }
         else

@@ -40,7 +40,7 @@ internal sealed class KandoCoordinator
                 UseShellExecute = false
             };
             if (native)
-                KandoComponentPaths.UsePackagedRuntime(startInfo);
+                KandoComponentPaths.SelectPieMenuRuntime(startInfo);
             var process = Process.Start(startInfo);
             if (!native)
                 KandoTaskbarIdentity.ApplyWhenWindowAvailable(executablePath);

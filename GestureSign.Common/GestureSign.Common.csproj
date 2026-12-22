@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Shared\GestureStrokeOrder.cs" Link="GestureStrokeOrder.cs" />
+    <Compile Include="..\Shared\UserConfiguration.cs" Link="UserConfiguration.cs" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
   <ItemGroup>

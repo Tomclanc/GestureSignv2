@@ -4,5 +4,6 @@
     <Compile Include="../../GestureSign.WinUI/LegacyDataStore.cs" Link="LegacyDataStore.cs" />
     <Compile Include="../../GestureSign.WinUI/ActionSelection.cs" Link="ActionSelection.cs" />
     <Compile Include="../../Shared/GestureStrokeOrder.cs" Link="GestureStrokeOrder.cs" />
+    <Compile Include="../../Shared/UserConfiguration.cs" Link="UserConfiguration.cs" />
   </ItemGroup>
 </Project>

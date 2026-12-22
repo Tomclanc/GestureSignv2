@@ -87,3 +87,58 @@ store.RestoreArchive(legacy);
 if (JsonNode.Parse(File.ReadAllText(actions))![0]!["Actions"]![0]!["Commands"]![0]!["CommandSettings"]!.GetValue<string>() != "{}") throw new Exception("Legacy conversion lost command");
 if (!File.Exists(store.LastImportBackupPath)) throw new Exception("Missing backup");
 Console.WriteLine("PASS: invalid, duplicate and empty archives rejected; write failure rolled back; legacy commands converted with preview and backup.");
+
+var desktop = Path.Combine(root, "desktop");
+var packaged = Path.Combine(root, "packaged");
+var shared = Path.Combine(root, "shared");
+var other = Path.Combine(root, "missing");
+foreach (var folder in new[] { desktop, packaged })
+{
+    Directory.CreateDirectory(folder);
+    File.WriteAllText(Path.Combine(folder, "Actions.gsa"), folder);
+    File.WriteAllText(Path.Combine(folder, "Gestures.gest"), folder);
+    File.WriteAllText(Path.Combine(folder, "GestureSign.config"), expected[config]);
+}
+var oldConfig = Path.Combine(packaged, "GestureSign.config");
+File.SetLastWriteTimeUtc(Path.Combine(desktop, "Actions.gsa"), DateTime.UtcNow.AddHours(1));
+File.SetLastWriteTimeUtc(oldConfig, DateTime.UtcNow.AddHours(2));
+File.SetAttributes(oldConfig, FileAttributes.ReadOnly);
+File.WriteAllText(Path.Combine(packaged, "TestAction.json"), "ignored");
+void Migrate() => GestureSign.Shared.UserConfiguration.Migrate(shared, packaged, desktop, other, other);
+using (File.Open(oldConfig, FileMode.Open, FileAccess.Read, FileShare.None))
+{
+    try { Migrate(); throw new Exception("Expected migration to defer on a locked file"); }
+    catch (IOException) { }
+}
+if (Directory.Exists(shared)) throw new Exception("Partial migration after failed read.");
+Parallel.Invoke(Migrate, Migrate);
+var settings = Path.Combine(shared, "GestureSign.config");
+if (File.ReadAllText(Path.Combine(shared, "Actions.gsa")) != desktop ||
+    File.ReadAllText(Path.Combine(shared, "Gestures.gest")) != desktop ||
+    File.Exists(Path.Combine(shared, "TestAction.json")) || new FileInfo(settings).IsReadOnly)
+    throw new Exception("Migration mixed pairs, copied transient data or preserved read-only attributes.");
+Set("RoamingPath", shared);
+File.SetAttributes(settings, FileAttributes.ReadOnly);
+store.UpdateOption("Opacity", "0.5");
+Parallel.For(0, 8, i => store.UpdateOption("Test" + i, "1"));
+Migrate();
+var doc = System.Xml.Linq.XDocument.Load(settings);
+if (doc.Descendants("add").Count() != 10 || File.ReadAllText(oldConfig) != expected[config] ||
+    !new FileInfo(oldConfig).IsReadOnly) throw new Exception("Concurrent updates lost data or changed the original.");
+var saved = File.ReadAllBytes(settings);
+doc.Root!.SetAttributeValue("changed", "true");
+LegacyDataStore.SaveConfigDocument(settings, doc, (_, _) => throw new IOException("Replace failed", unchecked((int)0x80070497)));
+if (!File.ReadAllBytes(settings + ".bak").SequenceEqual(saved) ||
+    System.Xml.Linq.XDocument.Load(settings).Root!.Attribute("changed")?.Value != "true")
+    throw new Exception("Backup or replacement failed.");
+var stable = File.ReadAllBytes(settings);
+try
+{
+    LegacyDataStore.SaveConfigDocument(settings, doc, (_, _) => throw new IOException("Other failure"));
+    throw new Exception("Unexpected replacement success");
+}
+catch (IOException ex) when (ex.Message.Contains(settings)) { }
+if (!stable.SequenceEqual(File.ReadAllBytes(settings)) || Directory.GetFiles(shared, "*.tmp").Length != 0)
+    throw new Exception("Failed replacement disturbed settings or left temporary files.");
+File.SetAttributes(oldConfig, FileAttributes.Normal);
+Console.WriteLine("PASS: shared migration, read-only config, concurrent writes, 0x80070497 recovery and failure isolation.");
