@@ -53,7 +53,7 @@ GestureSign V2 达到 **50 Stars** 了！感谢每一位点亮 Star、试用软�
 
 | 日本語 | العربية · RTL |
 | --- | --- |
-| ![日语界面的手势库](docs/assets/screenshots/gestures-ja.png) | ![阿拉伯语界面的从右到左布局](docs/assets/screenshots/actions-ar.png) |
+| ![日语界面的手势库](docs/assets/screenshots/gestures-ja.png) | ![阿拉伯语界面的从右到左布局](docs/assets/screenshots/actions-ar-rtl-218265b4.png) |
 
 ### 手势库 / Gesture library / ジェスチャーライブラリ
 
