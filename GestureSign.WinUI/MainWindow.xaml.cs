@@ -110,7 +110,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherTimer _daemonWatchdogTimer = new();
     private readonly DispatcherTimer _recognitionStateTimer = new();
     private readonly Dictionary<string, string> _pendingOptionUpdates = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<FrameworkElement, TypedCommandSettingsEditor> _typedCommandSettingsEditors = new();
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<FrameworkElement, TypedCommandSettingsEditor> _typedCommandSettingsEditors = new();
     private readonly HashSet<string> _pendingApplicationEnabledToggles = new(StringComparer.Ordinal);
     private ToggleSwitch? _startupToggle;
     private ToggleSwitch? _adminStartupToggle;
@@ -200,12 +200,18 @@ public sealed partial class MainWindow : Window
             RefreshActionsScopePanel(preserveScroll: false);
         };
         _daemonWatchdogTimer.Interval = TimeSpan.FromSeconds(3);
-        _daemonWatchdogTimer.Tick += async (_, _) => await EnsureDaemonRunningAsync();
+        _daemonWatchdogTimer.Tick += async (_, _) =>
+        {
+            UpdateSettingsMemory();
+            await EnsureDaemonRunningAsync();
+        };
         _recognitionStateTimer.Interval = TimeSpan.FromMilliseconds(700);
         _recognitionStateTimer.Tick += async (_, _) => await RefreshRecognitionStateAsync();
         Closed += (_, _) =>
         {
             _recognitionStateTimer.Stop();
+            _daemonWatchdogTimer.Stop();
+            _windowModeRefreshTimer.Stop();
             StopWindowPicking();
             ReleaseNativeWindowIconSubclass();
             ReleaseNativeWindowIcons();
@@ -238,6 +244,7 @@ public sealed partial class MainWindow : Window
         // the WinUI process, but let the daemon be the single startup owner.
         _ = PreserveKandoInstallationAsync();
         DispatcherQueue.TryEnqueue(() => _ = RepairPieMenuAsync());
+        UpdateSettingsMemory();
         _daemonWatchdogTimer.Start();
         _recognitionStateTimer.Start();
         _windowModeRefreshTimer.Start();
@@ -953,6 +960,42 @@ public sealed partial class MainWindow : Window
             ShowPage(tag);
     }
 
+    private SettingsPressure _settingsPressure;
+
+    private void UpdateSettingsMemory()
+    {
+        var pressure = SettingsMemory.Read(_settingsPressure);
+        if (pressure == _settingsPressure) return;
+        _settingsPressure = pressure;
+        ActionIconPresenter.SetPressure(pressure);
+        ReleaseInactiveViews();
+    }
+
+    private void ReleaseInactiveViews()
+    {
+        if (_settingsPressure == SettingsPressure.Normal) return;
+        // Leave the current visual tree and the independent menu edit session intact.
+        if (_currentNavigationPage != "quickActions") _nativeQuickActionsPage = null;
+        if (_currentNavigationPage != "actions")
+        {
+            _actionsScopeRefreshTimer.Stop();
+            _actionsScopeRenderVersion++;
+            _actionsPageActionsPanel = null;
+            _actionsPageScopeRows.Clear();
+            _recognitionToggle = null;
+        }
+        if (_currentNavigationPage != "actionLibrary")
+        {
+            _actionLibraryCategoryHost = null;
+            _actionLibraryListHost = null;
+        }
+        if (_currentNavigationPage != "options")
+        {
+            _startupToggle = null;
+            _adminStartupToggle = null;
+        }
+    }
+
     private void ShowPageCore(string tag, bool recordHistory = true)
     {
         // An explicit refresh of the visible page can follow a component update.
@@ -980,6 +1023,7 @@ public sealed partial class MainWindow : Window
             if (previous != null)
                 PageHost.Children.Remove(previous);
         }
+        ReleaseInactiveViews();
         PageTitle.Text = page.ViewModel.Title;
         PageSubtitle.Text = page.ViewModel.Subtitle;
     }
@@ -2434,7 +2478,7 @@ public sealed partial class MainWindow : Window
             MouseReference = mouseReference,
             MouseMoveSpeed = mouseMoveSpeed
         };
-        _typedCommandSettingsEditors[root] = editor;
+        _typedCommandSettingsEditors.AddOrUpdate(root, editor);
 
         volumeMethod.SelectionChanged += (_, _) =>
         {

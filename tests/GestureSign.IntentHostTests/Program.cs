@@ -3,6 +3,41 @@ using System.IO.Pipes;
 using System.Text.Json;
 using GestureSign.Foundation.Intent;
 using GestureSign.IntentDlc;
+using GestureSign.IntentLearning;
+
+if (args.Contains("--local-index-check"))
+{
+    // Read-only check. No host, training files, or real user settings are modified.
+    var index = new SampleIndex();
+    var clock = Stopwatch.StartNew();
+    var before = GC.GetAllocatedBytesForCurrentThread();
+    var cold = index.Read(IntentFiles.SamplesPath);
+    var coldBytes = GC.GetAllocatedBytesForCurrentThread() - before;
+    var coldMs = clock.ElapsedMilliseconds;
+    int reads = index.Reads;
+    clock.Restart();
+    before = GC.GetAllocatedBytesForCurrentThread();
+    var warm = index.Read(IntentFiles.SamplesPath);
+    var warmBytes = GC.GetAllocatedBytesForCurrentThread() - before;
+    var warmMs = clock.ElapsedMilliseconds;
+    Console.WriteLine($"Cold {reads} reads, {coldMs} ms, {coldBytes} allocated bytes. Warm {index.Reads - reads} reads, {warmMs} ms, {warmBytes} allocated bytes.");
+    if (index.Reads != reads || cold.Summaries.Length != warm.Summaries.Length ||
+        warm.Summaries.Any(s => s.Frames.Length != 0)) throw new Exception("Unexpected reread or retained trace.");
+    if (BackgroundLearningPolicy.HasEnoughLabels(warm.Summaries))
+    {
+        var raw = warm.Summaries.Where(s => s.Label != IntentLabel.Unknown)
+            .Select(s => IntentFiles.Read<IntentSample>(IntentFiles.SamplePath(s.Id))!);
+        var original = IntentModel.Train(raw);
+        var indexed = IntentModel.TrainFeatures(warm.Rows);
+        if (!original.Weights.SequenceEqual(indexed.Weights) || original.Bias != indexed.Bias ||
+            !original.Mean.SequenceEqual(indexed.Mean) || !original.Scale.SequenceEqual(indexed.Scale) ||
+            !original.SupportedContacts.SequenceEqual(indexed.SupportedContacts) ||
+            original.FalseActivations != indexed.FalseActivations || original.MissedGestures != indexed.MissedGestures)
+            throw new Exception("Model mismatch.");
+        Console.WriteLine($"PASS: matching raw and indexed training for {warm.Rows.Length} labeled samples.");
+    }
+    return;
+}
 
 AppDomain.CurrentDomain.UnhandledException += (_, error) => File.WriteAllText("intent-host-failure.log", error.ExceptionObject.ToString());
 HardwareInference.DiagnosticTrace = Console.WriteLine;
@@ -35,9 +70,11 @@ Check((await Send(new("status"))).Control.ExpiresUtc > lease, "Host failed to re
 var sample = new IntentSample { Session = "test", Frames = Enumerable.Range(0, 8).Select(i => new IntentFrame(i * 15, [new(1, i * 10, i * 5), new(2, 60 + i * 10, i * 5)])).ToArray() };
 IntentFiles.Write(Path.Combine(root, "samples", sample.Id + ".json"), sample);
 Check((await Send(new("status"))).Unknown == 1, "Library count missing.");
-Check((await Send(new("trace", SampleId: sample.Id))).Sample?.Id == sample.Id, "Trace retrieval failed.");
+var initialReads = host.SampleReads;
+Check((await Send(new("status"))).Unknown == 1 && host.SampleReads == initialReads, "Repeated status reread traces.");
+Check((await Send(new("trace", SampleId: sample.Id))).Sample?.Frames.Length == sample.Frames.Length, "Trace retrieval failed.");
 await Send(new("label", SampleId: sample.Id, Label: IntentLabel.Scroll));
-Check((await Send(new("status"))).Scrolls == 1, "Relabel did not persist.");
+Check((await Send(new("status"))).Scrolls == 1 && host.SampleReads == initialReads + 1, "Relabel did not persist.");
 Check((await Send(new("trace", SampleId: "../model"))).Error != null, "Unsafe sample ID accepted.");
 await Send(new("train"));
 for (int i = 0; i < 30 && (await Send(new("status"))).Busy; i++) await Task.Delay(50);
@@ -91,14 +128,21 @@ finally { busyField.SetValue(host, false); }
 Check(IntentFiles.Read<IntentPreferences>(Path.Combine(root, "preferences.json"))?.AiVeto == false, "Veto off preference was not persisted.");
 var learningOnly = await Send(new("status"));
 Check(learningOnly.BackgroundLearning && learningOnly.Control.Mode == IntentMode.BackgroundLearn, "Disabling veto disabled learning.");
+var readsBeforeIdle = host.SampleReads;
 var modelTime = File.GetLastWriteTimeUtc(Path.Combine(root, "model.json"));
 now = now.AddMinutes(6); host.TryAutomaticTraining();
 Check(!(await Send(new("status"))).Busy && File.GetLastWriteTimeUtc(Path.Combine(root, "model.json")) == modelTime, "Unchanged labels triggered repeated training.");
+Check(host.SampleReads == readsBeforeIdle, "Idle check reread unchanged traces.");
 Check(!trained.Eligible, "Ambiguous data automatically authorized protection.");
 var modelBeforeUnlabeledDelete = File.ReadAllText(Path.Combine(root, "model.json"));
 var unlabeled = new IntentSample { Session = "unlabeled", Frames = sample.Frames };
 IntentFiles.Write(Path.Combine(root, "samples", unlabeled.Id + ".json"), unlabeled);
+now = now.AddMinutes(6); host.TryAutomaticTraining();
+var withUnknown = await Send(new("status"));
+Check(!withUnknown.Busy && withUnknown.Unknown == 1 && host.SampleReads == readsBeforeIdle + 1,
+    "A new unconfirmed trace should only update one entry without retraining.");
 await Send(new("delete", SampleId: unlabeled.Id));
+Check((await Send(new("status"))).Unknown == 0, "Deleted sample retained in index.");
 Check(File.ReadAllText(Path.Combine(root, "model.json")) == modelBeforeUnlabeledDelete, "Deleting an unlabeled trace invalidated confirmed training.");
 await Send(new("mode", IntentMode.Off));
 Check(IntentFiles.Read<IntentPreferences>(Path.Combine(root, "preferences.json"))?.BackgroundLearning == false, "Stop did not disable automatic resume.");

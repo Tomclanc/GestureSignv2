@@ -17,7 +17,8 @@ public static class IntentComponentPackage
         return File.Exists(executable) ? executable : Path.Combine(runtime, "GestureSign.IntentDlc.exe");
     }
 
-    public const string ComponentVersion = "18.4.16";
+    public const string ComponentVersion = "18.4.30";
+    private static readonly Version MinimumSupportedVersion = new(18, 4, 16);
     public const int Protocol = 2;
     public static bool IsCompatible(IntentComponentManifest? manifest, string architecture) =>
         manifest is { Protocol: Protocol, Backend: "Cpu" or "Hardware" } &&
@@ -26,7 +27,7 @@ public static class IntentComponentPackage
 
     private static bool IsSupportedRelease(string value) =>
         Version.TryParse(value, out var version) && version.Build >= 0 && version.Revision < 0 &&
-        version >= Version.Parse(ComponentVersion);
+        version >= MinimumSupportedVersion;
 
     // Archive digests come from trusted release metadata or the bundled offline catalog.
     public static void Install(string archivePath, IntentComponentAsset asset, string installDirectory,

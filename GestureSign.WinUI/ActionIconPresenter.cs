@@ -1,14 +1,13 @@
 using System;
-using System.Collections.Generic;
+using GestureSign.WinUI.Services;
 using System.IO;
+using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading.Tasks;
 using GestureSign.Foundation.RadialMenus;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
-using Windows.Graphics.Imaging;
-using Windows.Security.Cryptography;
 using Windows.Storage.Streams;
 
 namespace GestureSign.WinUI;
@@ -23,7 +22,8 @@ internal static class ActionIconPresenter
 {
     private const string SymbolFont = "Segoe Fluent Icons,Segoe MDL2 Assets";
 
-    private static readonly Dictionary<string, ImageSource> Cache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly RecentIcons<ImageSource> Cache = new();
+    internal static void SetPressure(SettingsPressure pressure) => Cache.SetPressure(pressure);
 
     /// <summary>Icon for a library action; falls back to the first command's plugin glyph.</summary>
     public static FrameworkElement For(RadialMenuAction? action, double size, Brush? glyphBrush = null)
@@ -101,7 +101,7 @@ internal static class ActionIconPresenter
     private static async Task LoadAsync(Image target, ActionIconSource source, double size, string? pluginClass)
     {
         var key = source.CacheKey;
-        if (Cache.TryGetValue(key, out var cached))
+        if (Cache.Get(key) is { } cached)
         {
             target.Source = cached;
             return;
@@ -116,7 +116,7 @@ internal static class ActionIconPresenter
                 ShowFallbackGlyph(target, size, pluginClass);
                 return;
             }
-            Cache[key] = image;
+            Cache.Put(key, image);
             target.Source = image;
         }
         catch
@@ -162,7 +162,7 @@ internal static class ActionIconPresenter
         var bytes = await File.ReadAllBytesAsync(path);
         if (bytes.Length == 0)
             return null;
-        var stream = new InMemoryRandomAccessStream();
+        using var stream = new InMemoryRandomAccessStream();
         using (var writer = new DataWriter(stream.GetOutputStreamAt(0)))
         {
             writer.WriteBytes(bytes);
@@ -203,17 +203,12 @@ internal static class ActionIconPresenter
             bgra[i + 2] = (byte)(bgra[i + 2] * alpha / 255);
         }
 
-        // SoftwareBitmapSource keeps drawing from this bitmap. Disposing it (or letting the
-        // GC collect it) while an image is still on screen makes XAML fail fast with
-        // RO_E_CLOSED (0xc000027b in Microsoft.UI.Xaml.dll), so published bitmaps stay alive.
-        var software = SoftwareBitmap.CreateCopyFromBuffer(
-            CryptographicBuffer.CreateFromByteArray(bgra), BitmapPixelFormat.Bgra8, pixels.Width, pixels.Height, BitmapAlphaMode.Premultiplied);
-        var bitmapSource = new SoftwareBitmapSource();
-        await bitmapSource.SetBitmapAsync(software);
-        PublishedBitmaps.Add(software);
-        return bitmapSource;
+        // XAML owns the pixels. No separately disposable bitmap has to stay alive
+        // after eviction while the icon is still attached to a visible control.
+        var bitmap = new WriteableBitmap(pixels.Width, pixels.Height);
+        using (var output = bitmap.PixelBuffer.AsStream())
+            output.Write(bgra, 0, bgra.Length);
+        bitmap.Invalidate();
+        return bitmap;
     }
-
-    /// <summary>Bitmaps handed to XAML; released only when the process ends.</summary>
-    private static readonly List<SoftwareBitmap> PublishedBitmaps = new();
 }

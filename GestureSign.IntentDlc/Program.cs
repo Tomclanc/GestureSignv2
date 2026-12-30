@@ -57,6 +57,7 @@ internal sealed class IntentHost : IDisposable
     private void ReportTraining(int percent, string stage) { lock (_sync) { _trainingPercent = percent; _trainingStage = stage; } }
     private IntentPreferences _preferences = new();
     private DateTimeOffset _nextTrainingCheck;
+    private int _labelRevision;
     private string _attemptedLabels = "";
     private readonly Func<bool> _isIdle;
     private readonly Func<DateTimeOffset> _now;
@@ -66,6 +67,8 @@ internal sealed class IntentHost : IDisposable
     { _root = root ?? IntentFiles.Root; _pipe = pipe ?? IntentFiles.PipeName; _isIdle = isIdle ?? IsComputerIdle; _now = now ?? (() => DateTimeOffset.UtcNow); }
     private string ModelPath => Path.Combine(_root, "model.json");
     private string ControlPath => Path.Combine(_root, "control.json");
+    private readonly SampleIndex _index = new();
+    internal int SampleReads => _index.Reads;
     private string SamplesPath => Path.Combine(_root, "samples");
     private string PreferencesPath => Path.Combine(_root, "preferences.json");
     private string TrainingFingerprintPath => Path.Combine(_root, "trained-labels.txt");
@@ -81,6 +84,7 @@ internal sealed class IntentHost : IDisposable
         else StartJob(() => _inference.DetectAsync());
         try
         {
+            Task check = Task.CompletedTask;
             while (!_stop.IsCancellationRequested && !daemon.HasExited)
             {
                 lock (_sync)
@@ -89,7 +93,16 @@ internal sealed class IntentHost : IDisposable
                     { _control.ExpiresUtc = DateTimeOffset.UtcNow.AddSeconds(15); IntentFiles.Write(ControlPath, _control); }
                     else if (_control.Recording && DateTimeOffset.UtcNow >= _control.ExpiresUtc) SetMode(IntentMode.Off);
                 }
-                TryAutomaticTraining();
+                // Never delay lease renewal or live predictions behind a cold disk scan.
+                if (check.IsCompleted && TrainingCheckDue())
+                    check = Task.Run(() =>
+                    {
+                        try { TryAutomaticTraining(); }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                        {
+                            lock (_sync) _message = ex.Message;
+                        }
+                    });
                 await Task.Delay(2000, _stop.Token);
             }
         }
@@ -132,29 +145,40 @@ internal sealed class IntentHost : IDisposable
         if (_root != IntentFiles.Root) return true;
         return !GetSystemPowerStatus(out var status) || status.Ac != 0;
     }
+    private bool TrainingCheckDue()
+    {
+        lock (_sync) return _preferences.BackgroundLearning && !_busy && _now() >= _nextTrainingCheck;
+    }
+
     internal void TryAutomaticTraining()
     {
+        int revision;
         lock (_sync)
         {
-            if (!_preferences.BackgroundLearning || _busy || _now() < _nextTrainingCheck) return;
+            if (_stop.IsCancellationRequested || !_preferences.BackgroundLearning || _busy || _now() < _nextTrainingCheck) return;
             _nextTrainingCheck = _now().AddMinutes(1);
             if (!_isIdle() || !CanAutomaticallyTrain()) return;
-            var library = ReadLibrary();
-            if (!BackgroundLearningPolicy.HasEnoughLabels(library)) return;
-            var fingerprint = BackgroundLearningPolicy.Fingerprint(library);
-            if (fingerprint == _attemptedLabels) return;
+            revision = _labelRevision;
+        }
+        var library = _index.Read(SamplesPath);
+        if (!BackgroundLearningPolicy.HasEnoughLabels(library.Summaries)) return;
+        var fingerprint = BackgroundLearningPolicy.Fingerprint(library.Summaries);
+        lock (_sync)
+        {
+            if (_stop.IsCancellationRequested || !_preferences.BackgroundLearning || _busy ||
+                revision != _labelRevision || fingerprint == _attemptedLabels || !_isIdle() || !CanAutomaticallyTrain()) return;
             _attemptedLabels = fingerprint;
             _nextTrainingCheck = _now().AddMinutes(5);
             StartJob(() => TrainAsync(library), true);
         }
     }
-    private async Task TrainAsync(List<IntentSample> library)
+    private async Task TrainAsync(SampleIndex.Snapshot library)
     {
-        var model = IntentModel.Train(library, ReportTraining);
+        var model = IntentModel.TrainFeatures(library.Rows, ReportTraining);
         ReportTraining(90, "初始化推理后端"); await LoadAsync(model, false);
         ReportTraining(97, "保存模型");
         IntentFiles.Write(ModelPath, model); File.WriteAllBytes(Path.Combine(_root, "model.onnx"), IntentOnnx.Export(model));
-        _attemptedLabels = BackgroundLearningPolicy.Fingerprint(library);
+        _attemptedLabels = BackgroundLearningPolicy.Fingerprint(library.Summaries);
         File.WriteAllText(TrainingFingerprintPath, _attemptedLabels);
         ReportTraining(100, "训练完成");
     }
@@ -162,17 +186,6 @@ internal sealed class IntentHost : IDisposable
     {
         model.Validate(); await _inference.LoadAsync(model, install);
         lock (_sync) { _model = model; _message = model.Report; _backend = _inference.Status; }
-    }
-    private List<IntentSample> ReadLibrary()
-    {
-        var result = new List<IntentSample>();
-        if (!Directory.Exists(SamplesPath)) return result;
-        foreach (var file in Directory.EnumerateFiles(SamplesPath, "*.json").Take(2000))
-        {
-            try { if (new FileInfo(file).Length <= 500_000 && IntentFiles.Read<IntentSample>(file) is { } sample) { IntentFeatures.Extract(sample); result.Add(sample); } }
-            catch { }
-        }
-        return result;
     }
     private IntentHostResponse Handle(IntentHostRequest request)
     {
@@ -205,7 +218,7 @@ internal sealed class IntentHost : IDisposable
                     IntentFiles.Write(PreferencesPath, _preferences);
                     SetMode(request.Mode); break;
                 case "train":
-                    StartJob(() => TrainAsync(ReadLibrary()), true); break;
+                    StartJob(() => TrainAsync(_index.Read(SamplesPath)), true); break;
                 case "hardware":
                     var current = _model ?? throw new InvalidOperationException("先采样并训练模型，再准备硬件后端。");
                     StartJob(() => LoadAsync(current, true)); break;
@@ -218,6 +231,8 @@ internal sealed class IntentHost : IDisposable
                     bool labelsChanged = request.Command == "delete" ? previous?.Label is IntentLabel.Scroll or IntentLabel.Gesture : previous?.Label != request.Label;
                     if (request.Command == "delete") File.Delete(path);
                     else { var sample = previous ?? throw new IOException("样本不存在。"); sample.Label = request.Label; IntentFiles.Write(path, sample); }
+                    _labelRevision++;
+                    _index.Invalidate(path);
                     if (labelsChanged && _model != null) { _model.ValidationScrolls = 0; IntentFiles.Write(ModelPath, _model); }
                     if (correctionMode == IntentMode.ExperimentalVeto) SetMode(IntentMode.ExperimentalVeto);
                     else if (_preferences.BackgroundLearning) SetMode(IntentMode.BackgroundLearn);
@@ -229,7 +244,7 @@ internal sealed class IntentHost : IDisposable
                 default: throw new InvalidDataException("Unsupported command.");
             }
         }
-        var library = request.Command == "status" ? ReadLibrary() : [];
+        var library = request.Command == "status" ? _index.Read(SamplesPath, allowRecent: true).Summaries : [];
         lock (_sync) return new IntentHostResponse
         {
             TrainingPercent = _trainingPercent, TrainingStage = _trainingStage,

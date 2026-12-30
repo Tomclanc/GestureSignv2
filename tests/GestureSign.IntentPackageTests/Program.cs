@@ -56,7 +56,8 @@ Directory.CreateDirectory(config);
 var preferences = Path.Combine(config, "preferences.json");
 File.WriteAllText(preferences, "existing preferences");
 File.WriteAllText(Path.Combine(target, "obsolete.dll"), "old version");
-var newer = Create("newer", backend: "Cpu", version: "18.4.17") with { Backend = "Cpu" };
+Check(IntentComponentPackage.IsCompatible(new(2, "18.4.16", "x64", "Cpu"), "x64"), "Previous CPU component must still work.");
+var newer = Create("newer", backend: "Cpu", version: "18.4.31") with { Backend = "Cpu" };
 bool oldWasRunning = false;
 IntentComponentPackage.Install(Path.Combine(root, newer.FileName), newer, target, beforeReplace: () =>
     oldWasRunning = File.Exists(Path.Combine(target, "obsolete.dll")));

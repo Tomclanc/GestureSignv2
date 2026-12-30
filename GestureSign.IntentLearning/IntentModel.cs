@@ -4,6 +4,8 @@ using System.Text;
 
 namespace GestureSign.IntentLearning;
 
+public sealed record TrainingRow(string Id, string Session, IntentLabel Label, int Contacts, float[] Features);
+
 public sealed class IntentModel
 {
     public int FeatureVersion { get; set; } = IntentFeatures.Version;
@@ -43,6 +45,10 @@ public sealed class IntentModel
 
     // Stable session split. No trace from a held-out recording session can leak into fitting.
     public static IntentModel Train(IEnumerable<IntentSample> source, Action<int, string>? progress = null)
+        => TrainFeatures(source.Where(s => s.Label is IntentLabel.Scroll or IntentLabel.Gesture)
+            .Select(s => new TrainingRow(s.Id, s.Session, s.Label, s.Frames.FirstOrDefault()?.Points.Length ?? 0, IntentFeatures.Extract(s))), progress);
+
+    public static IntentModel TrainFeatures(IEnumerable<TrainingRow> source, Action<int, string>? progress = null)
     {
         progress?.Invoke(5, "准备训练样本");
         var samples = source.Where(s => s.Label is IntentLabel.Scroll or IntentLabel.Gesture)
@@ -66,16 +72,16 @@ public sealed class IntentModel
         if (train.Count(s => s.Label == IntentLabel.Scroll) < 20 || train.Count(s => s.Label == IntentLabel.Gesture) < 20)
             throw new InvalidOperationException("留出完整会话后，训练样本不足。请增加独立采样次数，避免全部样本集中在一次录制。");
         progress?.Invoke(10, "提取轨迹特征");
-        var x = train.Select(IntentFeatures.Extract).ToArray();
+        var x = train.Select(s => s.Features).ToArray();
         var model = new IntentModel
         {
             Weights = new float[IntentFeatures.Count], Mean = new float[IntentFeatures.Count], Scale = new float[IntentFeatures.Count],
             TrainingSessions = train.Select(s => s.Session).Distinct().ToArray(), ValidationSessions = heldOut.ToArray(),
             SupportedContacts = Enumerable.Range(1, 4).Where(count => new[] { IntentLabel.Scroll, IntentLabel.Gesture }.All(label =>
-                samples.Count(s => s.Label == label && s.Frames.FirstOrDefault()?.Points.Length == count) >= 40 &&
-                samples.Where(s => s.Label == label && s.Frames.FirstOrDefault()?.Points.Length == count).Select(s => s.Session).Distinct().Count() >= 4 &&
-                train.Count(s => s.Label == label && s.Frames.FirstOrDefault()?.Points.Length == count) >= 20 &&
-                validation.Count(s => s.Label == label && s.Frames.FirstOrDefault()?.Points.Length == count) >= 10)).ToArray()
+                samples.Count(s => s.Label == label && s.Contacts == count) >= 40 &&
+                samples.Where(s => s.Label == label && s.Contacts == count).Select(s => s.Session).Distinct().Count() >= 4 &&
+                train.Count(s => s.Label == label && s.Contacts == count) >= 20 &&
+                validation.Count(s => s.Label == label && s.Contacts == count) >= 10)).ToArray()
         };
         for (int j = 0; j < IntentFeatures.Count; j++)
         {
@@ -105,7 +111,7 @@ public sealed class IntentModel
         progress?.Invoke(86, "验证独立采样结果");
         foreach (var sample in validation)
         {
-            bool allow = model.Score(IntentFeatures.Extract(sample)) >= 0.85;
+            bool allow = model.Score(sample.Features) >= 0.85;
             if (sample.Label == IntentLabel.Scroll) { model.ValidationScrolls++; if (allow) model.FalseActivations++; }
             else { model.ValidationGestures++; if (!allow) model.MissedGestures++; }
         }

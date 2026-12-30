@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Version>18.4.16</Version><OutputType>WinExe</OutputType>
+    <Version>18.4.30</Version><OutputType>WinExe</OutputType>
     <AssemblyName>GestureSignV2.IntentDlc</AssemblyName>
     <AssemblyTitle>GestureSignV2.IntentDlc</AssemblyTitle>
     <Description>GestureSignV2.IntentDlc</Description>

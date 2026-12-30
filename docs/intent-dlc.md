@@ -1,4 +1,4 @@
-# 可选 AI 组件（18.4.16）
+# 可选 AI 组件（18.4.30）
 
 默认使用轻量 CPU 版：包含本地采样、训练、评分、纠错和 AI 否决，不携带 ONNX Runtime、DirectML、Windows ML 或 Windows SDK 投影。模型仍是原来的 16 特征分类器，训练数据、模型格式和判断阈值不变。
 
@@ -18,7 +18,7 @@ AMD 缓存仅清理生成的哈希目录，保留当前及最近一个旧版本�
 ./installer/Build-IntentCatalog.ps1 -OutputDirectory ./publish/intent
 ```
 
-该命令依次构建 x64 / ARM64 的 CPU / Hardware 四个包，并将各 ZIP 的实际长度及 SHA256 写入前端目录。输出目录必须全新。将同一次构建的四个 ZIP 发布到 `intent-dlc-v18.4.16`，再发布使用该目录构建的主程序。离线测试可直接导入同一次构建生成的 ZIP。
+该命令依次构建 x64 / ARM64 的 CPU / Hardware 四个包，并将各 ZIP 的实际长度及 SHA256 写入前端目录。输出目录必须全新。将同一次构建的四个 ZIP 发布到 `intent-dlc-v18.4.30`，再发布使用该目录构建的主程序。离线测试可直接导入同一次构建生成的 ZIP。
 
 单独构建：
 
@@ -33,4 +33,4 @@ CPU 包须通过 `tools/Test-IntentPackage.ps1` 的依赖检查及 8 MiB 解压�
 
 ## English
 
-CPU is the default lightweight component and retains local training, scoring and AI veto. Select NPU / GPU / CPU before installation to retain hardware acceleration. Both packages require the matching architecture of the shared .NET 11 Runtime. Store users may need to install it separately. Earlier versions can keep using the runtime they were built for. Update the current backend in place, or uninstall the component to switch backends. Samples and models are preserved. Build all four archives and regenerate the catalog before building the matching application. Publish the four archives to `intent-dlc-v18.4.16` before publishing the frontend.
+CPU is the default lightweight component and retains local training, scoring and AI veto. Select NPU / GPU / CPU before installation to retain hardware acceleration. Both packages require the matching architecture of the shared .NET 11 Runtime. Store users may need to install it separately. Earlier versions can keep using the runtime they were built for. Update the current backend in place, or uninstall the component to switch backends. Samples and models are preserved. Build all four archives and regenerate the catalog before building the matching application. Publish the four archives to `intent-dlc-v18.4.30` before publishing the frontend.

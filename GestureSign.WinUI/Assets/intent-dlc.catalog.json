@@ -1,38 +1,38 @@
 [
   {
-    "FileName": "GestureSign-IntentDlc-18.4.16-cpu-win-x64.zip",
-    "Url": "https://github.com/Tomclanc/GestureSignv2/releases/download/intent-dlc-v18.4.16/GestureSign-IntentDlc-18.4.16-cpu-win-x64.zip",
-    "Bytes": 983929,
-    "Sha256": "1021798B3A37A0099DDAD6908F6F9D0C2E41AD2566936895830224A9C5C20BC5",
-    "Version": "18.4.16",
+    "Architecture": "x64",
+    "FileName": "GestureSign-IntentDlc-18.4.30-cpu-win-x64.zip",
+    "Bytes": 989287,
+    "Version": "18.4.30",
+    "Sha256": "B29FD2380E3E2902F5C185B09FE1EC8B54ABB06285758220A587BFD1A8097E6D",
     "Backend": "Cpu",
-    "Architecture": "x64"
+    "Url": "https://github.com/Tomclanc/GestureSignv2/releases/download/intent-dlc-v18.4.30/GestureSign-IntentDlc-18.4.30-cpu-win-x64.zip"
   },
   {
-    "FileName": "GestureSign-IntentDlc-18.4.16-hardware-win-x64.zip",
-    "Url": "https://github.com/Tomclanc/GestureSignv2/releases/download/intent-dlc-v18.4.16/GestureSign-IntentDlc-18.4.16-hardware-win-x64.zip",
-    "Bytes": 26167545,
-    "Sha256": "932587778AB6347D2CC937F5EA311C38C73D4389A90E44D75E7530A11A37F53E",
-    "Version": "18.4.16",
+    "Architecture": "x64",
+    "FileName": "GestureSign-IntentDlc-18.4.30-hardware-win-x64.zip",
+    "Bytes": 26172447,
+    "Version": "18.4.30",
+    "Sha256": "29543444FCDABF3696569D71F71008677082842D9139B7D577AD815B9A9A61C8",
     "Backend": "Hardware",
-    "Architecture": "x64"
+    "Url": "https://github.com/Tomclanc/GestureSignv2/releases/download/intent-dlc-v18.4.30/GestureSign-IntentDlc-18.4.30-hardware-win-x64.zip"
   },
   {
-    "FileName": "GestureSign-IntentDlc-18.4.16-cpu-win-arm64.zip",
-    "Url": "https://github.com/Tomclanc/GestureSignv2/releases/download/intent-dlc-v18.4.16/GestureSign-IntentDlc-18.4.16-cpu-win-arm64.zip",
-    "Bytes": 983419,
-    "Sha256": "BA5E178BDA53137B49D19883B506821D5543D4F5D84477199DF7DF0E5C541651",
-    "Version": "18.4.16",
+    "Architecture": "arm64",
+    "FileName": "GestureSign-IntentDlc-18.4.30-cpu-win-arm64.zip",
+    "Bytes": 988782,
+    "Version": "18.4.30",
+    "Sha256": "A2559BE1DB89DF4946BA140B25076F58AC242CBFD1EA6788CBFF62E8AFDCACE0",
     "Backend": "Cpu",
-    "Architecture": "arm64"
+    "Url": "https://github.com/Tomclanc/GestureSignv2/releases/download/intent-dlc-v18.4.30/GestureSign-IntentDlc-18.4.30-cpu-win-arm64.zip"
   },
   {
-    "FileName": "GestureSign-IntentDlc-18.4.16-hardware-win-arm64.zip",
-    "Url": "https://github.com/Tomclanc/GestureSignv2/releases/download/intent-dlc-v18.4.16/GestureSign-IntentDlc-18.4.16-hardware-win-arm64.zip",
-    "Bytes": 25769173,
-    "Sha256": "DE3F586831820200FACB5805562B506335691C6AD75D3FC2725E9E0D14739A83",
-    "Version": "18.4.16",
+    "Architecture": "arm64",
+    "FileName": "GestureSign-IntentDlc-18.4.30-hardware-win-arm64.zip",
+    "Bytes": 25774076,
+    "Version": "18.4.30",
+    "Sha256": "69520988A4509E0FA204996A76E701C31FB24C03D4142F2484C9931044126607",
     "Backend": "Hardware",
-    "Architecture": "arm64"
+    "Url": "https://github.com/Tomclanc/GestureSignv2/releases/download/intent-dlc-v18.4.30/GestureSign-IntentDlc-18.4.30-hardware-win-arm64.zip"
   }
 ]
