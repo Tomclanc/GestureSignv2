@@ -19,10 +19,12 @@ public sealed partial class MainWindow
     private void InitializeAccessibilityEvents()
     {
         bool previous = HighContrast;
+        SetNavigationIcons(previous);
         void RefreshContrast()
         {
             if (previous == HighContrast) return;
             previous = HighContrast;
+            SetNavigationIcons(previous);
             ApplyMicaDimmingOverlay();
             ShowSelectedPage();
         }
@@ -37,6 +39,37 @@ public sealed partial class MainWindow
         }
         catch (System.Runtime.InteropServices.COMException) { }
     }
+    // Rebinding a themed BitmapIconSource can leave its bitmap blank on the
+    // second theme change. Light and dark use the same images, so keep them alive.
+    private void SetNavigationIcons(bool highContrast)
+    {
+        foreach (var item in Navigation.MenuItems.OfType<NavigationViewItem>())
+        {
+            IconElement? icon = item.Tag switch
+            {
+                "actions" => highContrast ? new SymbolIcon(Symbol.Play) : ColorIcon("actions"),
+                "ignored" => highContrast ? new SymbolIcon(Symbol.BlockContact) : ColorIcon("ignored"),
+                "gestures" => highContrast ? new SymbolIcon(Symbol.TouchPointer) : ColorIcon("gestures"),
+                "actionLibrary" => highContrast ? new FontIcon { Glyph = "\uE8F1" } : ColorIcon("library"),
+                "quickActions" => highContrast ? new SymbolIcon(Symbol.Keyboard) : ColorIcon("keyboard"),
+                "touchpad" => highContrast ? new FontIcon { Glyph = "\uE815" } : ColorIcon("edge"),
+                "intentLearning" => highContrast ? new FontIcon { Glyph = "\uE9D9" } : ColorIcon("learning"),
+                "options" => highContrast ? new SymbolIcon(Symbol.Setting) : ColorIcon("options"),
+                "about" => highContrast ? new SymbolIcon(Symbol.Help) : ColorIcon("about"),
+                _ => null
+            };
+            if (icon is null) continue;
+            icon.Width = icon.Height = 22;
+            item.Icon = icon;
+        }
+
+        static BitmapIcon ColorIcon(string name) => new()
+        {
+            UriSource = new Uri($"ms-appx:///Assets/Navigation/{name}.png"),
+            ShowAsMonochrome = false
+        };
+    }
+
     private SolidColorBrush SystemBrush(string key)
     {
         if (Application.Current.Resources.TryGetValue(key, out var value) && value is SolidColorBrush brush) return brush;
